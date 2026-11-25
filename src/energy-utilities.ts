@@ -44,6 +44,25 @@ export function pickUtilitySources(prefs: unknown): UtilitySource[] {
   return result.concat(separate);
 }
 
+type NamedState = { entity_id: string; state: string; attributes?: Record<string, unknown> };
+const searchText = (state: NamedState) => `${state.entity_id} ${String(state.attributes?.friendly_name || "")}`;
+
+/** Wasserzähler, auch wenn er (noch) nicht in den Energie-Einstellungen von Home Assistant steht (z. B. Testlauf am ESP). */
+export function findWaterMeter(states: NamedState[]): string {
+  return states.filter((state) => state.entity_id.startsWith("sensor.") &&
+    /wasser|water/i.test(searchText(state)) && /gesamt|total|zaehler|zähler|zahler/i.test(searchText(state)) &&
+    ["m³", "L", "l"].includes(String(state.attributes?.unit_of_measurement || "")))
+    .map((state) => state.entity_id).sort()[0] || "";
+}
+
+/** Momentaner Durchfluss zu Gas bzw. Wasser (m³/h, m³/min, L/min …). */
+export function findFlowSensor(states: NamedState[], kind: "gas" | "water"): NamedState | null {
+  const word = kind === "gas" ? /(^|[^a-z])gas/i : /wasser|water/i;
+  return states.filter((state) => state.entity_id.startsWith("sensor.") && word.test(searchText(state)) &&
+    /durchfluss|flow/i.test(searchText(state)) && /\/(h|min|s)$/.test(String(state.attributes?.unit_of_measurement || "")))
+    .sort((a, b) => a.entity_id.localeCompare(b.entity_id))[0] || null;
+}
+
 /** `recorder/statistics_during_period` (Tagesbuckets mit „change“) → sortierte Liste. */
 export function parseDailyBuckets(raw: unknown, statId: string): DailyBucket[] {
   const rows = raw && typeof raw === "object" ? (raw as Record<string, unknown>)[statId] : null;

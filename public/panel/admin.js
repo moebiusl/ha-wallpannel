@@ -63,7 +63,8 @@ window.createWallpanelAdmin=function(ctx){
     var presets=st.announcementPresets || [],chips='';for(var p=0;p<presets.length;p++){chips+='<span class="pill">'+esc(presets[p])+'</span> ';}
     return card('Klingel',rows([['Klingel-Sensor',sensor],['Kamera',st.doorbellCamera?nameOf(c.cameras,st.doorbellCamera):'–'],['Lichter beim Klingeln',lights]])+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','doorbell')+btn('admin-bell-test','Test-Klingel senden')+'</div><p class="info-note">Die Test-Klingel erscheint auf allen angemeldeten Tablets.</p>')
       +card('Boiler',rows([['Boiler-Schalter',boilerName]])+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','boiler')+'</div>')
-      +card('Töne',rows([['Klingelton',nameOf(SOUNDS.map(function(s){return {entityId:s[0],name:s[1]};}),st.doorbellSound || 'gong')],['Mitteilungston',nameOf(SOUNDS.map(function(s){return {entityId:s[0],name:s[1]};}),st.noticeSound || 'ping')]])+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','sounds')+'</div>')
+      +card('Töne',rows([['Klingelton',nameOf(SOUNDS.map(function(s){return {entityId:s[0],name:s[1]};}),st.doorbellSound || 'gong')],['Ton vor Durchsagen',nameOf(SOUNDS.map(function(s){return {entityId:s[0],name:s[1]};}),st.noticeSound || 'gong')]])+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','sounds')+'</div>')
+      +card('Vorlese-Stimme',rows([['Sprachausgabe',st.ttsEngine || 'Standard-Assistent'],['Stimme',st.ttsVoice || 'Standard']])+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','voice')+'</div>')
       +card('Schnell-Durchsagen',(chips || '<p class="muted">Keine Vorlagen.</p>')+'<div class="admin-actions">'+btn('admin-edit','Bearbeiten','presets')+'</div>')
       +card('Mitteilungen aus Home Assistant','<p class="card-description">In einer HA-Automation als Aktion ein Event auslösen. <code>tablet</code> ist der Tablet-Name oder <code>all</code>.</p><pre class="admin-code">action: event\nevent: wallpanel_notify\nevent_data:\n  tablet: Flur\n  title: Hoftor\n  message: Das Tor ist seit 10 Minuten offen.\n  duration: 60\n  sound: hinweis   # gong, glocke, ping, hinweis, alarm oder none\n  speak: true      # Mitteilung vorlesen</pre>');
   }
@@ -85,7 +86,33 @@ window.createWallpanelAdmin=function(ctx){
   }
   function formSounds(){
     var st=S.data.tablets.settings || {};
-    ui.openDialog('Töne bearbeiten','<form id="adminForm" data-kind="sounds"><div class="field"><label for="adminDoorbellSound">Klingelton</label><select id="adminDoorbellSound">'+options(SOUNDS,st.doorbellSound || 'gong')+'</select></div>'+btn('admin-sound','Anhören','adminDoorbellSound')+'<div class="field"><label for="adminNoticeSound">Mitteilungston</label><select id="adminNoticeSound">'+options(SOUNDS,st.noticeSound || 'ping')+'</select></div>'+btn('admin-sound','Anhören','adminNoticeSound')+'<p class="info-note">Zum Anhören muss der Ton auf diesem Gerät aktiviert sein.</p>'+status()+'<button type="submit" class="button primary">Speichern</button></form>','admin','sounds');
+    ui.openDialog('Töne bearbeiten','<form id="adminForm" data-kind="sounds"><div class="field"><label for="adminDoorbellSound">Klingelton</label><select id="adminDoorbellSound">'+options(SOUNDS,st.doorbellSound || 'gong')+'</select></div>'+btn('admin-sound','Anhören','adminDoorbellSound')+'<div class="field"><label for="adminNoticeSound">Ton vor Durchsagen (für alle Tablets)</label><select id="adminNoticeSound">'+options(SOUNDS,st.noticeSound || 'gong')+'</select></div>'+btn('admin-sound','Anhören','adminNoticeSound')+'<p class="info-note">Zum Anhören muss der Ton auf diesem Gerät aktiviert sein.</p>'+status()+'<button type="submit" class="button primary">Speichern</button></form>','admin','sounds');
+  }
+  /* Sprachausgabe und Stimme für Durchsagen; die Listen kommen aus Home Assistant. */
+  function loadVoices(engine,voice){
+    setStatus('Stimmen werden geladen …');
+    request('GET','/api/tts/voices?engine='+encodeURIComponent(engine),null,function(err,data){
+      var engines=document.getElementById('adminTtsEngine'),voices=document.getElementById('adminTtsVoice');if(!engines||!voices){return;}
+      if(err){setStatus(err);return;}
+      if(engines.value!==engine){return;}
+      var list=data.engines || [],html='<option value="">Standard-Assistent</option>',i;
+      for(i=0;i<list.length;i++){html+='<option value="'+esc(list[i].id)+'"'+(list[i].id===engine?' selected':'')+'>'+esc(list[i].name)+'</option>';}
+      engines.innerHTML=html;
+      var items=data.voices || [];html='<option value="">Standard</option>';
+      for(i=0;i<items.length;i++){html+='<option value="'+esc(items[i].id)+'"'+(items[i].id===voice?' selected':'')+'>'+esc(items[i].name)+'</option>';}
+      voices.innerHTML=html;setStatus('');
+    });
+  }
+  function formVoice(){
+    var st=S.data.tablets.settings || {},engine=st.ttsEngine || '',voice=st.ttsVoice || '';
+    ui.openDialog('Vorlese-Stimme','<form id="adminForm" data-kind="voice"><div class="field"><label for="adminTtsEngine">Sprachausgabe</label><select id="adminTtsEngine"><option value="'+esc(engine)+'" selected>'+esc(engine || 'Standard-Assistent')+'</option></select></div><div class="field"><label for="adminTtsVoice">Stimme</label><select id="adminTtsVoice"><option value="'+esc(voice)+'" selected>'+esc(voice || 'Standard')+'</option></select></div>'+btn('admin-voice-test','Anhören')+'<p class="info-note">Natürlich klingen Google AI (Gemini, z. B. „Sulafat“) und Home Assistant Cloud. Bei Cloud-Stimmen geht der Text an den Anbieter.</p>'+status()+'<button type="submit" class="button primary">Speichern</button></form>','admin','voice');
+    document.getElementById('adminTtsEngine').onchange=function(){loadVoices(this.value,'');};
+    loadVoices(engine,voice);
+  }
+  function testVoice(){
+    var engine=document.getElementById('adminTtsEngine'),voice=document.getElementById('adminTtsVoice');if(!engine){return;}
+    setStatus('Hörprobe wird erzeugt …');
+    request('POST','/api/tts/preview',{engine:engine.value,voice:voice.value},function(err,data){if(!document.getElementById('adminTtsEngine')){return;}if(err){setStatus(err);return;}setStatus('');ctx.speech(data.speechUrl);});
   }
   function formPresets(){
     var st=S.data.tablets.settings || {};
@@ -206,8 +233,9 @@ window.createWallpanelAdmin=function(ctx){
     if(name==='admin-edit'){
       if(id==='tank'){if(S.data.tank){formTank();}return true;}
       if(!S.data.tablets){ui.toast('Daten werden noch geladen.');return true;}
-      (id==='doorbell'?formDoorbell:id==='boiler'?formBoiler:id==='sounds'?formSounds:formPresets)();return true;
+      (id==='doorbell'?formDoorbell:id==='boiler'?formBoiler:id==='sounds'?formSounds:id==='voice'?formVoice:formPresets)();return true;
     }
+    if(name==='admin-voice-test'){testVoice();return true;}
     if(name==='admin-sound'){var select=document.getElementById(id);if(select){ctx.play(select.value);}return true;}
     if(name==='admin-bell-test'){
       if(!window.confirm('Test-Klingel jetzt auf allen angemeldeten Tablets auslösen?')){return true;}
@@ -235,7 +263,8 @@ window.createWallpanelAdmin=function(ctx){
     if(kind==='doorbell'){var checks=form.querySelectorAll('[name=adminLight]'),lights=[];for(var i=0;i<checks.length;i++){if(checks[i].checked){lights.push(checks[i].value);}}
       save('/api/tablets/settings',{doorbellEntity:el('adminSensor').value,doorbellCamera:el('adminCamera').value,doorbellLights:lights},reload);}
     else if(kind==='boiler'){save('/api/tablets/settings',{boilerEntity:el('adminBoiler').value},reload);}
-    else if(kind==='sounds'){save('/api/tablets/settings',{doorbellSound:el('adminDoorbellSound').value || 'gong',noticeSound:el('adminNoticeSound').value || 'ping'},reload);}
+    else if(kind==='sounds'){save('/api/tablets/settings',{doorbellSound:el('adminDoorbellSound').value || 'gong',noticeSound:el('adminNoticeSound').value || 'gong'},reload);}
+    else if(kind==='voice'){save('/api/tablets/settings',{ttsEngine:el('adminTtsEngine').value,ttsVoice:el('adminTtsVoice').value},reload);}
     else if(kind==='presets'){save('/api/tablets/settings',{announcementPresets:el('adminPresets').value.split('\n')},reload);}
     else if(kind==='tank'){saveTank();}
     return true;

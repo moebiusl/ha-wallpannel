@@ -1326,7 +1326,8 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 
 /* Gerätetimer in der Kopfleiste und Steuerdialog */
 .appliance-timers { display: -webkit-flex; display: flex; }
-.appliance-pill { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appliance-pill { white-space: nowrap; }
+.quick-tools .appliance-pill > svg { display: inline-block; width: 20px; height: 20px; margin-right: 7px; vertical-align: middle; }
 .appliance { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .appliance-dialog-status { margin: 0 0 14px; font-size: 18px; color: #f4eaf8; }
 .appliance-actions { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
@@ -1346,3 +1347,39 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .bell-views > div { -webkit-flex: 1 1 320px; flex: 1 1 320px; min-width: 0; margin: 0 5px 10px; }
 .bell-views #bellCamera .camera-full-image { display: block; position: relative; width: 100%; height: 280px !important; }
 .bell-views .bell-extra { margin: 0; height: 280px; }
+
+/* Szenen: etwas höher, aktive hervorgehoben. */
+.room-scenes .scene-shortcut, .scene-shortcuts .scene-shortcut { min-height: 64px; }
+.scene-shortcut.is-active, .scene-card.is-active { background: #ecd5b5; border-color: #ecd5b5; color: #34261e; }
+.scene-shortcut.is-active svg, .scene-card.is-active > svg { color: #7a4f24; }
+.scene-card.is-active small { color: #5a4433; }
+.scene-badge { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #34261e; color: #f6e6cf; font-style: normal; font-size: 11px; }
+
+/* Schieberegler zum Bestätigen. */
+.slide-confirm { position: relative; overflow: hidden; width: 100%; height: 62px; margin: 8px 0 0; border-radius: 31px; border: 1px solid #55485d; background: #2b252e; -webkit-user-select: none; user-select: none; }
+.slide-confirm.is-primary { border-color: #e4a86c; background: #3a2c22; }
+.slide-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(236,213,181,.28); }
+.slide-label { position: absolute; left: 70px; right: 70px; top: 0; line-height: 60px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f4eaf8; font-size: 16px; font-weight: 600; }
+.slide-confirm .slide-knob { position: absolute; left: 4px; top: 4px; width: 76px; height: 52px; padding: 0; border: 0; border-radius: 26px; background: #ecd5b5; color: #34261e; }
+.slide-confirm.is-primary .slide-knob { background: -webkit-linear-gradient(top left, #efbf83, #e49a60); background: linear-gradient(135deg, #efbf83, #e49a60); }
+.slide-knob svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; vertical-align: middle; pointer-events: none; }
+.slide-confirm.is-settling .slide-knob { -webkit-transition: -webkit-transform .22s ease-out; transition: transform .22s ease-out; }
+.slide-confirm.is-settling .slide-fill { -webkit-transition: width .22s ease-out; transition: width .22s ease-out; }
+.slide-confirm.is-disabled { opacity: .5; }
+.gate-slides { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -5px; }
+.gate-slides .slide-confirm { -webkit-flex: 1 1 260px; flex: 1 1 260px; width: auto; margin: 6px 5px 0; }
+.gate-slides + .gate-actions { margin: 8px 0 10px; }
+
+/* Klingel-Popup: volle Breite, Buttons darunter. */
+.bell-actions .bell-lights .bell-scene { min-height: 54px; font-size: 15px; }
+
+/* Zählerstand setzen. */
+.meter-open { margin-top: 12px; }
+.meter-dialog { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -8px; }
+.meter-info { -webkit-flex: 1 1 240px; flex: 1 1 240px; margin: 0 8px 8px; }
+.meter-value { margin-top: 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid #55485d; background: #1d1920; font-size: 30px; font-weight: 600; color: #f4eaf8; }
+.meter-hint { min-height: 20px; margin-top: 8px; color: #efbf83; }
+.meter-pad { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-flex: 1 1 240px; flex: 1 1 240px; margin: 0 4px; }
+.meter-key { width: 31.33%; height: 54px; margin: 1%; border: 1px solid #44394b; border-radius: 12px; background: #2b252e; color: #f4eaf8; font-size: 22px; }
+.meter-key:active { background: #4a3f51; }
+.bell-extra-error { color: #b5a6bc; font-size: 14px; }

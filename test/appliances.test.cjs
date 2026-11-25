@@ -89,3 +89,13 @@ test("Steuerung: nur sinnvolle Aktionen, vom Server geprüft", () => {
   const idle = running.map((s) => s.entity_id === "sensor.gs_zustand" ? state(s.entity_id, "inactive") : s);
   assert.deepEqual(resolveApplianceAction(idle, devices, ctrl, "d1", "power-off"), { domain: "switch", service: "turn_off", entityId: "switch.gs_power", label: "Geschirrspüler" });
 });
+
+test("Restzeit als Dauer und laufendes Gerät ohne Ende", () => {
+  const timed = [{ entity_id: "sensor.gs_zustand", state: "run", last_changed: "2026-11-20T09:00:00+00:00" },
+    { entity_id: "sensor.gs_ende", state: "30", last_updated: "2026-11-20T09:10:00+00:00", attributes: { unit_of_measurement: "min" } }];
+  const gs = buildAppliances(timed, devices, entities).find((a) => a.kind === "dishwasher");
+  assert.equal(gs.endsAt, Date.parse("2026-11-20T09:40:00+00:00"));
+  const open = buildAppliances([timed[0], { entity_id: "sensor.gs_ende", state: "unknown" }], devices, entities).find((a) => a.kind === "dishwasher");
+  assert.equal(open.endsAt, null);
+  assert.equal(open.since, Date.parse("2026-11-20T09:00:00+00:00"));
+});

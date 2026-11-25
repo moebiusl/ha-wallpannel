@@ -52,6 +52,11 @@ export function lastOnFromState(state: State | null | undefined): string | null 
   return null;
 }
 
+/** Der spätere von mehreren Zeitpunkten (der Boiler kann auf verschiedenen Wegen eingeschaltet worden sein). */
+export function latestTime(...times: Array<string | null>): string | null {
+  return times.reduce<string | null>((latest, time) => (time && (!latest || time > latest) ? time : latest), null);
+}
+
 /** Letzter Wechsel in einen „an“-Zustand aus dem HA-Verlauf (on bzw. active beim Timer). */
 export function lastOnFromHistory(history: HistoryEntry[] | null | undefined, onStates: string[] = ["on", "active"]): string | null {
   if (!Array.isArray(history)) { return null; }

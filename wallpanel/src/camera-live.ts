@@ -1,5 +1,5 @@
 import { AxiosInstance } from "axios";
-import { Readable, Transform, TransformCallback } from "stream";
+import { PassThrough, Readable, Transform, TransformCallback } from "stream";
 import { HaRegistries } from "./ha-websocket";
 
 // Live-Ansicht über go2rtc.
@@ -33,12 +33,22 @@ const MJPEG_WIDTH = 960;
 const MAX_FPS = 4;
 // Hängt das Tablet hinterher (langsames WLAN), Bilder verwerfen statt Verzögerung aufzustauen.
 const MAX_BUFFERED_BYTES = 256 * 1024;
+// Bricht ein laufender Livestream ab oder friert ein, wird er für denselben Zuschauer neu aufgebaut.
+const STALL_MS = 12000;
+const MAX_RECONNECTS = 8;
+const RECONNECT_PAUSE_MS = 2000;
 
 /** Liest einen multipart-MJPEG-Strom und gibt höchstens MAX_FPS Bilder pro Sekunde weiter. */
 export class MjpegThrottle extends Transform {
   private buffer: Buffer = Buffer.alloc(0);
   private lastEmit = 0;
-  private boundarySent = false;
+  private boundarySent: boolean;
+
+  /** continued: Fortsetzung eines schon begonnenen Stroms (die erste Grenze steht dann bereits davor). */
+  constructor(continued = false) {
+    super();
+    this.boundarySent = continued;
+  }
 
   _transform(chunk: Buffer, _encoding: BufferEncoding, callback: TransformCallback): void {
     this.buffer = this.buffer.length ? Buffer.concat([this.buffer, chunk]) : chunk;
@@ -95,9 +105,9 @@ export function createCameraLive(deps: LiveDeps) {
    * Ersatzweg, wenn go2rtc den MJPEG-Strom nicht rechtzeitig liefert (z. B. Klingel mit langsamer Umwandlung):
    * einzelne Bilder abrufen und selbst als MJPEG weiterreichen.
    */
-  function frameLoopStream(base: string, streamName: string): Readable {
+  function frameLoopStream(base: string, streamName: string, continued = false): Readable {
     let stopped = false;
-    let first = true;
+    let first = !continued;
     const stream = new Readable({
       read() { /* Bilder werden von der Schleife eingespeist */ },
       destroy(error, callback) { stopped = true; callback(error); }
@@ -292,6 +302,85 @@ export function createCameraLive(deps: LiveDeps) {
     }, STOP_DELAY_MS));
   }
 
+  /** Ein MJPEG-Strom von go2rtc (umgewandelt) oder ersatzweise Einzelbilder. */
+  async function openUpstream(base: string, source: LiveSource, signal: AbortSignal | undefined, continued: boolean): Promise<Readable | null> {
+    let upstream: Readable | null = null;
+    try {
+      const transcodeName = await ensureTranscodeStream(base, source.streamName);
+      if (signal?.aborted) { return null; }
+      const response = await deps.http.get(`${base}/api/stream.mjpeg?src=${encodeURIComponent(transcodeName)}`, {
+        responseType: "stream",
+        // Kommt die Umwandlung nicht schnell in Gang, lieber gleich Einzelbilder nehmen (Klingel-Popup soll nicht ewig drehen).
+        timeout: 6000
+      });
+      upstream = response.data as Readable;
+      if (!String(response.headers?.["content-type"]).toLowerCase().startsWith("multipart/x-mixed-replace")) { upstream.destroy(); upstream = null; }
+    } catch (error) {
+      console.warn(`go2rtc-MJPEG nicht verfügbar (${source.streamName}): ${deps.describeError(error)} – nutze Einzelbilder`);
+    }
+    if (signal?.aborted) { upstream?.destroy(); return null; }
+    // Bild war eben noch da: dann lieber ruckelig als gar nicht.
+    if (!upstream) { return frameLoopStream(base, source.streamName, continued); }
+    const throttled = new MjpegThrottle(continued);
+    const raw = upstream;
+    raw.on("error", (error) => throttled.destroy(error));
+    throttled.on("close", () => raw.destroy());
+    raw.pipe(throttled);
+    return throttled;
+  }
+
+  /**
+   * Leitet Bilder an den Zuschauer weiter. Endet oder stockt die Quelle (Eufy beendet P2P-Streams nach einer Weile),
+   * wird sie neu gestartet; das Tablet behält solange das letzte Bild, statt auf das Ereignisbild zurückzufallen.
+   */
+  function keepAlive(cameraEntityId: string, base: string, source: LiveSource, output: PassThrough, first: Readable, signal?: AbortSignal): void {
+    let reconnects = 0;
+    const gone = () => signal?.aborted || output.destroyed || output.writableEnded;
+    const attach = (input: Readable) => {
+      let done = false;
+      let stall: NodeJS.Timeout | undefined;
+      const watch = () => { clearTimeout(stall); stall = setTimeout(lost, STALL_MS); };
+      const lost = () => {
+        if (done) { return; }
+        done = true;
+        clearTimeout(stall);
+        input.unpipe(output);
+        input.destroy();
+        void reconnect();
+      };
+      input.on("data", watch);
+      input.on("end", lost);
+      input.on("error", lost);
+      input.on("close", lost);
+      output.once("close", () => { done = true; clearTimeout(stall); input.destroy(); });
+      watch();
+      input.pipe(output, { end: false });
+    };
+    const reconnect = async () => {
+      while (!gone() && reconnects < MAX_RECONNECTS) {
+        reconnects++;
+        console.log(`Livestream abgerissen (${cameraEntityId}) – Neuaufbau ${reconnects}/${MAX_RECONNECTS}`);
+        await sleep(RECONNECT_PAUSE_MS);
+        if (gone()) { return; }
+        try {
+          let starting = startPromises.get(cameraEntityId);
+          if (!starting) {
+            starting = startAndWait(cameraEntityId, source, base).finally(() => startPromises.delete(cameraEntityId));
+            startPromises.set(cameraEntityId, starting);
+          }
+          if (!(await starting) || gone()) { continue; }
+          const next = await openUpstream(base, source, signal, true);
+          if (next && !gone()) { attach(next); return; }
+          next?.destroy();
+        } catch (error) {
+          console.warn(`Neuaufbau fehlgeschlagen (${cameraEntityId}): ${deps.describeError(error)}`);
+        }
+      }
+      if (!gone()) { output.end(); }
+    };
+    attach(first);
+  }
+
   /**
    * Öffnet den MJPEG-Livestream einer Kamera über go2rtc.
    * Gibt null zurück, wenn go2rtc die Kamera nicht kennt oder kein Bild liefert.
@@ -341,38 +430,15 @@ export function createCameraLive(deps: LiveDeps) {
         return null;
       }
 
-      let upstream: Readable | null = null;
-      try {
-        const transcodeName = await ensureTranscodeStream(base, source.streamName);
-        if (signal?.aborted) { release(); return null; }
-        const response = await deps.http.get(`${base}/api/stream.mjpeg?src=${encodeURIComponent(transcodeName)}`, {
-          responseType: "stream",
-          // Kommt die Umwandlung nicht schnell in Gang, lieber gleich Einzelbilder nehmen (Klingel-Popup soll nicht ewig drehen).
-          timeout: 6000
-        });
-        upstream = response.data as Readable;
-        if (!String(response.headers?.["content-type"]).toLowerCase().startsWith("multipart/x-mixed-replace")) { upstream.destroy(); upstream = null; }
-      } catch (error) {
-        console.warn(`go2rtc-MJPEG nicht verfügbar (${source.streamName}): ${deps.describeError(error)} – nutze Einzelbilder`);
-      }
-      if (signal?.aborted) { upstream?.destroy(); release(); return null; }
-      if (!upstream) {
-        // Bild war eben noch da: dann lieber ruckelig als gar nicht.
-        upstream = frameLoopStream(base, source.streamName);
-        const loop = upstream;
-        loop.on("error", () => undefined);
-        const fallback = loop;
-        fallback.on("close", release);
-        return { stream: fallback, contentType: "multipart/x-mixed-replace; boundary=frame", release };
-      }
-      const throttled = new MjpegThrottle();
-      const source2 = upstream;
-      source2.on("error", (error) => throttled.destroy(error));
-      throttled.on("close", () => { source2.destroy(); release(); });
-      throttled.on("end", release);
-      source2.pipe(throttled);
+      const first = await openUpstream(base, source, signal, false);
+      if (!first || signal?.aborted) { first?.destroy(); release(); return null; }
+
+      const output = new PassThrough();
+      keepAlive(cameraEntityId, base, source, output, first, signal);
+      output.on("close", release);
+      output.on("end", release);
       return {
-        stream: throttled,
+        stream: output,
         contentType: "multipart/x-mixed-replace; boundary=frame",
         release
       };

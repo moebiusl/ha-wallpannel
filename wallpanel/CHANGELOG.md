@@ -1,3 +1,30 @@
+## 1.14.0
+
+### Sicherheit
+- PIN-Sperre ließ sich über abweichende Schreibweisen der Adresse (Großbuchstaben, Schrägstrich am Ende) umgehen; behoben
+
+### Klingel und Tor
+- „Hoftor öffnen“ und „Erledigt“ per Schieberegler, ebenso „AutoÖffnen“ und „Impuls“ in der Torsteuerung
+- Statt einzelner Lampen: Szene „Hof Kompl.“ ein- und ausschalten
+- Livestreams werden bei Abbruch neu aufgebaut, statt auf das Ereignisbild zurückzuspringen
+
+### Szenen
+- „X“ und „X ENDE“ sind ein Schalter; „Aktiv“ richtet sich nach den echten Zuständen
+- Etwas höhere Szenen-Knöpfe
+
+### Hausgeräte und Boiler
+- Timer in der Kopfleiste auch ohne Restzeit („seit …“), Restzeit auch als Dauer; Logzeilen zur Fehlersuche
+- Boiler „zuletzt an“: Verlauf wird vollständig gelesen, der 10-Minuten-Timer zählt mit
+
+### Energie
+- Wasserzähler (auch ohne Eintrag im Energie-Dashboard) und Durchfluss für Gas und Wasser
+- Zählerstand für Gas und Wasser setzen (mit PIN, eigenes Zahlenfeld, Schieberegler)
+
+### Durchsagen
+- Ton und Sprache kommen direkt nacheinander, vorgelesen wird nur die Nachricht
+- Sprachausgabe und Stimme wählbar (z. B. Google AI TTS), Hörprobe in der Verwaltung
+- Vorlagen öffnen die Tastatur nicht mehr
+
 ## 1.13.3
 
 ### Klingel

@@ -61,7 +61,7 @@ export type TabletCommand = {
   speechUrl?: string;
 };
 
-function levelForSound(sound: string | undefined): string {
+export function levelForSound(sound: string | undefined): string {
   if (sound === "alarm") { return "urgent"; }
   if (sound === "hinweis" || sound === "glocke") { return "warning"; }
   return "info";
@@ -73,6 +73,9 @@ export type TabletsSettings = {
   /** Licht-Buttons im Klingel-Popup (leer = automatisch erkennen). */
   doorbellLights: string[];
   doorbellSound: string;
+  /** Sprachausgabe (tts-Entität) und Stimme für Durchsagen; leer = Standard-Assistent aus Home Assistant. */
+  ttsEngine: string;
+  ttsVoice: string;
   noticeSound: string;
   /** Schnell-Durchsagen im Durchsage-Fenster der Tablets. */
   announcementPresets: string[];
@@ -292,7 +295,9 @@ export function createTabletRegistry(filePath: string, defaults: TabletsSettings
         .slice(0, 12);
     }
     if (input.doorbellSound !== undefined) { settings.doorbellSound = normalizeSound(input.doorbellSound, "gong"); }
-    if (input.noticeSound !== undefined) { settings.noticeSound = normalizeSound(input.noticeSound, "ping"); }
+    if (input.noticeSound !== undefined) { settings.noticeSound = normalizeSound(input.noticeSound, "gong"); }
+    if (typeof input.ttsEngine === "string") { settings.ttsEngine = /^[a-z0-9_.]{1,120}$/i.test(input.ttsEngine) ? input.ttsEngine : ""; }
+    if (typeof input.ttsVoice === "string") { settings.ttsVoice = input.ttsVoice.trim().slice(0, 120); }
     if (Array.isArray(input.doorbellLights)) {
       settings.doorbellLights = input.doorbellLights
         .map((entityId) => String(entityId).trim())

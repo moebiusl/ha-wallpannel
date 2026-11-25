@@ -112,7 +112,9 @@
     if (!player) { return '<h2>Musik</h2><p class="card-description">Kein Musikgerät in diesem Raum.</p>'; }
     return '<div class="player-row" data-action="music-details" data-id="' + esc(player.id) + '" data-player="' + esc(player.id) + '"><button type="button" class="album"' + action('music-details', player.id) + ' aria-label="' + esc(player.name || 'Musik') + ' einstellen">' + (player.artwork ? '<img src="' + esc(player.artwork) + '" alt="">' : icon('music')) + '</button><div class="music-title"><small>' + esc(player.name || 'HomePod') + '</small><strong>' + esc(player.title || 'Keine Wiedergabe') + '</strong><small>' + esc(player.unavailable ? 'Nicht erreichbar' : player.subtitle || '') + '</small></div><button type="button" class="icon-button player-play"' + action('music-play', player.id) + ' aria-label="' + (player.playing ? 'Musik pausieren' : 'Musik abspielen') + '"' + (player.unavailable ? ' disabled' : '') + '>' + icon(player.playing ? 'pause' : 'play') + '</button></div><label class="inline-range player-volume"><span>Lautstärke</span><span data-range-value="' + esc(player.id) + '">' + player.volume + ' %</span><input type="range" class="range" min="0" max="100" value="' + player.volume + '" data-volume="' + esc(player.id) + '" aria-label="' + esc(player.name || 'HomePod') + ' Lautstärke"' + (player.unavailable ? ' disabled' : '') + '></label>';
   }
-  function shortcut(id, shortName) { var scene = find(model.scenes, id); return '<button type="button" class="scene-shortcut"' + action('scene', id) + '>' + icon(scene.icon) + '<span>' + esc(shortName || scene.name) + '</span>' + icon('arrow', 'shortcut-arrow') + '</button>'; }
+  /* Szenen mit „… ENDE“ sind Schalter: aktiv wird hervorgehoben. */
+  function sceneState(scene) { return scene.end ? ' aria-pressed="' + !!scene.active + '"' : ''; }
+  function shortcut(id, shortName) { var scene = find(model.scenes, id); return '<button type="button" class="scene-shortcut' + (scene.active ? ' is-active' : '') + '"' + sceneState(scene) + action('scene', id) + '>' + icon(scene.icon) + '<span>' + esc(shortName || scene.name) + '</span>' + icon('arrow', 'shortcut-arrow') + '</button>'; }
   function assignedRooms(tablet) {
     var ids = Array.isArray(tablet.rooms) ? tablet.rooms : [tablet.room];
     return ids.map(function (id) { return find(model.rooms,id); }).filter(function (room) { return room && roomVisible(room); });
@@ -186,7 +188,7 @@
     var boilerCard = runtime && runtime.roomBoiler ? runtime.roomBoiler(room.id) : '';
     var applianceCard = runtime && runtime.roomAppliances ? runtime.roomAppliances(room.id) : '';
     var html = scenes.length ? '<div class="room-scenes" aria-label="Szenen für diesen Raum">' : '';
-    for (var sc=0;sc<scenes.length;sc++) { html += '<button type="button" class="scene-shortcut"' + action('scene',scenes[sc].id) + '>' + icon('scenes') + '<span>' + esc(scenes[sc].name) + '</span></button>'; }
+    for (var sc=0;sc<scenes.length;sc++) { html += '<button type="button" class="scene-shortcut' + (scenes[sc].active ? ' is-active' : '') + '"' + sceneState(scenes[sc]) + action('scene',scenes[sc].id) + '>' + icon('scenes') + '<span>' + esc(scenes[sc].name) + '</span>' + (scenes[sc].active ? '<em class="scene-badge">Aktiv</em>' : '') + '</button>'; }
     if (scenes.length) { html += '</div>'; }
     html += climateSummary + boilerCard + applianceCard;
     if (players.length || lights.length) {
@@ -215,7 +217,7 @@
     if (switches.length) { html += '</div>'; }
     return html || '<section class="card"><p class="muted">Keine Geräte für diesen Raum vorhanden.</p></section>';
   }
-  function scenesView() { if (!model.scenes.length) { return '<section class="card"><h2>Noch keine Szenen</h2><p class="card-description">Die normalen Schaltflächen funktionieren unabhängig von Szenen. Sobald Szenen in Home Assistant angelegt sind, können sie ergänzt werden.</p></section>'; } var html = '<div class="section-intro"><p class="muted">Ein Fingertipp für die passende Stimmung.</p><span class="pill">Szenen</span></div><div class="scene-grid">'; for (var i = 0; i < model.scenes.length; i++) { var scene = model.scenes[i]; html += '<div class="scene-cell"><button type="button" class="scene-card"' + action('scene', scene.id) + '>' + icon(scene.icon) + '<strong>' + esc(scene.name) + '</strong><small>' + esc(scene.description) + '</small></button></div>'; } return html + '</div>'; }
+  function scenesView() { if (!model.scenes.length) { return '<section class="card"><h2>Noch keine Szenen</h2><p class="card-description">Die normalen Schaltflächen funktionieren unabhängig von Szenen. Sobald Szenen in Home Assistant angelegt sind, können sie ergänzt werden.</p></section>'; } var html = '<div class="section-intro"><p class="muted">Ein Fingertipp für die passende Stimmung.</p><span class="pill">Szenen</span></div><div class="scene-grid">'; for (var i = 0; i < model.scenes.length; i++) { var scene = model.scenes[i]; html += '<div class="scene-cell"><button type="button" class="scene-card' + (scene.active ? ' is-active' : '') + '"' + sceneState(scene) + action('scene', scene.id) + '>' + icon(scene.icon) + '<strong>' + esc(scene.name) + '</strong><small>' + esc(scene.description) + '</small></button></div>'; } return html + '</div>'; }
   function cameraPicture(kind) {
     var common = '<rect width="520" height="300" fill="#718079"/><path d="M0 210 520 160v140H0Z" fill="#9a9e8e"/><path d="M180 300 245 170h80l85 130" fill="#b1afa0"/><path d="M0 260h520M0 280h520" stroke="#929a89" stroke-width="2"/>';
     var building = kind === 'courtyard' ? '<path d="M30 180V85l120-50 115 50v95Z" fill="#b8b4a1"/><path d="M18 88 150 22l130 66" fill="#5e6664"/><rect x="62" y="102" width="50" height="70" fill="#606c69"/><rect x="171" y="102" width="50" height="70" fill="#727e77"/><path d="M340 150h160v80H340Z" fill="#5f7565"/>' : '<path d="M280 150V60h190v90Z" fill="#b4b2a4"/><path d="M265 62 375 12l110 50" fill="#596360"/><rect x="304" y="83" width="52" height="65" fill="#5d706c"/><rect x="388" y="83" width="52" height="65" fill="#5d706c"/><path d="M0 198h210v22H0" fill="#5b6c61"/><path d="M20 168v90m55-96v96m55-101v101m55-106v106" stroke="#455a50" stroke-width="7"/>';
@@ -315,7 +317,7 @@
     }
     return false;
   }
-  function modalDragControl(target){while(target&&target!==byId('dialogRoot')){if(target.getAttribute&&(target.hasAttribute('data-power-fader')||target.hasAttribute('data-thermostat')||target.hasAttribute('data-color-wheel'))){return true;}target=target.parentNode;}return false;}
+  function modalDragControl(target){while(target&&target!==byId('dialogRoot')){if(target.getAttribute&&(target.hasAttribute('data-power-fader')||target.hasAttribute('data-thermostat')||target.hasAttribute('data-color-wheel')||/(^| )slide-confirm( |$)/.test(target.getAttribute('class')||''))){return true;}target=target.parentNode;}return false;}
   function stopModalGesture(event){if(event.cancelable){event.preventDefault();}}
   byId('app').addEventListener('touchmove',function(event){if(state.dialog){stopModalGesture(event);}},false);
   byId('dialogRoot').addEventListener('touchstart',function(event){if(!state.dialog){return;}modalTouch=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;},false);

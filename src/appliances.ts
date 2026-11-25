@@ -21,6 +21,8 @@ export type Appliance = {
   progress: number | null;
   /** Voraussichtliches Ende (Unix-Millisekunden) oder null. */
   endsAt: number | null;
+  /** Seit wann das Gerät in diesem Zustand ist (für Geräte ohne Restzeit, z. B. Backofen ohne Dauer). */
+  since: number | null;
   /** Garraumtemperatur in °C (Backofen). */
   temperature: number | null;
   door: "open" | "closed" | "locked" | null;
@@ -33,7 +35,7 @@ export type Appliance = {
 export type ApplianceAction = "stop" | "pause" | "resume" | "power-on" | "power-off";
 export const APPLIANCE_ACTIONS: ApplianceAction[] = ["stop", "pause", "resume", "power-on", "power-off"];
 
-type StateLike = { entity_id: string; state: string; attributes?: Record<string, unknown> };
+type StateLike = { entity_id: string; state: string; last_changed?: string; last_updated?: string; attributes?: Record<string, unknown> };
 type Grouped = Map<string, Map<string, StateLike>>;
 
 const ACTION_KEYS: Record<ApplianceAction, string> = {
@@ -127,6 +129,20 @@ function availableActions(keys: Map<string, StateLike>, status: ApplianceStatus)
   return actions;
 }
 
+/** Ende aus der Restzeit: Home Assistant liefert je nach Version einen Zeitpunkt oder eine Dauer. */
+function endTime(state: StateLike | undefined): number | null {
+  if (!state) { return null; }
+  const seconds = number(state.state);
+  if (seconds !== null) {
+    const base = Date.parse(state.last_updated || state.last_changed || "");
+    const unit = String(state.attributes?.unit_of_measurement || "s");
+    const factor = unit === "h" ? 3600000 : unit === "min" ? 60000 : 1000;
+    return seconds > 0 && Number.isFinite(base) ? base + seconds * factor : null;
+  }
+  const time = Date.parse(state.state);
+  return Number.isFinite(time) ? time : null;
+}
+
 /** Fasst die Home-Connect-Entitäten je Gerät zusammen. */
 export function buildAppliances(states: StateLike[], devices: DeviceRegistryEntry[], entities: EntityRegistryEntry[]): Appliance[] {
   const deviceMap = new Map(devices.map((device) => [device.id, device]));
@@ -146,7 +162,8 @@ export function buildAppliances(states: StateLike[], devices: DeviceRegistryEntr
     const active = status === "running" || status === "paused" || status === "delayed";
     const activeProgram = prettyProgram(keys.get("BSH.Common.Root.ActiveProgram")?.state || "");
     const selectedProgram = prettyProgram(keys.get("BSH.Common.Root.SelectedProgram")?.state || "");
-    const end = Date.parse(keys.get("BSH.Common.Option.RemainingProgramTime")?.state || "");
+    const end = endTime(keys.get("BSH.Common.Option.RemainingProgramTime"));
+    const since = Date.parse(operation.last_changed || "");
     const progress = number(keys.get("BSH.Common.Option.ProgramProgress")?.state);
     const doorRaw = keys.get("BSH.Common.Status.DoorState")?.state;
     const lock = keys.get("BSH.Common.Setting.ChildLock")?.state;
@@ -160,7 +177,8 @@ export function buildAppliances(states: StateLike[], devices: DeviceRegistryEntr
       statusText: STATUS_TEXT[status],
       program: active ? (activeProgram || selectedProgram) : (status === "ready" ? selectedProgram : null),
       progress: active && progress !== null ? Math.max(0, Math.min(100, Math.round(progress))) : null,
-      endsAt: active && Number.isFinite(end) ? end : null,
+      endsAt: active ? end : null,
+      since: active && Number.isFinite(since) ? since : null,
       temperature: kind === "oven" ? number(keys.get("Cooking.Oven.Status.CurrentCavityTemperature")?.state) : null,
       door: doorRaw === "open" || doorRaw === "closed" || doorRaw === "locked" ? doorRaw : null,
       childLock: lock === "on" ? true : lock === "off" ? false : null,
@@ -191,4 +209,13 @@ export function resolveApplianceAction(
   if (domain === "button") { return { domain, service: "press", entityId: state.entity_id, label: appliance.name }; }
   if (domain === "switch") { return { domain, service: action === "power-on" ? "turn_on" : "turn_off", entityId: state.entity_id, label: appliance.name }; }
   return null;
+}
+
+/** Für das Log, wenn einem laufenden Gerät die Restzeit fehlt: welche Home-Connect-Werte gibt es überhaupt? */
+export function describeApplianceKeys(states: StateLike[], entities: EntityRegistryEntry[], deviceId: string): string {
+  const keys = groupEntities(states, entities).get(deviceId);
+  const disabled = entities.filter((entity) => entity.device_id === deviceId && entity.disabled_by && entity.unique_id)
+    .map((entity) => String(entity.unique_id).slice(String(entity.unique_id).lastIndexOf("-") + 1));
+  const present = keys ? Array.from(keys, ([key, state]) => `${key}=${state.state}`) : [];
+  return `${present.join(", ")}${disabled.length ? ` | deaktiviert: ${disabled.join(", ")}` : ""}`;
 }

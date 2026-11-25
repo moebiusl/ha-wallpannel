@@ -52,21 +52,30 @@ window.createWallpanelAppliances=function(ctx){
     var html='';for(var i=0;i<list.length;i++){if(matchesRoom(list[i],roomId)){html+=card(list[i]);}}
     return html?'<section class="card appliances" aria-label="Geräte"><h2 class="section-label">Geräte</h2><div class="appliance-list">'+html+'</div></section>':'';
   }
+  /* Restzeit; ohne Restzeit (z. B. Backofen ohne Dauer) Fortschritt oder Laufzeit. */
+  function pillText(a){
+    if(a.status==='paused'){return 'pausiert';}
+    if(a.endsAt){return shortRemaining(a.endsAt);}
+    if(a.status==='delayed'){return 'startet später';}
+    if(a.progress!==null){return a.progress+' %';}
+    if(a.since){var min=Math.max(0,Math.floor((now()-a.since)/60000));return 'seit '+(min<60?min+' Min.':Math.floor(min/60)+':'+('0'+(min%60)).slice(-2)+' Std.');}
+    return 'läuft';
+  }
   /* Laufende Geräte als Timer in der Kopfleiste (wie beim Boiler). */
   var timerSignature='';
   function timers(){
     var box=document.getElementById('panelApplianceTimers');if(!box){return;}
     var items=[],sig=[];
-    for(var i=0;i<list.length;i++){var a=list[i];if((a.status==='running'||a.status==='paused'||a.status==='delayed')&&a.endsAt){items.push(a);sig.push(a.id+':'+roomOf(a));}}
+    for(var i=0;i<list.length;i++){var a=list[i];if(a.status==='running'||a.status==='paused'||a.status==='delayed'){items.push(a);sig.push(a.id+':'+roomOf(a));}}
     var next=sig.join('|');
     if(next!==timerSignature){
       timerSignature=next;var html='';
-      for(var j=0;j<items.length;j++){html+='<button class="quick-tool boiler-pill appliance-pill" type="button" data-action="open-room" data-id="'+esc(roomOf(items[j]))+'" data-appliance-pill="'+esc(items[j].id)+'" aria-label="'+esc(items[j].name)+' Timer"></button>';}
+      for(var j=0;j<items.length;j++){html+='<button class="quick-tool boiler-pill appliance-pill" type="button" data-action="open-room" data-id="'+esc(roomOf(items[j]))+'" data-appliance-pill="'+esc(items[j].id)+'" aria-label="'+esc(items[j].name)+' Timer">'+(ICONS[items[j].kind]||ICONS.other)+'<span></span></button>';}
       box.innerHTML=html;
     }
     for(var k=0;k<items.length;k++){
       var pill=box.querySelector('[data-appliance-pill="'+items[k].id+'"]');
-      if(pill){var text=items[k].name+' · '+(items[k].status==='paused'?'pausiert':shortRemaining(items[k].endsAt));if(pill.textContent!==text){pill.textContent=text;}}
+      if(pill){var text=pillText(items[k]),label=pill.querySelector('span');if(label.textContent!==text){label.textContent=text;pill.setAttribute('aria-label',items[k].name+' · '+text);}}
     }
   }
   /* Restzeit ohne Neuaufbau aktualisieren. */

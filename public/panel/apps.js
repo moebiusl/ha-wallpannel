@@ -52,9 +52,9 @@
       return html+'</div></div>';
     }
     // Verlauf und Summen für Strom, Solar, Akku, Gas und Wasser (aus den Langzeitstatistiken von Home Assistant).
-    function utilitySections(list){
+    function utilitySections(list,meters){
       var html='';
-      for(var i=0;i<list.length;i++){var g=list[i];html+=section(g.title,metricList(g.metrics)+(g.note?'<p class="info-note">'+esc(g.note)+'</p>':'')+chartHtml(g.chart,g.kind));}
+      var offered={};for(var i=0;i<list.length;i++){var g=list[i],set='';if(meters&&meters[g.kind]&&!offered[g.kind]){offered[g.kind]=true;set='<button type="button" class="button meter-open" data-action="meter-open" data-id="'+esc(g.kind)+'">Zählerstand setzen</button>';}html+=section(g.title,metricList(g.metrics)+(g.note?'<p class="info-note">'+esc(g.note)+'</p>':'')+chartHtml(g.chart,g.kind)+set);}
       return html;
     }
     function energy(){
@@ -63,7 +63,7 @@
       if(!energyData){return '<div class="energy-page">'+html+(energyError?'':'<p class="app-empty" role="status"><span class="panel-spinner"></span> Energiedaten werden geladen …</p>')+'</div>';}
       var d=energyData.energy || {},s=d.summary || {},devices=energyData.devices || [];
       html+='<div class="app-summary energy-flow">'+metric('Solarleistung',s.solarPowerDisplay,'flow-solar')+metric('Hausverbrauch',s.consumptionDisplay,'flow-home')+metric('Netzleistung',s.gridPowerDisplay,'flow-grid')+metric('Akku',s.powerstreamBatteryDisplay,'flow-export')+'</div>';
-      html+=utilitySections(d.utilities || []);
+      html+=utilitySections(d.utilities || [],energyData.meters);
       html+='<div class="energy-storage-grid">'+storage('Powerstream',d.powerstream,d.powerstream && d.powerstream.batteryCharge)+storage('Delta2',d.delta2,d.delta2 && d.delta2.mainBattery)+'</div>';
       html+=section('Haus & Netz',metricList(d.grid || {}));
       html+=section('Batterien & Akkus',batteryList(devices));
@@ -75,6 +75,6 @@
       energyBusy=true;attemptAt=Date.now();
       ctx.request('GET','/api/panel/energy',null,function(err,data){energyBusy=false;energyError=err || '';if(!err){energyData=data;fetchedAt=Date.now();}if(ui.state.view==='energy'){ctx.changed();}});
     }
-    return {view:function(name){return name==='security'?security():name==='energy'?energy():null;},tick:function(){loadEnergy(false);},action:function(name){if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
+    return {meter:function(kind){return energyData&&energyData.meters?energyData.meters[kind] || null:null;},reload:function(){attemptAt=0;loadEnergy(true);},view:function(name){return name==='security'?security():name==='energy'?energy():null;},tick:function(){loadEnergy(false);},action:function(name){if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
   };
 })();

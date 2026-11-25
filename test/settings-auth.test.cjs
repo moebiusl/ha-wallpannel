@@ -14,6 +14,7 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
   app.post('/api/lights/:id/rename', (_, res) => res.json({ok:true}));
   app.post('/api/lights/:id/room', (_, res) => res.json({ok:true}));
   app.post('/api/light-groups', (_, res) => res.json({ok:true}));
+  app.post('/api/meters/:kind', (_, res) => res.json({ok:true}));
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -24,6 +25,14 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
     assert.equal((await post('/api/lights/light.esstisch_4/rename',{name:'X'})).status,401);
     assert.equal((await post('/api/lights/group:auto:kueche:esstisch/room',{areaId:'kueche'})).status,401);
     assert.equal((await post('/api/light-groups',{type:'auto',enabled:true})).status,401);
+    assert.equal((await post('/api/meters/gas',{value:1})).status,401);
+    // Schreibweisen, die Express derselben Route zuordnet, dürfen die PIN nicht umgehen.
+    for (const path of ['/api/meters/gas/','/API/meters/gas','/api/Meters/gas//','/api/panel-config/','/API/Panel-Config','/api/panel/reload/','/API/light-groups','/api/lights/light.a/Rename/']) {
+      const status = (await post(path)).status;
+      assert.ok(status === 401 || status === 404, path + ' → ' + status);
+    }
+    assert.equal((await fetch(base+'/API/tablets/test/',{method:'DELETE',headers:{'Content-Type':'application/json'}})).status,401);
+    assert.equal((await post('/api/tablets/notify/')).status,200);
     assert.equal((await post('/api/settings/unlock', {pin:'0000'})).status,401);
     const unlocked = await post('/api/settings/unlock', {pin:'5678'});
     assert.equal(unlocked.status,200);
@@ -36,6 +45,7 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
     assert.equal((await post('/api/panel/reload',{target:'all'},headers)).status,200);
     assert.equal((await post('/api/lights/light.esstisch_4/rename',{name:'X'},headers)).status,200);
     assert.equal((await post('/api/light-groups',{type:'auto',enabled:true},headers)).status,200);
+    assert.equal((await post('/api/meters/gas',{value:1},headers)).status,200);
     assert.equal((await post('/api/panel-config',{}, {...headers,Cookie:cookie.slice(0,-1)+(cookie.endsWith('a')?'b':'a')})).status,401);
     assert.equal((await fetch(base+'/api/tablets/test',{method:'DELETE',headers})).status,200);
     assert.equal((await post('/api/tablets/notify')).status,200);

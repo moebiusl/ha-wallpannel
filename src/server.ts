@@ -1,4 +1,6 @@
 import { projectPanelEntities, selectDashboardWeather, activeSibling } from "./panel-state";
+import { findMeterActions, MeterKind, parseMeterValue } from "./meters";
+import { findScenePairs, isSceneActive, parseSceneTargets, SceneTargets } from "./scene-pairs";
 import { createPanelFeatures, planClimateSync, roomReadings } from "./panel-features";
 import { isEntityId, validateEntityService } from "./entity-service";
 import { createHostGuard } from "./host-guard";
@@ -15,13 +17,13 @@ import fs from "fs";
 import crypto from "crypto";
 import path from "path";
 import { getHaRegistries, HaRegistries, runAssist, runHaCommand, runTts, subscribeToHaEvents, subscribeToStateChanges } from "./ha-websocket";
-import { computeAssetVersion, createTabletRegistry, normalizeSound } from "./tablets";
+import { levelForSound, computeAssetVersion, createTabletRegistry, normalizeSound } from "./tablets";
 import { createCameraLive, LiveSource, MjpegThrottle } from "./camera-live";
-import { buildAppliances, resolveApplianceAction } from "./appliances";
+import { buildAppliances, describeApplianceKeys, resolveApplianceAction } from "./appliances";
 import { createWeatherRadar, RadarError } from "./weather-radar";
 import { wasteDaysUntil, berlinToday, berlinDayStartMs } from "./waste";
-import { buildUtilityGroups, parseDailyBuckets, pickUtilitySources, UTILITY_HISTORY_DAYS, UtilitySource, DailyBucket } from "./energy-utilities";
-import { BOILER_TIMER, BoilerEntity, boilerCandidates, chooseBoilerEntity, lastOnFromHistory, lastOnFromState } from "./boiler";
+import { buildUtilityGroups, findFlowSensor, findWaterMeter, parseDailyBuckets, pickUtilitySources, UTILITY_HISTORY_DAYS, UtilitySource, DailyBucket } from "./energy-utilities";
+import { BOILER_TIMER, BoilerEntity, boilerCandidates, chooseBoilerEntity, lastOnFromHistory, lastOnFromState, latestTime } from "./boiler";
 import { readPanelConfig, writePanelConfig, getConfigPath } from "./panel-config";
 import { getDomain } from "./entity-filter";
 
@@ -856,6 +858,10 @@ async function loadUtilityData(): Promise<{ sources: UtilitySource[]; buckets: R
     if (!sources.some((source) => source.kind === "solar")) { sources.push({ kind: "solar", statIds: [eco.pv1Today, eco.pv2Today], meter: false }); }
     if (!sources.some((source) => source.kind === "battery_in")) { sources.push({ kind: "battery_in", statIds: [eco.toBatteryToday], meter: false }); }
     if (!sources.some((source) => source.kind === "battery_out")) { sources.push({ kind: "battery_out", statIds: [eco.fromBatteryToday], meter: false }); }
+    if (!sources.some((source) => source.kind === "water")) {
+      const water = findWaterMeter(await getAllStates());
+      if (water) { sources.push({ kind: "water", statIds: [water] }); }
+    }
     const ids = Array.from(new Set(sources.flatMap((source) => source.statIds)));
     const buckets: Record<string, DailyBucket[]> = {};
     if (ids.length) {
@@ -876,7 +882,38 @@ async function loadUtilityData(): Promise<{ sources: UtilitySource[]; buckets: R
 }
 async function buildUtilities(stateMap: Map<string, HaState>) {
   const { sources, buckets } = await loadUtilityData();
-  return buildUtilityGroups(sources, buckets, (id) => stateMap.get(id), berlinToday(Date.now()));
+  const groups = buildUtilityGroups(sources, buckets, (id) => stateMap.get(id), berlinToday(Date.now()));
+  for (const kind of ["gas", "water"] as const) {
+    const group = groups.find((entry) => entry.kind === kind);
+    const flow = group ? findFlowSensor(Array.from(stateMap.values()), kind) : null;
+    const value = flow ? Number(flow.state) : NaN;
+    if (group && flow && Number.isFinite(value)) {
+      group.metrics.push({ id: `${group.id}:flow`, label: "Durchfluss", display: `${value.toFixed(3).replace(".", ",")} ${String(flow.attributes?.unit_of_measurement || "")}` });
+    }
+  }
+  return groups;
+}
+
+// ── Zählerstände setzen (ESPHome-Aktionen) ─────────────────────────────
+let meterActionCache: { at: number; value: ReturnType<typeof findMeterActions> } | null = null;
+async function getMeterActions(): Promise<ReturnType<typeof findMeterActions>> {
+  if (meterActionCache && Date.now() - meterActionCache.at < 60000) { return meterActionCache.value; }
+  const response = await ha.get("/api/services");
+  meterActionCache = { at: Date.now(), value: findMeterActions(response.data) };
+  return meterActionCache.value;
+}
+/** Je Zählerart mit vorhandener Aktion: aktueller Stand und Einheit für den Eingabe-Dialog. */
+async function describeMeters(stateMap: Map<string, HaState>): Promise<Record<string, { current: number | null; unit: string }>> {
+  const result: Record<string, { current: number | null; unit: string }> = {};
+  const actions = await getMeterActions();
+  const { sources } = await loadUtilityData();
+  for (const kind of Object.keys(actions) as MeterKind[]) {
+    const source = sources.find((entry) => entry.kind === kind);
+    const state = source ? stateMap.get(source.statIds[0]) : undefined;
+    const current = state ? Number(state.state) : NaN;
+    result[kind] = { current: Number.isFinite(current) ? current : null, unit: String(state?.attributes?.unit_of_measurement || "m³") };
+  }
+  return result;
 }
 
 async function buildEnergySummary(stateMap?: Map<string, HaState>) {
@@ -1464,13 +1501,40 @@ app.get("/api/ha/structure", async (_req: Request, res: Response) => {
   }
 });
 
+// Sollzustände der Szenen (ändern sich selten): eine Minute zwischenspeichern.
+const sceneTargetCache = new Map<string, { at: number; targets: SceneTargets | null }>();
+async function sceneTargets(entityId: string, states: Map<string, HaState>): Promise<SceneTargets | null> {
+  const cached = sceneTargetCache.get(entityId);
+  if (cached && Date.now() - cached.at < 60000) { return cached.targets; }
+  const id = String(states.get(entityId)?.attributes?.id || "");
+  let targets: SceneTargets | null = null;
+  if (id) {
+    try { targets = parseSceneTargets((await ha.get(`/api/config/scene/config/${encodeURIComponent(id)}`, { timeout: 5000 })).data); }
+    catch (error) { console.warn(`Szene ${entityId}: Konfiguration nicht lesbar: ${describeError(error)}`); }
+  }
+  sceneTargetCache.set(entityId, { at: Date.now(), targets });
+  return targets;
+}
+/** Je Paar „X“ / „X ENDE“: Kennung der Ende-Szene und ob X gerade aktiv ist. */
+async function resolveScenePairs(states: HaState[]): Promise<Map<string, { end: string; active: boolean }>> {
+  const map = new Map(states.map((state) => [state.entity_id, state]));
+  const result = new Map<string, { end: string; active: boolean }>();
+  await Promise.all(findScenePairs(states).map(async (pair) => {
+    const [base, end] = await Promise.all([sceneTargets(pair.base, map), sceneTargets(pair.end, map)]);
+    result.set(pair.base, { end: pair.end, active: isSceneActive(pair, map, base, end) });
+  }));
+  return result;
+}
+
 app.get("/api/panel/state", async (req, res) => {
   try {
     const [structure, states] = await Promise.all([buildHaStructure(), getAllStates()]);
     res.setHeader("Cache-Control", "no-store");
     panelFeatures.observe(structure.entities);
+    const pairs = await resolveScenePairs(states);
+    const endScenes = new Set(Array.from(pairs.values(), (pair) => pair.end));
     const payload = { revision: structure.structureRevision, areas: structure.areas, floors: structure.floors,
-      entities: withLightGroups(projectPanelEntities(structure.entities, states)).filter(entity => req.query.compact !== "1" || ["light","climate","media_player","switch","input_boolean","scene"].includes(entity.domain) || entity.deviceClass === "battery" || req.query.view === "security" && entity.domain === "binary_sensor" && ["motion","occupancy","presence","door","window","opening","garage_door","smoke","gas","carbon_monoxide","moisture","safety"].includes(entity.deviceClass)), roomReadings: roomReadings(structure.entities), inbox: panelFeatures.list() };
+      entities: withLightGroups(projectPanelEntities(structure.entities, states)).filter(entity => req.query.compact !== "1" || ["light","climate","media_player","switch","input_boolean","scene"].includes(entity.domain) || entity.deviceClass === "battery" || req.query.view === "security" && entity.domain === "binary_sensor" && ["motion","occupancy","presence","door","window","opening","garage_door","smoke","gas","carbon_monoxide","moisture","safety"].includes(entity.deviceClass)).filter(entity => !endScenes.has(entity.entityId)).map(entity => pairs.has(entity.entityId) ? { ...entity, scenePair: pairs.get(entity.entityId) } : entity), roomReadings: roomReadings(structure.entities), inbox: panelFeatures.list() };
     // Unverändert seit der letzten Abfrage des Tablets (?since=<Kennung>): nur eine Zeile statt der ganzen Liste senden.
     const body = JSON.stringify(payload);
     const etag = crypto.createHash("sha1").update(body).digest("hex").slice(0, 16);
@@ -1485,8 +1549,29 @@ app.get("/api/panel/energy", async (_req,res) => {
     const devices=projectPanelEntities(structure.entities,states).filter(entity => ["sensor","binary_sensor"].includes(entity.domain) && ["battery","power","energy","voltage","current"].includes(entity.deviceClass));
     const energy=await buildEnergySummary(new Map(states.map(state=>[state.entity_id,state])));
     const utilities=await buildUtilities(new Map(states.map(state=>[state.entity_id,state])));
-    res.setHeader("Cache-Control","no-store");res.json({energy:{...energy,utilities},devices});
+    const meters=await describeMeters(new Map(states.map(state=>[state.entity_id,state]))).catch(error=>{console.warn(`Zähler-Aktionen nicht lesbar: ${describeError(error)}`);return {};});
+    res.setHeader("Cache-Control","no-store");res.json({energy:{...energy,utilities},devices,meters});
   } catch { res.status(502).json({ok:false,message:"Energiedaten aus Home Assistant nicht erreichbar."}); }
+});
+
+/** Zählerstand von Hand setzen: ruft die passende ESPHome-Aktion mit dem eingegebenen Wert auf. */
+app.post("/api/meters/:kind", async (req: Request, res: Response) => {
+  const kind = String(req.params.kind) as MeterKind;
+  const value = parseMeterValue(req.body?.value);
+  if ((kind !== "gas" && kind !== "water") || value === null) { res.status(400).json({ ok: false, message: "Ungültiger Zählerstand." }); return; }
+  const label = kind === "gas" ? "Gaszähler" : "Wasserzähler";
+  try {
+    const action = (await getMeterActions())[kind];
+    if (!action) { res.status(409).json({ ok: false, message: "Dafür gibt es keine Aktion in Home Assistant." }); return; }
+    await callService(action.domain, action.service, { [action.field]: value });
+    utilityCache = null;
+    logActivity("system", `${label} auf ${value} gesetzt`, true);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(`${label} konnte nicht gesetzt werden: ${describeError(error)}`);
+    logActivity("system", `${label} setzen`, false, describeError(error));
+    res.status(500).json({ ok: false, message: "Der Zählerstand wurde nicht übernommen." });
+  }
 });
 
 app.get("/api/panel/inbox", (_req, res) => { res.setHeader("Cache-Control","no-store"); res.json({ items:panelFeatures.list() }); });
@@ -1935,6 +2020,23 @@ app.post("/api/assist", async (req: Request, res: Response) => {
   }
 });
 
+// Erzeugte Sprachdateien kurz behalten: Mehrere Tablets (und die Range-Abfragen von iOS) holen dieselbe Datei.
+const speechCache = new Map<string, Promise<{ data: Buffer; type: string }>>();
+function loadSpeech(ttsPath: string): Promise<{ data: Buffer; type: string }> {
+  let entry = speechCache.get(ttsPath);
+  if (!entry) {
+    entry = ha.get(ttsPath, { responseType: "arraybuffer", timeout: 45000 }).then((response) => {
+      const contentType = response.headers["content-type"];
+      return { data: Buffer.from(response.data), type: typeof contentType === "string" ? contentType : "audio/mpeg" };
+    });
+    speechCache.set(ttsPath, entry);
+    entry.catch(() => speechCache.delete(ttsPath));
+    while (speechCache.size > 8) { speechCache.delete(speechCache.keys().next().value as string); }
+    setTimeout(() => speechCache.delete(ttsPath), 5 * 60 * 1000).unref();
+  }
+  return entry;
+}
+
 app.get("/api/assist/audio", async (req: Request, res: Response) => {
   const ttsPath = typeof req.query.path === "string" ? req.query.path : "";
   if (!/^\/api\/tts_proxy\/[\w.-]+$/.test(ttsPath)) {
@@ -1944,11 +2046,9 @@ app.get("/api/assist/audio", async (req: Request, res: Response) => {
   }
 
   try {
-    const response = await ha.get(ttsPath, { responseType: "arraybuffer" });
-    const data = Buffer.from(response.data);
-    const contentType = response.headers["content-type"];
-    if (!req.headers.range) { console.log(`Assist-Audio ausgeliefert: ${typeof contentType === "string" ? contentType : "unbekannt"}, ${data.length} Bytes`); }
-    res.setHeader("Content-Type", typeof contentType === "string" ? contentType : "audio/mpeg");
+    const { data, type } = await loadSpeech(ttsPath);
+    if (!req.headers.range) { console.log(`Assist-Audio ausgeliefert: ${type}, ${data.length} Bytes`); }
+    res.setHeader("Content-Type", type);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Accept-Ranges", "bytes");
 
@@ -2034,11 +2134,21 @@ app.get(/^\/api\/radar\/tile\/(map|radar)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/, as
   }
 });
 
+const applianceLog = new Map<string, string>();
 app.get("/api/appliances", async (_req: Request, res: Response) => {
   try {
     const [states, registries] = await Promise.all([getAllStates(), getCachedRegistries()]);
     res.setHeader("Cache-Control", "no-store");
-    res.json({ ok: true, serverTime: Date.now(), appliances: buildAppliances(states, registries.devices, registries.entities) });
+    const appliances = buildAppliances(states, registries.devices, registries.entities);
+    for (const appliance of appliances) {
+      // Einmal je Zustandswechsel protokollieren – damit sich fehlende Timer aus dem Log klären lassen.
+      const note = `${appliance.status}/${appliance.endsAt ? "mit Ende" : "ohne Ende"}`;
+      if (applianceLog.get(appliance.id) === note) { continue; }
+      applianceLog.set(appliance.id, note);
+      console.log(`Hausgerät ${appliance.name}: ${note}`);
+      if (appliance.since && !appliance.endsAt) { console.log(`Hausgerät ${appliance.name}, Werte: ${describeApplianceKeys(states, registries.entities, appliance.id)}`); }
+    }
+    res.json({ ok: true, serverTime: Date.now(), appliances });
   } catch (error) {
     console.warn(`Hausgeräte nicht lesbar: ${describeError(error)}`);
     res.status(502).json({ ok: false, message: "Hausgeräte derzeit nicht erreichbar" });
@@ -2408,8 +2518,9 @@ async function resolveBoiler(): Promise<{ entity: BoilerEntity | null; states: H
 
 async function historyLastOn(entityId: string): Promise<string | null> {
   const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  // Ohne end_time liefert Home Assistant nur den ersten Tag ab `since` – dann fehlt „zuletzt an“.
   const response = await ha.get(`/api/history/period/${encodeURIComponent(since)}`, {
-    params: { filter_entity_id: entityId, minimal_response: "", no_attributes: "" }
+    params: { filter_entity_id: entityId, end_time: new Date().toISOString(), minimal_response: "", no_attributes: "" }
   });
   const list = Array.isArray(response.data) && Array.isArray(response.data[0]) ? response.data[0] : [];
   return lastOnFromHistory(list);
@@ -2422,11 +2533,17 @@ async function boilerLastOn(entity: BoilerEntity | null, states: HaState[]): Pro
   let value: string | null = null;
   try {
     const current = entity ? states.find((state) => state.entity_id === entity.entityId) : null;
-    value = lastOnFromState(current as any);
-    // Schalter/Helfer, die gerade aus sind: im Verlauf nachsehen. Ohne Boiler-Entität zählt der Timer.
-    if (!value && (!entity || ["switch", "input_boolean", "light"].includes(entity.domain))) {
-      value = await historyLastOn(entity ? entity.entityId : BOILER_TIMER);
-    }
+    // Der neueste Zeitpunkt aus allen Quellen: Szene/Skript, Verlauf des Schalters und Verlauf des 10-Minuten-Timers
+    // (der Timer läuft auch, wenn der Boiler an der Entität vorbei eingeschaltet wurde).
+    const sources = [BOILER_TIMER];
+    if (entity && ["switch", "input_boolean", "light"].includes(entity.domain)) { sources.push(entity.entityId); }
+    const history = await Promise.all(sources.map((id) => historyLastOn(id).catch((error) => {
+      console.warn(`„Zuletzt an“: Verlauf von ${id} nicht lesbar: ${describeError(error)}`);
+      return null;
+    })));
+    value = latestTime(lastOnFromState(current as any), ...history);
+    // Was einmal bekannt war, bleibt stehen, auch wenn HA den Verlauf inzwischen gelöscht hat.
+    if (boilerLastOnCache && boilerLastOnCache.key === key) { value = latestTime(value, boilerLastOnCache.value); }
   } catch (error) {
     console.warn(`„Zuletzt an“ für den Boiler nicht ermittelbar: ${describeError(error)}`);
   }
@@ -2609,7 +2726,9 @@ const tabletRegistry = createTabletRegistry(path.join(path.dirname(getConfigPath
   doorbellCamera: ENTITIES.cameraFeeds.klingel,
   doorbellLights: [],
   doorbellSound: "gong",
-  noticeSound: "ping",
+  noticeSound: "gong",
+  ttsEngine: "",
+  ttsVoice: "",
   announcementPresets: ["Essen ist fertig!", "Bitte mal runterkommen.", "Telefon für dich!", "Gute Nacht!"],
   boilerEntity: ""
 });
@@ -2651,38 +2770,100 @@ async function sendNotice(request: NoticeRequest): Promise<number> {
   const title = typeof request.title === "string" ? request.title.trim().slice(0, 80) : "";
   const message = request.message.trim().slice(0, 500);
   const ids = tabletRegistry.resolveTargets(request.target).filter((id) => id !== request.from);
-  // Die Nachricht geht sofort raus; die Sprachausgabe (Home Assistant braucht dafür ein paar Sekunden) folgt, sobald sie fertig ist.
+  const speak = request.speak === true || request.speak === "true";
+  const sound = normalizeSound(request.sound, tabletRegistry.getSettings().noticeSound);
+  // Die Nachricht erscheint sofort. Mit Vorlesen kommt der Ton erst zusammen mit der fertigen Sprache,
+  // damit nach dem Gong ohne Pause die Nachricht folgt (Home Assistant braucht dafür ein paar Sekunden).
   const delivered = tabletRegistry.enqueue(ids, {
     type: "notify",
     title,
     message,
     duration: Math.min(600, Math.max(5, Number(request.duration) || 30)),
-    sound: normalizeSound(request.sound, tabletRegistry.getSettings().noticeSound)
+    sound: speak ? "none" : sound,
+    level: levelForSound(sound)
   });
-  if (request.speak === true || request.speak === "true") {
-    const text = title ? `${title}. ${message}` : message;
-    void speakNotice(text).then((speechUrl) => {
-      if (speechUrl) { tabletRegistry.enqueue(ids, { type: "sound", sound: "none", speechUrl }); }
+  if (speak) {
+    // Vorgelesen wird nur die Nachricht, nicht der Absender.
+    void speakNotice(message).then((speechUrl) => {
+      tabletRegistry.enqueue(ids, { type: "sound", sound, speechUrl });
     });
   }
   return delivered;
 }
 
+/** Sprachdatei mit der in den Optionen gewählten Sprachausgabe und Stimme; leer, wenn das nicht klappt. */
+async function speakWithChosenVoice(text: string, engine: string, voice: string): Promise<string> {
+  try {
+    const providers = await listTtsEngines();
+    const language = providers.find((entry) => entry.id === engine)?.language || "de";
+    // MP3 anfordern: Gemini u. a. liefern sonst große WAV-Dateien (Home Assistant wandelt um).
+    const response = await ha.post("/api/tts_get_url", { engine_id: engine, message: text, language, options: { preferred_format: "mp3", ...(voice ? { voice } : {}) } }, { timeout: 20000 });
+    const path = String(response.data?.path || response.data?.url || "").replace(/^https?:\/\/[^/]+/, "");
+    if (/^\/api\/tts_proxy\/[\w.-]+$/.test(path)) { return path; }
+  } catch (error) { console.warn(`Durchsage: gewählte Stimme (${engine}) funktioniert nicht: ${describeError(error)}`); }
+  return "";
+}
+
+/** Deutschsprachige Sprachausgaben aus Home Assistant. */
+async function listTtsEngines(): Promise<Array<{ id: string; name: string; language: string }>> {
+  const result = await runHaCommand(HA_URL, HA_TOKEN, "tts/engine/list", {}) as { providers?: Array<{ engine_id?: string; name?: string; supported_languages?: string[] }> };
+  const list: Array<{ id: string; name: string; language: string }> = [];
+  for (const provider of result?.providers || []) {
+    const languages = provider.supported_languages || [];
+    const language = languages.find((entry) => /^de[-_]DE$/i.test(entry)) || languages.find((entry) => /^de([-_]|$)/i.test(entry));
+    if (provider.engine_id && language) { list.push({ id: provider.engine_id, name: provider.name || provider.engine_id, language }); }
+  }
+  return list;
+}
+
+app.get("/api/tts/voices", async (req: Request, res: Response) => {
+  try {
+    const engines = await listTtsEngines();
+    const engine = engines.find((entry) => entry.id === req.query.engine);
+    let voices: Array<{ id: string; name: string }> = [];
+    if (engine) {
+      const result = await runHaCommand(HA_URL, HA_TOKEN, "tts/engine/voices", { engine_id: engine.id, language: engine.language }) as { voices?: Array<{ voice_id?: string; name?: string }> | null };
+      voices = (result?.voices || []).filter((voice) => voice.voice_id).map((voice) => ({ id: String(voice.voice_id), name: String(voice.name || voice.voice_id) }));
+    }
+    res.json({ ok: true, engines, voices });
+  } catch (error) {
+    console.warn(`Sprachausgaben nicht lesbar: ${describeError(error)}`);
+    res.status(502).json({ ok: false, message: "Sprachausgaben nicht erreichbar." });
+  }
+});
+
+/** Hörprobe für die Optionen (spielt nur auf dem anfragenden Tablet). */
+app.post("/api/tts/preview", async (req: Request, res: Response) => {
+  const engine = typeof req.body?.engine === "string" ? req.body.engine : "";
+  const voice = typeof req.body?.voice === "string" ? req.body.voice.slice(0, 120) : "";
+  const text = "Das Essen ist fertig. Bitte kommt in die Küche.";
+  const speechUrl = /^[a-z0-9_.]{1,120}$/i.test(engine)
+    ? await speakWithChosenVoice(text, engine, voice).then((path) => path ? `api/assist/audio?path=${encodeURIComponent(path)}` : "")
+    : await speakNotice(text);
+  if (!speechUrl) { res.status(502).json({ ok: false, message: "Diese Stimme liefert gerade nichts." }); return; }
+  res.json({ ok: true, speechUrl });
+});
+
 /** Sprachdatei für eine Durchsage erzeugen; leer, wenn Home Assistant nicht sprechen kann. */
 async function speakNotice(text: string): Promise<string | undefined> {
   let ttsPath = "";
-  try {
+  const { ttsEngine, ttsVoice } = tabletRegistry.getSettings();
+  if (ttsEngine) { ttsPath = await speakWithChosenVoice(text, ttsEngine, ttsVoice); }
+  if (!ttsPath) { try {
     const ttsUrl = await runTts(HA_URL, HA_TOKEN, text);
     if (ttsUrl) { ttsPath = ttsUrl.replace(/^https?:\/\/[^/]+/, ""); }
     else { console.warn("Durchsage: Standard-Assistent lieferte keine Sprachausgabe – versuche andere Sprachausgaben"); }
   } catch (error) {
     console.warn(`Durchsage: Standard-Assistent kann nicht sprechen (${describeError(error)}) – versuche andere Sprachausgaben`);
-  }
+  } }
   if (!ttsPath) { ttsPath = await speakWithAnyEngine(text); }
   if (!ttsPath) {
     console.warn("Durchsage: keine funktionierende Sprachausgabe in Home Assistant – sende ohne Sprache");
     return undefined;
   }
+  // Erst vollständig erzeugen lassen, dann senden: Cloud-Stimmen brauchen einige Sekunden, sonst entsteht nach dem Gong eine Pause.
+  try { await loadSpeech(ttsPath); }
+  catch (error) { console.warn(`Durchsage: Sprachdatei nicht abrufbar: ${describeError(error)}`); return undefined; }
   console.log("Durchsage: Sprachausgabe von Home Assistant erzeugt");
   return `api/assist/audio?path=${encodeURIComponent(ttsPath)}`;
 }
@@ -2934,10 +3115,15 @@ app.get("/api/doorbell", async (_req: Request, res: Response) => {
   const cameraConfig = (await getDiscoveredCameraConfigs()).find((config) => config.haCameraEntityId === camera);
   // Zweite Kamera im Klingel-Popup: die Einfahrt (falls vorhanden und nicht die Klingelkamera selbst).
   const extraConfig = (await getDiscoveredCameraConfigs()).find((config) => config.haCameraEntityId === ENTITIES.cameraFeeds.einfahrt && config.haCameraEntityId !== camera);
+  // Statt einzelner Lampen: die Szene „Hof Kompl.“ (mit „… ENDE“ zum Beenden), falls vorhanden.
+  const allStates = Array.from(stateMap.values());
+  const sceneState = allStates.find((state) => state.entity_id.startsWith("scene.") && /^\s*#?\s*hof[\s_-]*kompl(ett|\.)?\s*$/i.test(String(state.attributes?.friendly_name || "")));
+  const pair = sceneState ? (await resolveScenePairs(allStates)).get(sceneState.entity_id) : undefined;
   res.setHeader("Cache-Control", "no-store");
   res.json({
     ok: true,
     camera,
+    scene: sceneState ? { entityId: sceneState.entity_id, name: String(sceneState.attributes?.friendly_name).replace(/^\s*#\s*/, ""), end: pair?.end || "", active: Boolean(pair?.active) } : null,
     extra: extraConfig ? { camera: extraConfig.haCameraEntityId, name: extraConfig.name, streamUrl: `api/camera-stream/${encodeURIComponent(extraConfig.haCameraEntityId)}?fallbackImage=${encodeURIComponent(extraConfig.eventImageEntityId)}` } : null,
     cameraName: cameraConfig?.name || "Klingel",
     streamUrl: `api/camera-stream/${encodeURIComponent(camera)}${cameraConfig ? `?fallbackImage=${encodeURIComponent(cameraConfig.eventImageEntityId)}` : ""}`,

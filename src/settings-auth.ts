@@ -33,13 +33,15 @@ export function createSettingsAuth(pin: string) {
     if (req.method === "POST" && !req.is("application/json")) {
       res.status(415).json({ ok: false, message: "JSON erforderlich." }); return;
     }
+    // Express findet Routen auch mit Großbuchstaben oder Schrägstrich am Ende – genauso muss hier verglichen werden.
+    const path = req.path.toLowerCase().replace(/\/+$/, "");
     const adminWrite = req.method !== "GET" && (
-      req.path === "/api/panel-config" || req.path === "/api/tablets/settings" ||
-      req.path === "/api/panel/reload" ||
-      req.path === "/api/tablets/doorbell-test" || /^\/api\/tablets\/[^/]+(?:\/command)?$/.test(req.path) &&
-      !["/api/tablets/notify", "/api/tablets/doorbell-close"].includes(req.path) ||
-      /^\/api\/addons\/[^/]+\/update$/.test(req.path) ||
-      req.path === "/api/light-groups" || /^\/api\/lights\/[^/]+\/(?:rename|room)$/.test(req.path)
+      path === "/api/panel-config" || path === "/api/tablets/settings" ||
+      path === "/api/panel/reload" ||
+      path === "/api/tablets/doorbell-test" || /^\/api\/tablets\/[^/]+(?:\/command)?$/.test(path) &&
+      !["/api/tablets/notify", "/api/tablets/doorbell-close"].includes(path) ||
+      /^\/api\/addons\/[^/]+\/update$/.test(path) ||
+      path === "/api/light-groups" || /^\/api\/meters\/[^/]+$/.test(path) || /^\/api\/lights\/[^/]+\/(?:rename|room)$/.test(path)
     );
     if (adminWrite && (!authenticated(req) || req.get("X-Wallpanel-Admin") !== "1")) {
       res.status(401).json({ ok: false, message: "Bitte die Optionen mit der PIN entsperren." });
