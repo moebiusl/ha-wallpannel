@@ -86,6 +86,11 @@ export function formatAmount(value: number, unit: string): string {
   return unit ? `${text} ${unit}` : text;
 }
 
+/** Zählerstände in m³ immer mit drei Nachkommastellen, damit sie sich direkt mit dem Zähler vergleichen lassen. */
+export function formatMeter(value: number, unit: string): string {
+  return unit === "m³" ? `${value.toFixed(3).replace(".", ",")} ${unit}` : formatAmount(value, unit);
+}
+
 function pad2(n: number): string { return n < 10 ? "0" + n : String(n); }
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 export const CHART_DAYS = 14;
@@ -132,7 +137,7 @@ export function utilityMetrics(buckets: DailyBucket[], unit: string, meter: numb
       { id: "month", label: "Dieser Monat", display: formatAmount(month, unit) }
     );
   }
-  if (meter !== null && Number.isFinite(meter)) { metrics.push({ id: "meter", label: "Zählerstand", display: formatAmount(meter, unit) }); }
+  if (meter !== null && Number.isFinite(meter)) { metrics.push({ id: "meter", label: "Zählerstand", display: formatMeter(meter, unit) }); }
   return metrics;
 }
 

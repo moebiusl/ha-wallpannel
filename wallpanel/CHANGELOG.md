@@ -1,3 +1,7 @@
+## 1.14.1
+
+- Zählerstände in m³ (Gas, Wasser) immer mit drei Nachkommastellen
+
 ## 1.14.0
 
 ### Sicherheit

@@ -5,6 +5,7 @@ root.createWallpanelMeters=function(ctx){
   var TITLES={gas:'Gaszähler',water:'Wasserzähler'};
   function el(id){return document.getElementById(id);}
   function german(value){return String(value).replace('.',',');}
+  function reading(value){return german(unit==='m³'?value.toFixed(3):value);}
   function parse(){if(!/^\d{1,7}(,\d{0,3})?$/.test(typed)){return null;}return Number(typed.replace(',','.'));}
   function active(){return ui.state.dialog&&ui.state.dialog.type==='meter';}
   function update(){
@@ -21,7 +22,7 @@ root.createWallpanelMeters=function(ctx){
     kind=id;typed='';busy=false;current=meter&&typeof meter.current==='number'?meter.current:null;unit=(meter&&meter.unit)||'m³';
     var keys=['1','2','3','4','5','6','7','8','9',',','0','⌫'],pad='';
     for(var i=0;i<keys.length;i++){pad+='<button type="button" class="meter-key" data-action="meter-key" data-id="'+keys[i]+'"'+(keys[i]==='⌫'?' aria-label="Löschen"':'')+'>'+keys[i]+'</button>';}
-    ui.openDialog(TITLES[kind]+' setzen','<div class="meter-dialog"><div class="meter-info"><p class="muted">Aktuell: <strong>'+(current===null?'unbekannt':esc(german(current))+' '+esc(unit))+'</strong></p><p class="muted">Neuer Stand laut Zähler</p><div id="meterValue" class="meter-value" role="status"></div><p id="meterHint" class="meter-hint" role="status"></p></div><div class="meter-pad">'+pad+'</div></div><div id="meterSlider"></div>','meter',kind);
+    ui.openDialog(TITLES[kind]+' setzen','<div class="meter-dialog"><div class="meter-info"><p class="muted">Aktuell: <strong>'+(current===null?'unbekannt':esc(reading(current))+' '+esc(unit))+'</strong></p><p class="muted">Neuer Stand laut Zähler</p><div id="meterValue" class="meter-value" role="status"></div><p id="meterHint" class="meter-hint" role="status"></p></div><div class="meter-pad">'+pad+'</div></div><div id="meterSlider"></div>','meter',kind);
     update();
   }
   function press(key){

@@ -28,7 +28,13 @@ test('Heute, Gestern, 7 Tage, Monat und Zählerstand',()=>{
  assert.equal(by.today,'0,762 m³');assert.equal(by.yesterday,'4,000 m³');
  assert.equal(by.week,'6,762 m³');             // 6 Tage zurück + heute, 8 Tage zurück zählt nicht
  assert.equal(by.month,'7,762 m³');            // 1.–19.11.: 1+2+4+0,762, ohne den Eintrag vom 30.10.
- assert.equal(by.meter,'1234,5 m³');
+ assert.equal(by.meter,'1234,500 m³');
+});
+
+test('Zählerstand in m³ immer mit drei Nachkommastellen',()=>{
+ const shown=v=>utilityMetrics([],'m³',v,localDay)[0].display;
+ assert.equal(shown(8.1234),'8,123 m³');assert.equal(shown(45.678),'45,678 m³');assert.equal(shown(123.4),'123,400 m³');
+ assert.equal(utilityMetrics([],'L',152.6,localDay)[0].display,'153 L');
 });
 
 test('Ohne Statistik nur der Zählerstand, ohne beides nichts',()=>{
