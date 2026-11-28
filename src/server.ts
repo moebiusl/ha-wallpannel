@@ -21,8 +21,12 @@ import { levelForSound, computeAssetVersion, createTabletRegistry, normalizeSoun
 import { createCameraLive, LiveSource, MjpegThrottle } from "./camera-live";
 import { buildAppliances, describeApplianceKeys, resolveApplianceAction } from "./appliances";
 import { createWeatherRadar, RadarError } from "./weather-radar";
-import { wasteDaysUntil, berlinToday, berlinDayStartMs } from "./waste";
-import { buildUtilityGroups, findFlowSensor, findWaterMeter, parseDailyBuckets, pickUtilitySources, UTILITY_HISTORY_DAYS, UtilitySource, DailyBucket } from "./energy-utilities";
+import { wasteDaysUntil, berlinToday, berlinDayStartMs, berlinClock } from "./waste";
+import { createHouseSettings, Delivery, WATER_MINUTES } from "./house-settings";
+import { createApplianceWatch, createWaterWatch, isQuiet, toCubicMetresPerHour } from "./watchers";
+import { createDoorbellHistory } from "./doorbell-history";
+import { buildHouseOverview, parseHouseTemperature, planHouseHeating } from "./house-overview";
+import { addCosts, buildUtilityGroups, findFlowSensor, findWaterMeter, parseDailyBuckets, pickUtilitySources, UTILITY_HISTORY_DAYS, UtilitySource, DailyBucket } from "./energy-utilities";
 import { BOILER_TIMER, BoilerEntity, boilerCandidates, chooseBoilerEntity, lastOnFromHistory, lastOnFromState, latestTime } from "./boiler";
 import { readPanelConfig, writePanelConfig, getConfigPath } from "./panel-config";
 import { getDomain } from "./entity-filter";
@@ -846,9 +850,9 @@ function sumMetrics(states: Map<string, HaState>, entityIds: string[]): number |
 }
 
 // Gas und Wasser kommen aus den Energie-Einstellungen von Home Assistant (keine festen Sensor-Namen).
-let utilityCache: { at: number; sources: UtilitySource[]; buckets: Record<string, DailyBucket[]> } | null = null;
+let utilityCache: { at: number; sources: UtilitySource[]; buckets: Record<string, DailyBucket[]>; hourly: Record<string, DailyBucket[]> } | null = null;
 const UTILITY_CACHE_MS = 60000;
-async function loadUtilityData(): Promise<{ sources: UtilitySource[]; buckets: Record<string, DailyBucket[]> }> {
+async function loadUtilityData(): Promise<{ sources: UtilitySource[]; buckets: Record<string, DailyBucket[]>; hourly: Record<string, DailyBucket[]> }> {
   if (utilityCache && Date.now() - utilityCache.at < UTILITY_CACHE_MS) { return utilityCache; }
   try {
     const sources = pickUtilitySources(await runHaCommand(HA_URL, HA_TOKEN, "energy/get_prefs", {}));
@@ -872,17 +876,28 @@ async function loadUtilityData(): Promise<{ sources: UtilitySource[]; buckets: R
       });
       for (const id of ids) { buckets[id] = parseDailyBuckets(raw, id); }
     }
-    utilityCache = { at: Date.now(), sources, buckets };
+    // Stundenwerte für „Heute“ und „Gestern“; ohne sie bleiben die Tagesdiagramme erhalten.
+    const hourly: Record<string, DailyBucket[]> = {};
+    if (ids.length) {
+      try {
+        const raw = await runHaCommand(HA_URL, HA_TOKEN, "recorder/statistics_during_period", {
+          start_time: new Date(berlinToday(Date.now()) - 27 * 60 * 60 * 1000).toISOString(),
+          statistic_ids: ids, period: "hour", types: ["change"]
+        });
+        for (const id of ids) { hourly[id] = parseDailyBuckets(raw, id); }
+      } catch (error) { console.warn(`Stundenwerte für Energie nicht lesbar: ${describeError(error)}`); }
+    }
+    utilityCache = { at: Date.now(), sources, buckets, hourly };
   } catch (error) {
     // Home Assistant hat die Energie-Daten (noch) nicht: nichts anzeigen, nach 30 s erneut versuchen.
     console.warn(`Strom, Gas und Wasser aus den Energie-Einstellungen nicht lesbar: ${describeError(error)}`);
-    utilityCache = { at: Date.now() - UTILITY_CACHE_MS + 30000, sources: utilityCache?.sources || [], buckets: utilityCache?.buckets || {} };
+    utilityCache = { at: Date.now() - UTILITY_CACHE_MS + 30000, sources: utilityCache?.sources || [], buckets: utilityCache?.buckets || {}, hourly: utilityCache?.hourly || {} };
   }
   return utilityCache;
 }
 async function buildUtilities(stateMap: Map<string, HaState>) {
-  const { sources, buckets } = await loadUtilityData();
-  const groups = buildUtilityGroups(sources, buckets, (id) => stateMap.get(id), berlinToday(Date.now()));
+  const { sources, buckets, hourly } = await loadUtilityData();
+  const groups = buildUtilityGroups(sources, buckets, (id) => stateMap.get(id), berlinToday(Date.now()), hourly);
   for (const kind of ["gas", "water"] as const) {
     const group = groups.find((entry) => entry.kind === kind);
     const flow = group ? findFlowSensor(Array.from(stateMap.values()), kind) : null;
@@ -891,7 +906,7 @@ async function buildUtilities(stateMap: Map<string, HaState>) {
       group.metrics.push({ id: `${group.id}:flow`, label: "Durchfluss", display: `${value.toFixed(3).replace(".", ",")} ${String(flow.attributes?.unit_of_measurement || "")}` });
     }
   }
-  return groups;
+  return addCosts(groups, houseSettings.get().prices);
 }
 
 // ── Zählerstände setzen (ESPHome-Aktionen) ─────────────────────────────
@@ -1455,12 +1470,15 @@ async function updateHaEntityRegistry(entityId:string,changes:{name?:string|null
 }
 function lightAdminError(res:Response,error:unknown){const status=(error as any)?.status || 400;res.status(status).json({ok:false,message:error instanceof Error?error.message:"Änderung fehlgeschlagen."});}
 app.use(settingsAuth.guard);
-app.get(["/panel/", "/panel/index.html"], (_req, res) => {
+app.get(["/panel/", "/panel/index.html"], (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  res.type("html").send(fs.readFileSync(path.join(__dirname, "../public/panel/index.html"), "utf8").replace("<head>", `<head><script>window.WallpanelBuild=${JSON.stringify(ASSET_VERSION)};</script>`));
+  let html = fs.readFileSync(path.join(__dirname, "../public/panel/index.html"), "utf8").replace("<head>", `<head><script>window.WallpanelBuild=${JSON.stringify(ASSET_VERSION)};</script>`);
+  // Eigener Name für das Homescreen-Symbol der Verwaltung.
+  if (req.query.verwaltung !== undefined) { html = html.replace('content="Zuhause"', 'content="Verwaltung"').replace("<title>Zuhause · Wallpanel</title>", "<title>Verwaltung · Wallpanel</title>"); }
+  res.type("html").send(html);
 });
-// Die Verwaltung ist jetzt eine Ansicht im Panel (Einstellungen, mit PIN).
-app.get(["/verwaltung", "/optionen.html"], (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.redirect(302, "/panel/#settings"); });
+// Eigene Verwaltungsansicht (PIN): meldet sich nicht als Wand-iPad an und bekommt keine Klingel.
+app.get(["/verwaltung", "/optionen.html"], (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.redirect(302, "/panel/?verwaltung=1"); });
 // Die früheren Designs (Klassisch, Apple) gibt es nicht mehr: alte Adressen, Lesezeichen und Homescreen-Symbole führen zum Panel.
 app.get(["/", "/index.html", "/start.html", "/raum.html", "/energie.html", "/klima.html", "/sicherheit.html", "/wetter.html"], (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -1563,6 +1581,7 @@ app.post("/api/meters/:kind", async (req: Request, res: Response) => {
   try {
     const action = (await getMeterActions())[kind];
     if (!action) { res.status(409).json({ ok: false, message: "Dafür gibt es keine Aktion in Home Assistant." }); return; }
+    if (kind === "water") { waterWatch.manualChange(Date.now()); }
     await callService(action.domain, action.service, { [action.field]: value });
     utilityCache = null;
     logActivity("system", `${label} auf ${value} gesetzt`, true);
@@ -1579,6 +1598,104 @@ app.post("/api/panel/inbox/action", (req,res) => {
   try { panelFeatures.action(String(req.body?.id),String(req.body?.action)); res.json({ok:true,items:panelFeatures.list()}); }
   catch { res.status(400).json({ok:false,message:"Hinweis konnte nicht geändert werden."}); }
 });
+/** Hausübersicht: alles, was in den sichtbaren Räumen gerade an oder offen ist. */
+async function loadHouseOverview() {
+  const [structure, states] = await Promise.all([buildHaStructure(), getAllStates()]);
+  const water = houseSettings.get().water, now = Date.now();
+  return {
+    ...buildHouseOverview(projectPanelEntities(structure.entities, states), structure.areas),
+    water: { available: Boolean(findFlowSensor(states, "water") || findWaterMeter(states)), enabled: water.enabled, limitMinutes: water.minutes, ...waterWatch.status(now) }
+  };
+}
+app.get("/api/panel/house", async (_req, res) => {
+  try { res.setHeader("Cache-Control", "no-store"); res.json(await loadHouseOverview()); }
+  catch (error) { console.warn(`Hausübersicht nicht lesbar: ${describeError(error)}`); res.status(502).json({ ok: false, message: "Home Assistant nicht erreichbar." }); }
+});
+
+/** Sammelaktionen. Das Tablet nennt nur die Aktion (und die Temperatur); die Geräte bestimmt der Server. */
+let houseBusy = false;
+app.post("/api/panel/house", async (req: Request, res: Response) => {
+  const action = String(req.body?.action || "");
+  const temperature = parseHouseTemperature(req.body?.temperature);
+  // „Wir gehen“ fasst die drei Aktionen zusammen; welche Teile gewünscht sind, wählt das Tablet.
+  const parts: string[] = action === "leave" ? (Array.isArray(req.body?.parts) ? ["lights-off", "media-pause", "heating"].filter((part) => req.body.parts.includes(part)) : [])
+    : ["lights-off", "heating", "media-pause"].includes(action) ? [action] : [];
+  if (!parts.length || parts.includes("heating") && temperature === null) {
+    res.status(400).json({ ok: false, message: "Ungültige Aktion." }); return;
+  }
+  if (houseBusy) { res.status(409).json({ ok: false, message: "Eine Sammelaktion läuft bereits." }); return; }
+  houseBusy = true;
+  try {
+    invalidateHaCaches();
+    const overview = await loadHouseOverview();
+    const calls = parts.flatMap((part) => part === "lights-off" ? [{ domain: "light", service: "turn_off", ids: overview.lights.map((entry) => entry.id), data: {} }]
+      : part === "media-pause" ? [{ domain: "media_player", service: "media_pause", ids: overview.playing.map((entry) => entry.id), data: {} }]
+      // „Wir gehen“ senkt nur ab: Was schon kühler eingestellt ist, bleibt so.
+      : planHouseHeating(overview.climates.filter((entry) => !climateSyncBusy.has(entry.id)), temperature as number, action === "leave")
+        .map((plan) => ({ domain: "climate", service: "set_temperature", ids: plan.ids, data: { temperature: plan.temperature } })));
+    let count = 0, failed = 0;
+    for (const call of calls) {
+      if (!call.ids.length) { continue; }
+      // Scheitert der Sammelaufruf, einzeln versuchen: ein totes Gerät soll die anderen nicht blockieren.
+      try { await callService(call.domain, call.service, { ...call.data, entity_id: call.ids }); count += call.ids.length; }
+      catch {
+        for (const id of call.ids) {
+          try { await callService(call.domain, call.service, { ...call.data, entity_id: id }); count++; }
+          catch (error) { failed++; console.warn(`Sammelaktion ${action}: ${id} ohne Antwort (${describeError(error)})`); }
+        }
+      }
+    }
+    invalidateHaCaches();
+    const label = action === "leave" ? "Wir gehen" : action === "lights-off" ? "Alle Lampen aus" : action === "media-pause" ? "Musik überall pausiert" : `Alle Heizungen auf ${temperature} °C`;
+    logActivity("system", `${label} (${count} Geräte)`, !failed, failed ? `${failed} ohne Antwort` : undefined);
+    res.json({ ok: true, count, failed });
+  } catch (error) {
+    console.error(`Sammelaktion fehlgeschlagen (${action}): ${describeError(error)}`);
+    res.status(502).json({ ok: false, message: "Die Aktion konnte nicht ausgeführt werden." });
+  } finally { houseBusy = false; }
+});
+
+/** „Ich gieße gerade“: Wasser-Wächter für eine Weile still stellen. */
+app.post("/api/panel/water-pause", (req: Request, res: Response) => {
+  const minutes = Number(req.body?.minutes);
+  if (![0, 120].includes(minutes)) { res.status(400).json({ ok: false, message: "Ungültige Dauer." }); return; }
+  waterWatch.pause(minutes ? Date.now() + minutes * 60000 : 0);
+  logActivity("system", minutes ? "Wasser-Wächter 2 Stunden still" : "Wasser-Wächter wieder aktiv", true);
+  res.json({ ok: true });
+});
+
+app.get("/api/house-settings", async (_req: Request, res: Response) => {
+  let appliances: Array<{ id: string; name: string }> = [];
+  try {
+    const [states, registries] = await Promise.all([getAllStates(), getCachedRegistries()]);
+    appliances = buildAppliances(states, registries.devices, registries.entities).map((entry) => ({ id: entry.id, name: entry.name }));
+  } catch (error) { console.warn(`Hausgeräte für die Einstellungen nicht lesbar: ${describeError(error)}`); }
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ settings: houseSettings.get(), appliances, waterMinutes: WATER_MINUTES,
+    tablets: tabletRegistry.list().map((record) => ({ id: record.id, name: record.config.name || "Tablet" })) });
+});
+app.post("/api/house-settings", (req: Request, res: Response) => {
+  try { res.json({ ok: true, settings: houseSettings.update(req.body) }); }
+  catch (error) { console.error(`Haus-Einstellungen nicht gespeichert: ${describeError(error)}`); res.status(500).json({ ok: false, message: "Speichern fehlgeschlagen." }); }
+});
+
+app.get("/api/doorbell/history", (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ rings: doorbellHistory.list() });
+});
+app.get("/api/doorbell/history/:id/image", (req: Request, res: Response) => {
+  const image = doorbellHistory.image(String(req.params.id));
+  if (!image) { res.status(404).json({ ok: false, message: "Kein Bild." }); return; }
+  res.setHeader("Content-Type", image.contentType);
+  res.setHeader("Cache-Control", "private, max-age=30");
+  res.send(fs.readFileSync(image.path));
+});
+app.delete("/api/doorbell/history/:id", (req: Request, res: Response) => {
+  if (!doorbellHistory.remove(String(req.params.id))) { res.status(404).json({ ok: false, message: "Eintrag nicht gefunden." }); return; }
+  res.json({ ok: true });
+});
+app.delete("/api/doorbell/history", (_req: Request, res: Response) => { res.json({ ok: true, removed: doorbellHistory.clear() }); });
+
 app.post("/api/panel/climate-sync", async (req,res) => {
   const source=String(req.body?.source || "");
   let locked:string[]=[];
@@ -2721,6 +2838,10 @@ app.get("/api/changelog", (_req: Request, res: Response) => {
 
 const ASSET_VERSION = computeAssetVersion(path.join(__dirname, "../public"));
 const TABLET_ONLINE_MS = 20000;
+const houseSettings = createHouseSettings(path.join(path.dirname(getConfigPath()), "house-settings.json"));
+const doorbellHistory = createDoorbellHistory(path.join(path.dirname(getConfigPath()), "doorbell"));
+const applianceWatch = createApplianceWatch();
+const waterWatch = createWaterWatch();
 const tabletRegistry = createTabletRegistry(path.join(path.dirname(getConfigPath()), "tablets.json"), {
   doorbellEntity: envValue("DOORBELL_ENTITY", ""),
   doorbellCamera: ENTITIES.cameraFeeds.klingel,
@@ -2742,6 +2863,7 @@ type NoticeRequest = {
   duration?: unknown;
   sound?: unknown;
   speak?: unknown;
+  level?: string;
 };
 
 /** Fallback, wenn der Standard-Assistent nicht sprechen kann (z. B. entfernte Sprachausgabe): alle tts-Entitäten durchprobieren. */
@@ -2765,6 +2887,41 @@ async function speakWithAnyEngine(text: string): Promise<string> {
   return "";
 }
 
+/** Meldung einer Regel ausliefern; in der Ruhezeit nur anzeigen. */
+async function deliverRule(rule: Delivery, title: string, message: string, level: string, duration: number): Promise<void> {
+  const mode = isQuiet(rule.quiet, Number(berlinClock(Date.now()).slice(0, 2))) ? "silent" : rule.mode;
+  const chosen = tabletRegistry.getSettings().noticeSound;
+  const sound = mode === "silent" ? "none" : chosen && chosen !== "none" ? chosen : "gong";
+  for (const target of rule.tablets.includes("all") ? ["all"] : rule.tablets) {
+    await sendNotice({ target, title, message, duration, sound, speak: mode === "speak", level });
+  }
+  console.log(`Meldung „${title}“: ${message}`);
+}
+
+let watching = false;
+async function watchHouse(): Promise<void> {
+  if (watching) { return; }
+  watching = true;
+  try {
+    const [states, registries] = await Promise.all([getAllStates(), getCachedRegistries()]);
+    const settings = houseSettings.get(), now = Date.now();
+    for (const appliance of applianceWatch(buildAppliances(states, registries.devices, registries.entities), now)) {
+      if (settings.appliances.enabled && !settings.appliances.excluded.includes(appliance.id)) {
+        await deliverRule(settings.appliances, "Fertig", `${appliance.name} ist fertig.`, "info", 60);
+      }
+    }
+    const flow = findFlowSensor(states, "water"), meterId = findWaterMeter(states), meter = states.find((state) => state.entity_id === meterId);
+    const flowValue = flow && Number.isFinite(Number(flow.state)) ? toCubicMetresPerHour(Number(flow.state), String(flow.attributes?.unit_of_measurement || "")) : null;
+    const meterValue = meter && Number.isFinite(Number(meter.state)) ? Number(meter.state) / (String(meter.attributes?.unit_of_measurement).toLowerCase() === "l" ? 1000 : 1) : null;
+    const minutes = waterWatch.sample(now, flowValue, meterValue, settings.water.minutes);
+    if (minutes !== null && settings.water.enabled) {
+      await deliverRule(settings.water, "Wasser-Wächter", `Wasser läuft seit ${minutes} Minuten. Beim Gießen in der Hausübersicht stumm stellen.`, "warning", 600);
+    }
+  } catch (error) {
+    console.warn(`Meldungen konnten nicht geprüft werden: ${describeError(error)}`);
+  } finally { watching = false; }
+}
+
 /** Mitteilung an Tablets senden; mit speak wird sie über die HA-Sprachausgabe vorgelesen. */
 async function sendNotice(request: NoticeRequest): Promise<number> {
   const title = typeof request.title === "string" ? request.title.trim().slice(0, 80) : "";
@@ -2780,7 +2937,7 @@ async function sendNotice(request: NoticeRequest): Promise<number> {
     message,
     duration: Math.min(600, Math.max(5, Number(request.duration) || 30)),
     sound: speak ? "none" : sound,
-    level: levelForSound(sound)
+    level: request.level || levelForSound(sound)
   });
   if (speak) {
     // Vorgelesen wird nur die Nachricht, nicht der Absender.
@@ -2921,6 +3078,25 @@ function getDoorbellLights(): string[] {
 
 let lastDoorbellAt = 0;
 
+/** Klingeln merken: Das Ereignisbild der Kamera kommt erst Sekunden später, deshalb zweimal nachfassen. */
+let lastRecordedRing = 0;
+function recordRing(camera: string): void {
+  if (Date.now() - lastRecordedRing < 8000) { return; }
+  lastRecordedRing = Date.now();
+  let id = "";
+  try { id = doorbellHistory.add(); }
+  catch (error) { console.warn(`Klingel-Verlauf nicht schreibbar: ${describeError(error)}`); return; }
+  for (const delay of [6000, 20000]) {
+    setTimeout(() => {
+      void (async () => {
+        const config = (await getDiscoveredCameraConfigs()).find((entry) => entry.haCameraEntityId === camera);
+        const image = (config?.eventImageEntityId ? await getImageEntityBytes(config.eventImageEntityId) : null) || (camera ? await getCameraProxyBytes(camera) : null);
+        if (image) { doorbellHistory.setImage(id, image.data, image.contentType); }
+      })().catch((error) => console.warn(`Klingel-Bild nicht gespeichert: ${describeError(error)}`));
+    }, delay).unref();
+  }
+}
+
 function triggerDoorbell(source: string, target?: string): number {
   // Mehrfach-Signale (an/aus, mehrere Entities) innerhalb weniger Sekunden nur einmal melden.
   if (Date.now() - lastDoorbellAt < 8000 && !target) { return 0; }
@@ -2930,6 +3106,7 @@ function triggerDoorbell(source: string, target?: string): number {
   );
   console.log(`Klingel (${source}) -> ${ids.length} Tablet(s)`);
   const settings = tabletRegistry.getSettings();
+  if (source !== "Test") { recordRing(settings.doorbellCamera); }
   // Livestream sofort anstoßen (Eufy-Akkuklingeln brauchen etwas), damit er bereitsteht,
   // wenn die Tablets das Popup öffnen. Läuft im Hintergrund, verzögert die Meldung nicht.
   if (settings.doorbellCamera && isEntityId(settings.doorbellCamera)) {
@@ -3278,6 +3455,7 @@ app.listen(PORT, "0.0.0.0", () => {
     finally { observing=false; }
   };
   void observePanel(); setInterval(observePanel,15000);
+  void watchHouse(); setInterval(() => { void watchHouse(); }, 30000);
   console.log(`Wallpanel läuft auf Port ${PORT}`);
 
   refreshDoorbellAutoDetect().then(() => {

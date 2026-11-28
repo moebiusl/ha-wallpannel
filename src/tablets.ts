@@ -20,7 +20,11 @@ export type TabletConfig = {
     endHour: number;
     endMinute: number;
     brightness: number;
+    /** Schwächere Stufe am Abend bis zum Beginn der Nacht. */
+    evening?: { enabled: boolean; startHour: number; startMinute: number; brightness: number };
   };
+  /** Startseite: große Fläche (Kamera, Meine Räume, Wetter) und die drei Kacheln oben. */
+  home?: { main: string; tiles: string[] };
   doorbellWake?: boolean;
   /** Töne bei Klingel und Mitteilungen abspielen (Standard: an). */
   sounds?: boolean;
@@ -91,6 +95,8 @@ type TabletsFile = {
 const COMMAND_MAX_AGE_MS = 60 * 1000;
 const COMMAND_QUEUE_LIMIT = 20;
 const SCREENSAVER_MINUTES = [1, 2, 5, 10];
+const HOME_MAIN = ["camera", "rooms", "weather"];
+const HOME_TILES = ["weather", "energy", "gate", "waste", "music", "climate", "house"];
 
 function sanitizeConfig(input: unknown): TabletConfig {
   const source = (input && typeof input === "object" ? input : {}) as Record<string, any>;
@@ -118,13 +124,34 @@ function sanitizeConfig(input: unknown): TabletConfig {
       startMinute: clamp(source.nightMode.startMinute, 0, 59, 0),
       endHour: clamp(source.nightMode.endHour, 0, 23, 7),
       endMinute: clamp(source.nightMode.endMinute, 0, 59, 0),
-      brightness: clamp(source.nightMode.brightness, 2, 50, 15)
+      brightness: clamp(source.nightMode.brightness, 2, 80, 15)
+    };
+    const evening = source.nightMode.evening;
+    if (evening && typeof evening === "object") {
+      config.nightMode.evening = {
+        enabled: !!evening.enabled,
+        startHour: clamp(evening.startHour, 0, 23, 20),
+        startMinute: clamp(evening.startMinute, 0, 59, 0),
+        brightness: clamp(evening.brightness, 10, 90, 50)
+      };
+    }
+  }
+  if (source.home && typeof source.home === "object") {
+    const tiles: unknown[] = Array.isArray(source.home.tiles) ? source.home.tiles : [];
+    config.home = {
+      main: HOME_MAIN.includes(source.home.main) ? source.home.main : "camera",
+      tiles: Array.from(new Set(tiles.filter((tile): tile is string => typeof tile === "string" && HOME_TILES.includes(tile)))).slice(0, 3)
     };
   }
   if (typeof source.doorbellWake === "boolean") { config.doorbellWake = source.doorbellWake; }
   if (typeof source.sounds === "boolean") { config.sounds = source.sounds; }
   if (typeof source.theme === "string") { config.theme = "panel"; }
   return config;
+}
+
+/** Der Hauptraum muss zu den zugeordneten Räumen gehören; sonst gilt der erste davon. */
+function alignMainRoom(config: TabletConfig): TabletConfig {
+  return config.rooms?.length && !config.rooms.includes(config.room || "") ? { ...config, room: config.rooms[0] } : config;
 }
 
 /** Hash über alle Dateien in public/ – ändert sich bei jedem Update, Tablets laden dann neu. */
@@ -151,7 +178,7 @@ export function createTabletRegistry(filePath: string, defaults: TabletsSettings
     for (const [id, record] of Object.entries(raw.tablets || {})) {
       tablets.set(id, {
         id,
-        config: sanitizeConfig(record.config),
+        config: alignMainRoom(sanitizeConfig(record.config)),
         createdAt: record.createdAt || Date.now(),
         lastSeen: record.lastSeen || 0,
         page: record.page || "",
@@ -215,7 +242,7 @@ export function createTabletRegistry(filePath: string, defaults: TabletsSettings
     if (!record) { return null; }
     const previous = record.config;
     const patch = sanitizeConfig(config);
-    record.config = { ...record.config, ...patch };
+    record.config = alignMainRoom({ ...record.config, ...patch });
     try { save(true); } catch (error) { record.config = previous; throw error; }
     return record;
   }

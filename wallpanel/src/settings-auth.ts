@@ -41,7 +41,7 @@ export function createSettingsAuth(pin: string) {
       path === "/api/tablets/doorbell-test" || /^\/api\/tablets\/[^/]+(?:\/command)?$/.test(path) &&
       !["/api/tablets/notify", "/api/tablets/doorbell-close"].includes(path) ||
       /^\/api\/addons\/[^/]+\/update$/.test(path) ||
-      path === "/api/light-groups" || /^\/api\/meters\/[^/]+$/.test(path) || /^\/api\/lights\/[^/]+\/(?:rename|room)$/.test(path)
+      path === "/api/light-groups" || path === "/api/house-settings" || /^\/api\/doorbell\/history(?:\/[^/]+)?$/.test(path) || /^\/api\/meters\/[^/]+$/.test(path) || /^\/api\/lights\/[^/]+\/(?:rename|room)$/.test(path)
     );
     if (adminWrite && (!authenticated(req) || req.get("X-Wallpanel-Admin") !== "1")) {
       res.status(401).json({ ok: false, message: "Bitte die Optionen mit der PIN entsperren." });

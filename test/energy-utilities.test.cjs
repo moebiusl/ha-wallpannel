@@ -110,3 +110,28 @@ test('Messfehler zählen in den Summen nicht mit, stehen aber als Hinweis da',()
  assert.equal(Object.fromEntries(g2[0].metrics.map(m=>[m.id.split(':').pop(),m.display])).month,'20,00 m³');
  assert.match(g2[0].note,/^Ohne einen Messfehler \(\d\d\.\d\d\.\), der in den Summen nicht mitgezählt wird\.$/);
 });
+
+test('Zeiträume: Heute und Gestern stundenweise in deutscher Zeit, 7 Tage und Monat tageweise',()=>{
+ const {utilityPeriods}=require('../src/energy-utilities');
+ const day=Date.UTC(2026,10,19),H=3600000;
+ const daily=[{start:day-8*86400000-H,change:1},{start:day-86400000-H,change:4},{start:day-H,change:0.7}];
+ // 00:00 Uhr in Deutschland ist im November 23:00 Uhr UTC am Vortag.
+ const hourly=[{start:day-H,change:0.2},{start:day+7*H,change:0.5},{start:day-2*H,change:0.3},{start:day-25*H,change:99}];
+ const p=utilityPeriods(daily,hourly,'m³',day,50,day+9*H);
+ assert.equal(p.today.bars.length,24);assert.equal(p.today.bars[0].value,0.2);assert.equal(p.today.bars[8].value,0.5);
+ assert.equal(p.today.bars[10].today,true);assert.equal(p.today.max,0.5);
+ assert.equal(p.yesterday.bars[23].value,0.3);assert.equal(p.yesterday.bars[0].value,99);assert.equal(p.yesterday.bars[0].clipped,true);assert.equal(p.yesterday.bars[0].label,'99,00');assert.equal(p.yesterday.max,0.3);
+ assert.equal(p.week.bars.length,7);assert.equal(p.week.bars[6].value,0.7);assert.equal(p.week.bars[5].value,4);
+ assert.equal(p.month.bars.length,19);assert.equal(p.month.bars[0].day,'1');assert.equal(p.month.bars[10].value,1);
+ assert.deepEqual(Object.keys(utilityPeriods([],[],'m³',day,1,day)),[]);
+});
+
+test('Summen mit weggelassenem Messfehler sind als unvollständig markiert, die Werte bleiben unverändert',()=>{
+ const day=Date.UTC(2026,10,19),D=86400000,H=3600000;
+ const buckets=[5,4,3,2].map((n,i)=>({start:day-(n+1)*D-H,change:1+i*0})).concat([{start:day-D-H,change:500},{start:day-H,change:2}]);
+ const [g]=buildUtilityGroups([{kind:'water',statIds:['sensor.w']}],{'sensor.w':buckets},()=>({state:'10',attributes:{unit_of_measurement:'m³'}}),day);
+ const by=Object.fromEntries(g.metrics.map(m=>[m.id.split(':').pop(),m]));
+ assert.equal(by.yesterday.partial,true);assert.equal(by.week.partial,true);assert.equal(by.month.partial,true);
+ assert.equal(by.today.partial,undefined);assert.equal(by.meter.partial,undefined);
+ assert.equal(by.yesterday.display,'0,000 m³');assert.equal(g.periods.week.bars[5].value,500);assert.equal(g.periods.week.bars[5].clipped,true);
+});

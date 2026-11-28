@@ -27,7 +27,7 @@
       var activeMotion=motion.filter(function(e){return e.state==='on';}).length,open=doors.filter(function(e){return e.state==='on';}).length,offline=relevant.filter(function(e){return e.state!=='on'&&e.state!=='off';}).length;
       var ready=ctx.securityReady?ctx.securityReady():true;
       var html=header('Sicherheit','Kameras und HA-Sensoren','security-refresh')+'<div class="app-summary security-summary">'+metric('Bewegung / Anwesenheit',ready?activeMotion:null)+metric('Türen / Fenster offen',ready?open:null,open?'is-warning':'')+metric('Ohne aktuellen Zustand',ready?offline:null,offline?'is-warning':'')+'</div>';
-      var pictures='<div class="security-cameras">';
+      html+=ctx.rings?ctx.rings():'';var pictures='<div class="security-cameras">';
       for(var i=0;i<cameras.length;i++){var c=cameras[i];pictures+='<button type="button" class="security-camera" data-camera-key="'+esc(JSON.stringify([c.id,c.imageUrl,c.eventTimestamp,c.name,c.lastMotionMinutes]))+'" data-action="camera" data-id="'+esc(c.id)+'" aria-label="Kamera '+esc(c.name)+' öffnen"><span class="security-camera-picture">'+ctx.cameraImage(c,false)+'</span><span class="security-camera-label"><strong>'+esc(c.name)+'</strong><small>'+(typeof c.lastMotionMinutes==='number'?(c.lastMotionMinutes===0?'Letzte Bewegung gerade eben':'Letzte Bewegung vor '+c.lastMotionMinutes+' Min.'):'Kein Ereigniszeitpunkt')+'</small></span></button>';}
       html+=section('Kameras',cameras.length?pictures+'</div>':empty('Keine erreichbare Kamera.'));
       html+=ready?sensorSection('Bewegungsmelder',motion,'movement')+sensorSection('Tür- und Fenstersensoren',doors,'opening'):empty('Sensordaten werden geladen …');
@@ -46,15 +46,25 @@
     function measurementGroups(entities){var groups={},keys=[];for(var i=0;i<entities.length;i++){var e=entities[i];if(sensorClass(e)==='battery'){continue;}var key=e.deviceId || e.entityId;if(!groups[key]){groups[key]={name:e.deviceId&&e.deviceName&&e.deviceName!=='Ohne Gerät'?e.deviceName:e.name,values:[]};keys.push(key);}groups[key].values.push(e);}var html='';for(var j=0;j<keys.length;j++){var g=groups[keys[j]],body='<div class="energy-metrics">';for(var n=0;n<g.values.length;n++){var v=g.values[n],unit=(v.attributes || {}).unit_of_measurement;body+=metric(v.name,known(v.state)?value(v.state)+(unit?' '+unit:''):'–');}html+='<section class="card energy-device"><h3>'+esc(g.name)+'</h3>'+body+'</div></section>';}return html?'<div class="energy-device-grid">'+html+'</div>':empty('Keine weiteren sichtbaren Energiemessgeräte.');}
     function chartHtml(c,kind){
       if(!c || !c.bars || !c.bars.length){return '';}
-      var html='<div class="energy-chart energy-chart-'+esc(kind)+'" role="img" aria-label="Verbrauch pro Tag, letzte '+c.bars.length+' Tage"><div class="energy-chart-head"><span>Pro Tag</span><span>'+esc(c.unit)+'</span></div><div class="energy-chart-bars">';
+      var title=c.title || 'Pro Tag · '+c.bars.length+' Tage';
+      var html='<div class="energy-chart energy-chart-'+esc(kind)+(c.bars.length>14?' is-dense':'')+'" role="img" aria-label="Verlauf: '+esc(title)+'"><div class="energy-chart-head"><span>'+esc(title)+'</span><span>'+esc(c.unit)+'</span></div><div class="energy-chart-bars">';
       for(var i=0;i<c.bars.length;i++){var b=c.bars[i],h=c.max>0&&b.value>0?Math.min(100,Math.max(3,Math.round(b.value/c.max*100))):0;
-        html+='<div class="energy-bar-col'+(b.today?' is-today':'')+(b.clipped?' is-clipped':'')+'"><span class="energy-bar-value">'+esc(b.value>0?b.label:'')+'</span><div class="energy-bar-track"><div class="energy-bar" style="height:'+h+'%"></div></div><span class="energy-bar-label">'+esc(b.weekday)+'<br>'+esc(b.day)+'</span></div>';}
+        html+='<div class="energy-bar-col'+(b.today?' is-today':'')+(b.clipped?' is-clipped':'')+'"><span class="energy-bar-value">'+esc(b.value>0?b.label:'')+'</span><div class="energy-bar-track"><div class="energy-bar" style="height:'+h+'%"></div></div><span class="energy-bar-label">'+(b.weekday?esc(b.weekday)+'<br>':'')+esc(b.day)+'</span></div>';}
       return html+'</div></div>';
+    }
+    /* Heute, Gestern, 7 Tage und Monat sind Schalter für das Diagramm darunter; nochmals antippen zeigt wieder 14 Tage. */
+    var periods={};
+    function utilityValues(g){
+      var html='<div class="energy-metrics">';
+      for(var i=0;i<g.metrics.length;i++){var m=g.metrics[i],key=String(m.id).slice(String(g.id).length+1),chart=g.periods&&g.periods[key];
+        if(!chart){html+=metric(m.label,m.display);continue;}
+        html+='<button type="button" class="app-metric energy-period'+(m.partial?' is-partial':'')+'" data-action="energy-period" data-id="'+esc(g.id)+'" data-period="'+esc(key)+'" aria-pressed="'+(periods[g.id]===key)+'"><span>'+esc(m.label)+(m.partial?' · ohne Messfehler':'')+'</span><strong>'+esc(value(m.display))+'</strong>'+(m.cost?'<em class="energy-cost">'+esc(m.cost)+'</em>':'')+'</button>';}
+      return g.metrics.length?html+'</div>':empty('Keine Messwerte verfügbar.');
     }
     // Verlauf und Summen für Strom, Solar, Akku, Gas und Wasser (aus den Langzeitstatistiken von Home Assistant).
     function utilitySections(list,meters){
       var html='';
-      var offered={};for(var i=0;i<list.length;i++){var g=list[i],set='';if(meters&&meters[g.kind]&&!offered[g.kind]){offered[g.kind]=true;set='<button type="button" class="button meter-open" data-action="meter-open" data-id="'+esc(g.kind)+'">Zählerstand setzen</button>';}html+=section(g.title,metricList(g.metrics)+(g.note?'<p class="info-note">'+esc(g.note)+'</p>':'')+chartHtml(g.chart,g.kind)+set);}
+      var offered={};for(var i=0;i<list.length;i++){var g=list[i],set='';if(meters&&meters[g.kind]&&!offered[g.kind]){offered[g.kind]=true;set='<button type="button" class="button meter-open" data-action="meter-open" data-id="'+esc(g.kind)+'">Zählerstand setzen</button>';}var chosen=g.periods&&g.periods[periods[g.id]];html+=section(g.title,utilityValues(g)+(g.note?'<p class="info-note">'+esc(g.note)+'</p>':'')+chartHtml(chosen || g.chart,g.kind)+(g.compare?'<p class="energy-compare">'+esc(g.compare)+'</p>':'')+set);}
       return html;
     }
     function energy(){
@@ -75,6 +85,6 @@
       energyBusy=true;attemptAt=Date.now();
       ctx.request('GET','/api/panel/energy',null,function(err,data){energyBusy=false;energyError=err || '';if(!err){energyData=data;fetchedAt=Date.now();}if(ui.state.view==='energy'){ctx.changed();}});
     }
-    return {meter:function(kind){return energyData&&energyData.meters?energyData.meters[kind] || null:null;},reload:function(){attemptAt=0;loadEnergy(true);},view:function(name){return name==='security'?security():name==='energy'?energy():null;},tick:function(){loadEnergy(false);},action:function(name){if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
+    return {meter:function(kind){return energyData&&energyData.meters?energyData.meters[kind] || null:null;},reload:function(){attemptAt=0;loadEnergy(true);},view:function(name){return name==='security'?security():name==='energy'?energy():null;},tick:function(){loadEnergy(false);},action:function(name,id,node){if(name==='energy-period'){var key=node.getAttribute('data-period');periods[id]=periods[id]===key?'':key;ctx.changed();return true;}if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
   };
 })();

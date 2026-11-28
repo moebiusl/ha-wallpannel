@@ -1,3 +1,31 @@
+## 1.15.0
+
+### Verwaltung
+- Eigene Ansicht unter `/verwaltung`: Seitenmenü, jedes iPad als eigener Eintrag zum schnellen Wechseln; ungespeicherte Änderungen bleiben je iPad erhalten
+- Das Gerät, mit dem verwaltet wird, zählt nicht als Wand-iPad und bekommt keine Klingel
+- Einstellungen je iPad in Untermenüs: Name & Räume, Startseite, Nacht & Schoner, Ton & Anzeige
+- „Identifizieren“: Das iPad zeigt groß seinen Namen und pingt einmal
+- „Neu laden“ je iPad oder für alle, mit Bestätigung
+- Alte, nicht mehr genutzte iPads einzeln oder gesammelt entfernen
+
+### Startseite je iPad
+- Große Fläche wählbar: Kamera, „Meine Räume“ oder Wetter; drei Kacheln oben wählbar
+- Hauptraum nur noch aus den zugeordneten Räumen; bei drei Räumen steht er in doppelter Breite vorn
+- Nachtmodus mit Zeiten, Helligkeit, Abendstufe und „Testen“; Klingel und dringende Durchsagen bleiben hell
+- Abfallkarte zeigt alle Tonnen, neues Abfall-Fenster
+
+### Hausübersicht
+- Lampen, Heizung, Musik, offene Fenster und laufende Geräte auf einen Blick
+- „Wir gehen“: Lampen aus, Musik pausieren, Heizung absenken (nie höher)
+
+### Meldungen und Verlauf
+- Optional: „Fertig“-Meldung für Hausgeräte und Wasser-Wächter, je iPad, mit Ruhezeit (standardmäßig aus)
+- Klingel-Verlauf unter „Sicherheit“ mit Bild, 7 Tage; Löschen nur mit PIN
+
+### Energie
+- Verläufe für heute und gestern stundenweise, 7 Tage und Monat; Messfehler ausgegraut
+- Wochenvergleich und Kosten, wenn Preise eingetragen sind
+
 ## 1.14.1
 
 - Zählerstände in m³ (Gas, Wasser) immer mit drei Nachkommastellen

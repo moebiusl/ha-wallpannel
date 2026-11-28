@@ -1026,6 +1026,7 @@ body.large-type .room-readings strong { font-size: 17px; }
 .apps-tile.app-security { border-color: #b873ce; background: #733a98; background-image: -webkit-linear-gradient(135deg,#994ab1,#4d2d7b); background-image: linear-gradient(135deg,#994ab1,#4d2d7b); }
 .apps-tile.app-energy { border-color: #f5c264; background: #edab45; background-image: -webkit-linear-gradient(135deg,#ffdb79,#ed9c31); background-image: linear-gradient(135deg,#ffdb79,#ed9c31); color: #382309; }
 .app-energy .apps-emblem { color: #56340e; background: rgba(255,255,255,.3); }
+.apps-tile.app-house { border-color: #5fc98b; background: #1f7a4d; background-image: -webkit-linear-gradient(135deg,#2f9e68,#155c3c); background-image: linear-gradient(135deg,#2f9e68,#155c3c); }
 .app-page-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; margin: 4px 0 16px; }
 .app-page-head h2 { font-size: 24px; }
 .app-page-head p { margin-top: 5px; color: #baadbf; font-size: 12px; }
@@ -1237,8 +1238,8 @@ body.large-type .boiler-card .boiler-state { font-size: 25px; }
 @media (max-width: 680px) { .energy-bar-value { font-size: 8px; } .energy-bar-label { font-size: 9px; } }
 
 /* Gekappter Balken (Messfehler): heller Streifen oben, der echte Wert steht darüber */
-.energy-bar-col.is-clipped .energy-bar { box-shadow: inset 0 7px 0 rgba(255,255,255,.7); opacity: 1; }
-.energy-bar-col.is-clipped .energy-bar-value { color: #ffb86b; font-weight: bold; }
+.energy-chart .energy-bar-col.is-clipped .energy-bar { background: #77707c; opacity: .45; }
+.energy-bar-col.is-clipped .energy-bar-value, .energy-bar-col.is-clipped .energy-bar-label { color: #8f8894; font-weight: normal; }
 /* Verwaltung: Klingel & Töne, Automationen, System, Add-ons & Info */
 .settings-tabs { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .settings-tabs .settings-tab { min-width: 0; padding: 0 6px; }
@@ -1383,3 +1384,251 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .meter-key { width: 31.33%; height: 54px; margin: 1%; border: 1px solid #44394b; border-radius: 12px; background: #2b252e; color: #f4eaf8; font-size: 22px; }
 .meter-key:active { background: #4a3f51; }
 .bell-extra-error { color: #b5a6bc; font-size: 14px; }
+
+/* Abdunkeln: weicher Übergang beim Aufhellen */
+.panel-night { -webkit-transition: opacity .4s; transition: opacity .4s; }
+
+/* Tablet-Einstellungen: Abschnitte Startseite und Abdunkeln */
+.field.settings-heading { margin-top: 8px; padding-top: 16px; border-top: 1px solid #46384e; }
+.field.settings-heading h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.settings-form .field select, .dialog form .field select { height: 48px; }
+.time-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.time-field { margin: 6px 26px 10px 0; }
+.time-field > span, .dim-field > label { display: block; margin-bottom: 7px; color: #c9bdcf; font-size: 13px; }
+.time-step { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.time-step .button { width: 52px; min-height: 48px; padding: 0; font-size: 22px; }
+.time-step strong { min-width: 76px; text-align: center; font-size: 20px; font-weight: 500; }
+.dim-field { margin: 4px 0 12px; }
+.dim-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.dim-row input { -webkit-flex: 1; flex: 1; min-width: 0; margin-right: 14px; }
+.night-warning { color: #f0b987; font-size: 13px; }
+
+/* Räume dieses Tablets ohne Abfallkarte */
+.home-room-stack.without-waste .assigned-room-buttons { margin-top: 0; }
+
+/* Kacheln oben mit Bedienelementen */
+.waste-metric .overview-value, .tile-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-controls { position: relative; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.tile-main { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 70px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
+.tile-title { margin-top: 7px; font-size: 19px; font-weight: 500; }
+.tile-main .metric-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-climate .home-temp { margin-top: 6px; }
+.home-play { -webkit-flex-shrink: 0; flex-shrink: 0; width: 52px; height: 52px; margin-left: 10px; padding: 0; border: 1px solid #5a4b61; border-radius: 26px; background: #3a303f; color: #f2e9f6; }
+.home-play.is-playing { border-color: #edc38e; background: #edc38e; color: #2b2127; }
+.home-play svg { width: 22px; height: 22px; vertical-align: middle; }
+.home-play:disabled { opacity: .45; }
+.home-temp { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+.home-temp-button { -webkit-flex-shrink: 0; flex-shrink: 0; width: 48px; height: 48px; padding: 0; border: 1px solid #5a4b61; border-radius: 13px; background: #3a303f; color: #f2e9f6; font-size: 24px; line-height: 1; }
+.home-temp-button:disabled { opacity: .4; }
+.home-temp-value { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 48px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; }
+.home-temp-value strong { display: block; font-size: 24px; font-weight: 500; line-height: 1.1; }
+.home-temp-value small { display: block; color: #c1b4c9; font-size: 10px; }
+
+/* Große Fläche: Meine Räume und Wetter */
+.home-main-panel { -webkit-flex: 1.65; flex: 1.65; min-width: 0; min-height: 0; padding: 12px; }
+.home-rooms { display: -webkit-flex; display: flex; }
+.home-rooms.is-scrolling { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.home-room { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-right: 10px; padding: 8px; border-radius: 15px; background: #2f2834; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.home-room:last-child { margin-right: 0; }
+.home-rooms.is-scrolling .home-room { -webkit-flex: 0 0 31%; flex: 0 0 31%; }
+.home-room > * { -webkit-flex-shrink: 0; flex-shrink: 0; }
+.home-room-name { min-height: 48px; margin-bottom: 8px; padding: 4px; border: 0; background: transparent; color: #f2e9f6; font-size: 16px; font-weight: 600; word-wrap: break-word; }
+.home-room-light { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex: 1 0 auto; flex: 1 0 auto; min-height: 96px; margin-bottom: 8px; padding: 10px 4px; border: 1px solid #514257; border-radius: 13px; background: #3a303f; color: #e8dded; }
+.home-room-light.is-on { border-color: #edc38e; background: #edc38e; color: #2b2127; }
+.home-room-light:disabled { opacity: .45; }
+.home-room-light svg { width: 30px; height: 30px; margin-bottom: 7px; }
+.home-room-light strong { font-size: 14px; font-weight: 600; }
+.home-room-light small { margin-top: 3px; font-size: 11px; }
+.home-room .home-temp { margin-bottom: 8px; }
+.home-room .home-temp-button { width: 44px; }
+.home-room-music { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.home-track { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.home-track strong, .home-track small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-track strong { font-size: 13px; font-weight: 600; }
+.home-track small { margin-top: 3px; color: #c1b4c9; font-size: 11px; }
+.home-room .home-play { width: 46px; height: 46px; margin-left: 6px; }
+.home-empty { margin: auto; padding: 20px; color: #c1b4c9; text-align: center; }
+.home-weather { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.home-weather-now { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-shrink: 0; flex-shrink: 0; width: 100%; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.home-weather-now > strong { margin-right: 18px; font-size: 44px; font-weight: 300; white-space: nowrap; }
+.home-weather-now > span { min-width: 0; font-size: 16px; }
+.home-weather-now small { display: block; margin-top: 4px; color: #c1b4c9; font-size: 12px; }
+.home-forecast { display: -webkit-flex; display: flex; -webkit-flex-shrink: 0; flex-shrink: 0; margin: 8px 0; }
+.home-forecast > article { -webkit-flex: 1; flex: 1; min-width: 0; margin-right: 7px; padding: 7px 4px; border-radius: 11px; background: #2f2834; text-align: center; }
+.home-forecast > article:last-child { margin-right: 0; }
+.home-forecast strong, .home-forecast span, .home-forecast small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-forecast strong { font-size: 13px; }
+.home-forecast span { margin-top: 2px; color: #c1b4c9; font-size: 10px; }
+.home-forecast b { display: block; margin-top: 3px; font-size: 18px; font-weight: 500; }
+.home-forecast small { color: #a99bb2; font-size: 11px; }
+.home-radar { display: block; position: relative; -webkit-flex: 1; flex: 1; width: 100%; min-height: 90px; padding: 0; overflow: hidden; border: 0; border-radius: 13px; background: #303a3c; }
+.home-radar-tiles { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.home-radar-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; }
+.home-radar-tiles img.is-rain { opacity: .75; }
+.home-radar-home { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: #d9534f; }
+.home-radar-credit { position: absolute; right: 6px; bottom: 4px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.6); color: #ddd; font-size: 9px; }
+.home-radar-note { color: #dfe4e5; font-size: 13px; }
+.home-dialog-climates > .thermostat-card { margin-bottom: 12px; }
+.home-dialog-players > .home-room-music { padding: 8px 0; border-bottom: 1px solid #46384e; }
+
+@media (max-width: 900px) and (min-height: 800px) { .home-main-panel { -webkit-flex: 1; flex: 1; min-height: 320px; } }
+@media (max-width: 680px) { .home-main-panel { min-height: 340px; } .home-rooms { overflow-x: auto; } .home-rooms .home-room { -webkit-flex: 0 0 46%; flex: 0 0 46%; } .tile-controls .home-play { width: 40px; height: 40px; } }
+
+/* Hausübersicht */
+.house-metric .overview-value { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.house-section { margin-bottom: 14px; padding: 14px; border-radius: 16px; background: #2f2834; }
+.house-head { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-justify-content: space-between; justify-content: space-between; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.house-head h3 { margin: 0 12px 0 0; font-size: 17px; font-weight: 600; }
+.house-head > strong { color: #edc38e; font-size: 15px; font-weight: 600; }
+.house-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 52px; border-bottom: 1px solid #46384e; }
+.house-row > div { -webkit-flex: 1; flex: 1; min-width: 0; padding: 6px 10px 6px 0; word-wrap: break-word; }
+.house-row strong { display: block; font-size: 14px; font-weight: 500; }
+.house-row small { display: block; margin-top: 2px; color: #c1b4c9; font-size: 12px; }
+.house-row > .button { min-height: 44px; margin: 4px 0; }
+.house-value { text-align: right; font-size: 15px; }
+.house-value.is-warning { color: #f0b987; font-weight: 600; }
+.house-target { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 12px; }
+.house-section > .slide-confirm { margin-top: 12px; }
+.house-section > .button { margin-top: 10px; }
+
+/* Energie: Zeitraum wählen */
+.energy-metrics > button.app-metric { min-height: 62px; border: 2px solid transparent; color: inherit; font: inherit; text-align: left; }
+.energy-metrics > button.app-metric > span, .energy-metrics > button.app-metric > strong { display: block; }
+.energy-metrics > button.app-metric[aria-pressed=true] { border-color: #edc38e; background: #4a3b45; }
+.energy-chart.is-dense .energy-bar { opacity: .85; }
+.energy-chart.is-dense .energy-bar-value { font-size: 8px; overflow: visible; }
+.energy-chart.is-dense .energy-bar-label { font-size: 9px; }
+@media (max-width: 900px) { .energy-chart.is-dense .energy-bar-value { visibility: hidden; } }
+
+/* Alte iPads aufräumen */
+.tablet-cleanup { margin: 10px 0 4px; }
+.tablet-choice { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; width: 100%; min-height: 60px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid #504457; border-radius: 13px; background: #332b39; color: #f0e8f5; font: inherit; text-align: left; }
+.tablet-choice > span:last-child { -webkit-flex: 1; flex: 1; min-width: 0; }
+.tablet-choice strong, .tablet-choice small { display: block; }
+.tablet-choice small { margin-top: 3px; color: #b6a7bd; font-size: 12px; }
+.tablet-check { -webkit-flex-shrink: 0; flex-shrink: 0; width: 24px; height: 24px; margin-right: 14px; border: 2px solid #8a7893; border-radius: 7px; line-height: 20px; text-align: center; }
+.tablet-choice[aria-pressed=true] { border-color: #edc38e; }
+.tablet-choice[aria-pressed=true] .tablet-check { border-color: #edc38e; background: #edc38e; color: #2b2127; }
+.tablet-choice[aria-pressed=true] .tablet-check:after { content: "\2713"; font-size: 16px; font-weight: 700; }
+.energy-metrics > .app-metric.is-partial > strong { color: #9a929f; }
+
+/* Abfallkarte: alle drei Tonnen, die nächste groß, heute/morgen hervorgehoben */
+.home-room-stack > .waste-summary.waste-all { overflow: hidden; padding: 11px 15px; }
+.waste-all .home-kicker { display: block; margin-bottom: 4px; }
+.waste-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; height: 25px; }
+.waste-row.is-next { height: 38px; }
+.waste-dot { -webkit-flex-shrink: 0; flex-shrink: 0; width: 10px; height: 10px; margin-right: 10px; border-radius: 3px; background: #dfb28d; }
+.waste-row.is-next .waste-dot { width: 16px; height: 16px; margin-right: 10px; border-radius: 5px; }
+.bin-blue .waste-dot { background: #6fa8f0; }
+.bin-yellow .waste-dot { background: #f2d15a; }
+.bin-brown .waste-dot { background: #a87c5c; }
+.waste-row .waste-name { -webkit-flex: 1; flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 13px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.waste-row.is-next .waste-name { font-size: 18px; font-weight: 600; }
+.waste-row em { margin-left: 8px; color: #ded0e5; font-size: 12px; font-style: normal; white-space: nowrap; }
+.waste-row.is-soon em { padding: 2px 8px; border-radius: 8px; background: #edc38e; color: #2b2127; font-weight: 700; }
+.waste-metric.is-soon { border-color: #edc38e; }
+
+/* Hausübersicht: Wir gehen */
+.house-leave { border: 2px solid #8a6f55; }
+.house-section p.house-warning { margin: 10px 0 0; padding: 10px 12px; border-radius: 11px; background: #573c2f; color: #ffd9b0; font-size: 14px; }
+.house-parts { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 10px; }
+.house-part { min-height: 48px; margin: 0 8px 8px 0; padding: 8px 14px; border: 1px solid #5a4b61; border-radius: 13px; background: #332b39; color: #cfc2d6; font: inherit; font-size: 14px; }
+.house-part[aria-pressed=true] { border-color: #edc38e; background: #edc38e; color: #2b2127; font-weight: 600; }
+.house-part[aria-pressed=true]:before { content: "\2713\00a0"; }
+
+/* Meldungen */
+.rules-form .rules-group { margin: 14px 0; padding: 8px 14px; border: 1px solid #514357; border-radius: 12px; }
+.rules-form .rules-group legend { padding: 0 7px; color: #cabbd2; font-size: 13px; }
+.rules-hours { display: -webkit-flex; display: flex; }
+.rules-hours > .field { -webkit-flex: 1; flex: 1; margin-right: 12px; }
+
+/* Klingel-Verlauf */
+.ring-list { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -5px; }
+.ring-card { width: calc(25% - 10px); margin: 5px; padding: 0 0 8px; overflow: hidden; border: 1px solid #493d50; border-radius: 14px; background: #342d3a; color: inherit; font: inherit; }
+.ring-picture { display: block; position: relative; height: 110px; margin-bottom: 8px; background: #25212a; }
+.ring-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ring-picture span { display: block; padding-top: 46px; color: #a99bb2; font-size: 12px; }
+.ring-card strong { display: block; padding: 0 6px; font-size: 12px; font-weight: 500; }
+.ring-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 12px; }
+.ring-actions > .button { margin: 0 10px 8px 0; }
+.ring-large { display: block; width: 100%; max-height: 420px; margin-bottom: 12px; object-fit: contain; border-radius: 13px; background: #000; }
+@media (max-width: 900px) { .ring-card { width: calc(33.333% - 10px); } }
+@media (max-width: 560px) { .ring-card { width: calc(50% - 10px); } }
+
+/* Energie in Euro */
+.energy-cost { display: block; margin-top: 2px; color: #edc38e; font-size: 13px; font-style: normal; }
+.energy-compare { margin: 10px 2px 0; color: #cfc2d6; font-size: 13px; }
+
+/* Abfall-Fenster */
+.waste-line { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 64px; border-bottom: 1px solid #46384e; }
+.waste-line:last-child { border-bottom: 0; }
+.waste-line-mark { -webkit-flex-shrink: 0; flex-shrink: 0; position: relative; width: 40px; height: 40px; margin-right: 14px; border-radius: 12px; background: #604431; color: #dfb28d; }
+.waste-line-mark > svg { position: absolute; top: 9px; left: 9px; width: 22px; height: 22px; }
+.waste-line strong { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 18px; font-weight: 600; }
+.waste-line em { margin-left: 12px; font-size: 15px; font-style: normal; white-space: nowrap; }
+.waste-line.bin-blue .waste-line-mark { background: #304e71; color: #a7d0ff; }
+.waste-line.bin-yellow .waste-line-mark { background: #685427; color: #ffe49a; }
+.waste-line.is-soon em { padding: 4px 10px; border-radius: 9px; background: #edc38e; color: #2b2127; font-weight: 700; }
+
+.home-temp.is-empty { min-height: 48px; }
+.home-room-music.is-empty { min-height: 52px; }
+.home-room > .home-room-spacer { display: -webkit-flex; display: flex; -webkit-flex: 1 0 auto; flex: 1 0 auto; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; min-height: 96px; margin-bottom: 8px; text-align: center; }
+
+
+/* Verwaltung (/verwaltung): Seitenmenü, iPad-Karten, Untermenüs je iPad */
+.admin-mode #mainNav, .admin-mode .quick-tools, .admin-mode #roomPicker { display: none; }
+.admin-mode .topbar:before { content: 'Verwaltung'; padding-left: 4px; font-size: 22px; font-weight: 600; color: #f0e8f3; }
+.admin-mode .topbar-clock { margin-left: auto; }
+.admin-layout { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; }
+.admin-menu { width: 190px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 18px; padding: 8px; border-radius: 16px; background: #29232e; }
+.admin-menu .admin-group { margin: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #8f8296; }
+.admin-menu .settings-tab { display: block; width: 100%; min-height: 48px; padding: 0 12px; text-align: left; font-size: 15px; }
+.admin-page { -webkit-flex: 1; flex: 1; min-width: 0; }
+.admin-locked .button { margin-top: 16px; }
+.tablet-toolbar { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin: 0 -5px 8px; }
+.tablet-toolbar > * { margin: 5px; }
+.tablet-cards { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -7px; }
+.tablet-card { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; width: calc(50% - 14px); margin: 7px; padding: 16px; border: 1px solid #514158; border-radius: 18px; background: #322a38; }
+.tablet-card.offline { background: transparent; border-style: dashed; }
+.tablet-card-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.tablet-card-head h3 { -webkit-flex: 1; flex: 1; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 19px; font-weight: 600; }
+.tablet-state { margin-left: 10px; padding: 4px 10px; border-radius: 10px; background: #28473a; color: #bfeccb; font-size: 12px; }
+.tablet-card.offline .tablet-state { background: #3d3443; color: #c3b6ca; }
+.tablet-card-rooms { margin: 10px 0 0; font-size: 14px; color: #ddd2e2; }
+.tablet-card-facts { -webkit-flex: 1; flex: 1; margin: 6px 0 0; font-size: 12px; color: #b6a7bd; }
+.tablet-card-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 10px -4px -4px; }
+.tablet-card-actions .button { -webkit-flex: 1 0 auto; flex: 1 0 auto; min-height: 46px; margin: 4px; }
+.tablet-editor { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; margin-bottom: 16px; }
+.editor-menu { width: 180px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 22px; }
+.editor-tab { display: block; width: 100%; min-height: 50px; margin-bottom: 6px; padding: 0 14px; border: 0; border-radius: 12px; background: #332b39; color: #cfc2d6; font-size: 15px; text-align: left; }
+.editor-tab.active { background: #e9be89; color: #3b2c22; font-weight: 600; }
+.editor-pages { -webkit-flex: 1; flex: 1; min-width: 0; }
+.editor-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; padding-top: 14px; border-top: 1px solid #46384e; }
+.editor-actions .button { margin: 6px; }
+.editor-actions .button.primary { min-width: 180px; margin-right: auto; }
+@media (min-height: 700px) { .editor-pages { min-height: 400px; } }
+.confirm-actions { display: -webkit-flex; display: flex; margin: 18px -6px 0; }
+.confirm-actions .button { -webkit-flex: 1; flex: 1; margin: 0 6px; }
+.dialog-identify { text-align: center; }
+.identify-name { margin: 20px 0 6px; font-size: 52px; font-weight: 700; line-height: 1.15; word-wrap: break-word; }
+.identify-rooms { margin: 0 0 24px; font-size: 18px; color: #cbbfd2; }
+@media (max-width: 900px) { .tablet-card { width: calc(100% - 14px); } }
+@media (max-width: 680px) { .admin-layout, .tablet-editor { display: block; } .admin-menu, .editor-menu { width: auto; margin: 0 0 14px; } .admin-menu .admin-group { display: none; } .admin-menu .settings-tab, .editor-tab { display: inline-block; width: auto; margin-right: 6px; } }
+.settings-form .tablet-editor { margin-top: 18px; }
+/* iPads im Seitenmenü und Einstellungen direkt auf der Seite */
+.admin-menu .pad-tab { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.pad-dot { width: 9px; height: 9px; margin-right: 9px; border: 2px solid #8f8296; border-radius: 50%; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.pad-tab.online .pad-dot { border-color: #7fd39b; background: #7fd39b; }
+.pad-name { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pad-note { margin-left: 6px; font-size: 11px; opacity: .75; }
+.pad-tab.dirty .pad-note { color: #f0c58c; opacity: 1; }
+.pad-tab.active.dirty .pad-note { color: #3b2c22; }
+.pad-card.offline .tablet-state { background: #3d3443; color: #c3b6ca; }
+.pad-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 12px -5px 16px; }
+.pad-actions .button { margin: 5px; }
+.pad-form .tablet-editor { display: block; margin-top: 0; }
+.pad-form .editor-menu { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; width: auto; margin: 0 -4px 18px; padding-top: 14px; border-top: 1px solid #46384e; }
+.pad-form .editor-tab { -webkit-flex: 1 0 auto; flex: 1 0 auto; width: auto; margin: 4px; text-align: center; }
+.pad-form .field select { height: 48px; min-height: 48px; padding: 10px 12px; border: 1px solid #504457; border-radius: 11px; background: #332b39; color: #f0e8f5; font-size: 15px; }
+.editor-page[data-page="start"] .settings-heading { display: none; }
+.pad-form .editor-pages { min-height: 0; }

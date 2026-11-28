@@ -128,6 +128,8 @@ window.createWallpanelAppliances=function(ctx){
     if(name==='appliance-do'){run(id,node?node.getAttribute('data-act'):'',node);return true;}
     return false;
   }
-  return {room:room,poll:poll,load:load,action:action};
+  /* Für die Hausübersicht: Geräte, die gerade laufen oder warten. */
+  function running(){var result=[];for(var i=0;i<list.length;i++){var a=list[i];if(a.status==='running'||a.status==='paused'||a.status==='delayed'){result.push({name:a.name,detail:a.statusText+(a.endsAt?' · '+remaining(a.endsAt):'')});}}return result;}
+  return {room:room,poll:poll,load:load,action:action,running:running};
 };
 })();

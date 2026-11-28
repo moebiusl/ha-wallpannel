@@ -15,6 +15,9 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
   app.post('/api/lights/:id/room', (_, res) => res.json({ok:true}));
   app.post('/api/light-groups', (_, res) => res.json({ok:true}));
   app.post('/api/meters/:kind', (_, res) => res.json({ok:true}));
+  app.post('/api/house-settings', (_, res) => res.json({ok:true}));
+  app.delete('/api/doorbell/history', (_, res) => res.json({ok:true}));
+  app.delete('/api/doorbell/history/:id', (_, res) => res.json({ok:true}));
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -32,6 +35,10 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
       assert.ok(status === 401 || status === 404, path + ' → ' + status);
     }
     assert.equal((await fetch(base+'/API/tablets/test/',{method:'DELETE',headers:{'Content-Type':'application/json'}})).status,401);
+    assert.equal((await post('/api/house-settings',{water:{enabled:false}})).status,401);
+    assert.equal((await post('/API/House-Settings/')).status,401);
+    const remove = (path, headers={}) => fetch(base+path,{method:'DELETE',headers});
+    for (const path of ['/api/doorbell/history','/api/doorbell/history/','/API/Doorbell/History','/api/doorbell/history/1800000000000','/api/Doorbell/history/1800000000000/']) { assert.equal((await remove(path)).status,401,path); }
     assert.equal((await post('/api/tablets/notify/')).status,200);
     assert.equal((await post('/api/settings/unlock', {pin:'0000'})).status,401);
     const unlocked = await post('/api/settings/unlock', {pin:'5678'});
@@ -46,6 +53,8 @@ test('Verwaltungsänderungen benötigen eine gültige PIN-Sitzung und eigenen He
     assert.equal((await post('/api/lights/light.esstisch_4/rename',{name:'X'},headers)).status,200);
     assert.equal((await post('/api/light-groups',{type:'auto',enabled:true},headers)).status,200);
     assert.equal((await post('/api/meters/gas',{value:1},headers)).status,200);
+    assert.equal((await post('/api/house-settings',{},headers)).status,200);
+    assert.equal((await fetch(base+'/api/doorbell/history/1800000000000',{method:'DELETE',headers})).status,200);
     assert.equal((await post('/api/panel-config',{}, {...headers,Cookie:cookie.slice(0,-1)+(cookie.endsWith('a')?'b':'a')})).status,401);
     assert.equal((await fetch(base+'/api/tablets/test',{method:'DELETE',headers})).status,200);
     assert.equal((await post('/api/tablets/notify')).status,200);

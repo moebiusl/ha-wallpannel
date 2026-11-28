@@ -8,7 +8,7 @@ const source = fs.readFileSync(require.resolve('../public/panel/live.js'), 'utf8
 const body = acorn.parse(source, {ecmaVersion:5}).body[0].expression.callee.body.body;
 function harness(intent, unlocked=true) {
   const calls=[], status={textContent:''};
-  const env={busy:{},pinIntent:intent,Date,
+  const env={busy:{},pinIntent:intent,Date,adminMode:false,ADMIN_SESSION_MS:8*3600000,
     el:()=>status,requestReload:target=>calls.push(['reload',target]),directory:()=>calls.push(['directory']),
     request:(method,url,body,cb)=>cb(unlocked?null:'PIN stimmt nicht.',{unlocked}),
     ui:{state:{dialog:{type:'pin'},pin:'1234',view:'apps'},updatePin:()=>{},
@@ -36,4 +36,8 @@ test('reload restores valid settings session without showing a PIN dialog',()=>{
 test('expired session remains in Apps without opening keypad or Home',()=>{
   const h=harness('',false);h.env.ui.state.dialog=null;h.run('restoreSettings');
   assert.deepEqual(h.calls,[['go','apps']]);assert.equal(h.env.ui.state.dialog,null);
+});
+test('Verwaltung bleibt nach der PIN für die ganze Sitzung entsperrt',()=>{
+  const h=harness('');h.env.adminMode=true;h.run('unlock','dummy-pin');
+  assert.ok(h.env.ui.state.settingsUnlockedUntil>Date.now()+7*3600000);
 });

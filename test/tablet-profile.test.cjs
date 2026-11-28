@@ -37,3 +37,18 @@ test('Alte Designs (classic, home, apartment) werden als panel gelesen, auch aus
   assert.equal(reread.config.theme,'panel');assert.equal(reread.config.themeRevision,undefined);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Der Hauptraum gehört immer zu den zugeordneten Räumen, auch bei bestehenden Einträgen',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wallpanel-main-'));
+ try{
+  const file=path.join(dir,'tablets.json'),defaults={doorbellEntity:'',doorbellCamera:'',doorbellLights:[],doorbellSound:'gong',noticeSound:'ping',announcementPresets:[]};
+  let registry=createTabletRegistry(file,defaults);
+  registry.sync('tablet123456',{page:'panel/home',userAgent:'t',ip:'l',localConfig:{name:'iPad',room:'garage'}});
+  registry.updateConfig('tablet123456',{rooms:['keller','wohnen','treppe']});
+  assert.equal(registry.list()[0].config.room,'keller');
+  registry.updateConfig('tablet123456',{room:'wohnen'});assert.equal(registry.list()[0].config.room,'wohnen');
+  registry.updateConfig('tablet123456',{room:'garage'});assert.equal(registry.list()[0].config.room,'keller');
+  const saved=JSON.parse(fs.readFileSync(file,'utf8'));saved.tablets.tablet123456.config.room='garage';fs.writeFileSync(file,JSON.stringify(saved));
+  assert.equal(createTabletRegistry(file,defaults).list()[0].config.room,'keller');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
