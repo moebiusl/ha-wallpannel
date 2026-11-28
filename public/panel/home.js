@@ -2,7 +2,8 @@
    Kameras lassen sich nur hier ausblenden; Sicherheit und Klingel zeigen sie weiterhin. ES5. */
 (function(root){'use strict';
 var MAIN=[['camera','Kamera'],['rooms','Meine Räume'],['weather','Wetter groß']];
-var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste','Abfall'],['music','Musik'],['climate','Raumklima'],['house','Hausübersicht']];
+var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste','Abfall'],['music','Musik'],['climate','Raumklima'],['house','Hausübersicht'],['notices','Hinweise']];
+var SIDE=[['show','Anzeigen'],['hide','Ab 4 Räumen ausblenden']];
 var DEFAULT_TILES=['weather','energy','gate'];
 var TILE=256,RADAR_MS=300000,SEND_DELAY=800;
 
@@ -11,11 +12,11 @@ function known(list,id){for(var i=0;i<list.length;i++){if(list[i][0]===id){retur
 function settings(stored){
   var s=stored||{},tiles=[],source=(s.tiles||[]).concat(DEFAULT_TILES,['waste','music','climate']);
   for(var i=0;i<source.length&&tiles.length<3;i++){if(known(TILES,source[i])&&tiles.indexOf(source[i])<0){tiles.push(source[i]);}}
-  return {main:known(MAIN,s.main)?s.main:'camera',tiles:tiles};
+  return {main:known(MAIN,s.main)?s.main:'camera',tiles:tiles,side:known(SIDE,s.side)?s.side:'show'};
 }
 
 function create(ctx){
-  var ui=ctx.ui,esc=ui.esc,local={},radar=null,radarAt=0,radarBusy=false,dialogHtml='';
+  var ui=ctx.ui,esc=ui.esc,local={},radar=null,radarAt=0,radarBusy=false,dialogHtml='',heatId='';
   function find(list,id){for(var i=0;i<list.length;i++){if(list[i].id===id){return list[i];}}return null;}
   function current(){return settings(ctx.config().home);}
   function number(value){return typeof value==='number'&&isFinite(value)?String(Math.round(value*10)/10).replace('.',','):'–';}
@@ -46,7 +47,13 @@ function create(ctx){
   }
   function tempControls(climate){
     var disabled=climate.unavailable||climate.mode==='off'?' disabled':'';
-    return '<button type="button" class="home-temp-button" data-action="home-temp" data-id="'+esc(climate.id)+':-1" aria-label="Kühler"'+disabled+'>−</button><button type="button" class="home-temp-value" data-action="home-climate" data-id="'+esc(climate.id)+'"><strong data-temp="'+esc(climate.id)+'">'+esc(degrees(climate))+'</strong><small>'+esc(typeof climate.temperature==='number'?'Ist '+number(climate.temperature)+'°':climate.unavailable?'Nicht erreichbar':'')+'</small></button><button type="button" class="home-temp-button" data-action="home-temp" data-id="'+esc(climate.id)+':1" aria-label="Wärmer"'+disabled+'>+</button>';
+    return '<button type="button" class="home-temp-button" data-action="home-temp" data-id="'+esc(climate.id)+':-1" aria-label="Kühler"'+disabled+'>−</button><button type="button" class="home-temp-value" data-action="home-climate" data-id="'+esc(climate.id)+'"><strong data-temp="'+esc(climate.id)+'">'+esc(degrees(climate))+'</strong><small>'+esc(actual(climate))+'</small></button><button type="button" class="home-temp-button" data-action="home-temp" data-id="'+esc(climate.id)+':1" aria-label="Wärmer"'+disabled+'>+</button>';
+  }
+  function actual(climate){return typeof climate.temperature==='number'?'Ist '+number(climate.temperature)+'°':climate.unavailable?'Nicht erreichbar':'';}
+  /* Halbkreis wie auf der Raumseite, hier nur zur Anzeige: Verstellt wird erst nach langem Druck. */
+  function dial(climate){
+    var min=typeof climate.min==='number'?climate.min:5,max=typeof climate.max==='number'?climate.max:30,wanted=target(climate),value=typeof wanted==='number'&&isFinite(wanted)?wanted:min,off=climate.mode==='off',point=root.WallpanelThermostat.point(value,min,max);
+    return '<button type="button" class="home-heat'+(off?' is-off':'')+'" data-action="home-heat" data-id="'+esc(climate.id)+'" aria-label="'+esc('Heizung '+roomName(climate.room)+' '+degrees(climate)+', zum Einstellen gedrückt halten')+'"'+(climate.unavailable?' disabled':'')+'><span class="home-heat-dial"><svg viewBox="0 0 200 130" aria-hidden="true"><path class="dial-track" d="M18 110 A82 82 0 0 1 182 110"/><path class="dial-fill" d="M18 110 A82 82 0 0 1 182 110" stroke-dasharray="'+(off||climate.unavailable?0:point.fraction*257.61)+' 258"/><circle class="dial-knob" cx="'+point.x+'" cy="'+point.y+'" r="10"/></svg><strong>'+esc(degrees(climate))+'</strong></span><small>'+esc(actual(climate))+'</small></button>';
   }
   function metricButton(attributes,kicker,value,detail,extra){
     return '<button type="button" class="card overview-metric'+(extra||'')+'" '+attributes+'><span class="home-kicker">'+kicker+'</span><span class="overview-value">'+value+'</span>'+(detail?'<span class="metric-detail">'+detail+'</span>':'')+'</button>';
@@ -62,6 +69,7 @@ function create(ctx){
       if(!player){return '<div class="card overview-metric tile-controls"><span class="home-kicker">MUSIK</span><span class="metric-detail">Kein Musikgerät</span></div>';}
       return '<div class="card overview-metric tile-controls"><button type="button" class="tile-main" data-action="home-music" data-id="'+esc(player.id)+'"><span class="home-kicker">MUSIK · '+esc(roomName(player.room)||player.name)+'</span><span class="tile-title">'+esc(player.playing?player.title||'Läuft':player.unavailable?'Nicht erreichbar':'Keine Wiedergabe')+'</span><span class="metric-detail">'+esc(player.playing?player.subtitle||player.name:player.name)+'</span></button>'+playButton(player)+'</div>';
     }
+    if(kind==='notices'){var list=ctx.notices(),newest=list[0],text=typeof newest==='string';return metricButton('data-action="inbox-open"','HINWEISE'+(list.length>1?' · '+list.length:''),esc(newest?(text?newest:newest.title):'Keine Hinweise'),newest&&!text?esc(newest.message):'',' notices-metric'+(newest?' has-notice':''));}
     if(kind==='house'){var house=ctx.house();return metricButton('data-action="house-open"','HAUSÜBERSICHT',esc(house.lights?house.lights+(house.lights===1?' Lampe an':' Lampen an'):'Licht aus'),esc(house.heating?'Heizung '+house.heating:'Heizungen aus'),' house-metric');}
     var climates=own(ctx.model().climates),climate=pickClimate(climates);
     if(!climate){return '<div class="card overview-metric tile-controls"><span class="home-kicker">RAUMKLIMA</span><span class="metric-detail">Keine Heizung</span></div>';}
@@ -69,19 +77,28 @@ function create(ctx){
   }
 
   /* Hat irgendein Raum Heizung oder Musik, halten die anderen den Platz frei – so stehen die Zeilen nebeneinander. */
+  /* Im Raum selbst reicht „Decke“ statt „Kinderzimmer Decke“. */
+  function lampTile(light,room){
+    var copy={},key,name=String(light.name||'');for(key in light){copy[key]=light[key];}
+    if(name.indexOf(room.name+' ')===0&&name.length>room.name.length+1){copy.name=name.slice(room.name.length+1);}
+    return ui.lightTile(copy);
+  }
+  /* Nicht jeder Raum hat Lampen, Heizung oder Musik: Fehlendes bleibt frei, ein leerer Raum wird schmal. */
   function roomColumn(room,rows){
-    var model=ctx.model(),lights=inRoom(model.lights,room.id),climate=pickClimate(inRoom(model.climates,room.id)),player=pickPlayer(inRoom(model.players,room.id));
-    var html='<div class="home-room"><button type="button" class="home-room-name" data-action="open-room" data-id="'+esc(room.id)+'">'+esc(room.name)+'</button>',on=0,usable=0;
-    for(var i=0;i<lights.length;i++){if(!lights[i].unavailable){usable++;if(lights[i].on){on++;}}}
-    if(lights.length){html+='<button type="button" class="home-room-light'+(on?' is-on':'')+'" data-action="home-lights" data-id="'+esc(room.id)+'" aria-pressed="'+!!on+'" aria-label="'+esc('Licht '+room.name+(on?' ausschalten':' einschalten'))+'"'+(usable?'':' disabled')+'>'+ui.icon('light')+'<strong>'+(usable?(on?'Licht an':'Licht aus'):'Nicht erreichbar')+'</strong>'+(on&&usable>1?'<small>'+on+' von '+usable+'</small>':'')+'</button>';}
+    var model=ctx.model(),lights=inRoom(model.lights,room.id),climate=pickClimate(inRoom(model.climates,room.id)),player=pickPlayer(inRoom(model.players,room.id)),bare=!lights.length&&!climate&&!player;
+    var html='<div class="home-room'+(bare?' is-bare':'')+'"><button type="button" class="home-room-name" data-action="open-room" data-id="'+esc(room.id)+'">'+esc(room.name)+'</button>';
+    if(bare){return html+'<div class="home-room-spacer"><p class="muted">Noch keine Geräte</p></div></div>';}
+    if(lights.length){html+='<div class="home-room-lamps">';for(var i=0;i<lights.length;i++){html+=lampTile(lights[i],room);}html+='</div>';}
     // Ohne Lampe hält ein Platzhalter die unteren Zeilen auf gleicher Höhe.
-    if(!lights.length){html+='<div class="home-room-spacer"><p class="muted">'+(climate||player?'Keine Lampe':'Keine Geräte')+'</p></div>';}
-    if(climate){html+='<div class="home-temp">'+tempControls(climate)+'</div>';}else if(rows.climate){html+='<div class="home-temp is-empty" aria-hidden="true"></div>';}
+    else{html+='<div class="home-room-spacer" aria-hidden="true"></div>';}
+    if(climate){html+=dial(climate);}else if(rows.climate){html+='<div class="home-heat is-empty" aria-hidden="true"></div>';}
     if(player){html+='<div class="home-room-music"><button type="button" class="home-track" data-action="music-details" data-id="'+esc(player.id)+'"><strong>'+esc(player.playing?player.title||'Läuft':'Musik')+'</strong><small>'+esc(player.unavailable?'Nicht erreichbar':player.playing?player.subtitle||player.name:player.name)+'</small></button>'+playButton(player)+'</div>';}else if(rows.music){html+='<div class=\"home-room-music is-empty\" aria-hidden=\"true\"></div>';}
     return html+'</div>';
   }
+  /* Ohne rechte Spalte haben die Räume die ganze Breite. */
+  function wide(){return current().main==='rooms'&&current().side==='hide'&&ownRooms().length>3;}
   function roomsPanel(){
-    var rooms=ownRooms(),html='<section class="card home-main-panel home-rooms'+(rooms.length>3?' is-scrolling':'')+'" aria-label="Meine Räume">';
+    var rooms=ownRooms(),full=wide(),narrow=rooms.length>(full?4:3),scrolling=rooms.length>(full?6:4),html='<section class="card home-main-panel home-rooms'+(narrow?' is-narrow':'')+(scrolling?' is-scrolling':'')+'" aria-label="Meine Räume">';
     var rows={climate:false,music:false},model=ctx.model(),i;
     for(i=0;i<rooms.length;i++){if(inRoom(model.climates,rooms[i].id).length){rows.climate=true;}if(inRoom(model.players,rooms[i].id).length){rows.music=true;}}
     for(i=0;i<rooms.length;i++){html+=roomColumn(rooms[i],rows);}
@@ -108,6 +125,8 @@ function create(ctx){
 
   /* Temperatur in Ruhe antippen: die Anzeige folgt sofort, gesendet wird erst nach einer kurzen Pause. */
   function paint(id){var climate=find(ctx.model().climates,id),nodes=document.querySelectorAll('[data-temp="'+id+'"]');if(!climate){return;}for(var i=0;i<nodes.length;i++){nodes[i].textContent=degrees(climate);}}
+  /* Wird am Halbkreis gezogen, gilt dessen Wert: eine noch wartende Eingabe über − / + verfällt. */
+  function drop(id){if(local[id]){clearTimeout(local[id].timer);delete local[id];}}
   function send(id){var wanted=local[id];if(!wanted){return;}if(ctx.busy(id)){wanted.timer=setTimeout(function(){send(id);},SEND_DELAY);return;}wanted.sentAt=Date.now();ctx.temperature(id,wanted.value);}
   function adjust(id,direction){
     var climate=find(ctx.model().climates,id);if(!climate||climate.unavailable||climate.mode==='off'){return;}
@@ -128,7 +147,8 @@ function create(ctx){
     for(var i=0;i<players.length;i++){var p=players[i];html+='<div class="home-room-music"><button type="button" class="home-track" data-action="music-details" data-id="'+esc(p.id)+'"><strong>'+esc(roomName(p.room)||p.name)+'</strong><small>'+esc(p.unavailable?'Nicht erreichbar':p.playing?p.title||'Läuft':p.name)+'</small></button>'+playButton(p)+'</div>';}
     return html+'</div>';
   }
-  function dialogContent(){var type=ui.state.dialog&&ui.state.dialog.type;return type==='home-climate'?climateList():type==='home-music'?musicList():'';}
+  function heatCard(){var climate=find(ctx.model().climates,heatId);return climate?'<div class="home-dialog-climates"><section class="card thermostat-card'+(climate.mode==='off'?' is-off':'')+'">'+ui.climateCard(climate)+'</section></div>':'';}
+  function dialogContent(){var type=ui.state.dialog&&ui.state.dialog.type;return type==='home-climate'?climateList():type==='home-music'?musicList():type==='home-heat'?heatCard():'';}
   function openList(title,type){ui.openDialog(title,'<div id="homeDialog"></div>',type);dialogHtml=dialogContent();document.getElementById('homeDialog').innerHTML=dialogHtml;}
   /* Geöffnete Listen folgen den echten Zuständen, aber nie mitten in einer Bedienung. */
   function updateDialog(){var box=document.getElementById('homeDialog');if(!box||ctx.interacting()){return;}var next=dialogContent();if(next&&next!==dialogHtml){dialogHtml=next;box.innerHTML=next;}}
@@ -138,16 +158,19 @@ function create(ctx){
     function select(id,label,options,value){var html='<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-home="1" data-value="'+value+'">';for(var i=0;i<options.length;i++){html+='<option value="'+options[i][0]+'"'+(options[i][0]===value?' selected':'')+'>'+options[i][1]+'</option>';}return html+'</select></div>';}
     var html='<div class="field wide settings-heading"><h3>Startseite</h3></div>'+select('tabletMain','Große Fläche',MAIN,s.main);
     for(var i=0;i<3;i++){html+=select('tabletTile'+i,'Kachel oben '+(i+1),TILES,s.tiles[i]);}
-    return html+'<div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
+    html+=select('tabletSide','Rechte Spalte bei „Meine Räume“',SIDE,s.side);
+    return html+'<div class="field wide"><p class="muted">Ohne rechte Spalte zeigt die Kachel „Hinweise“ die neueste Meldung.</p></div><div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
   }
-  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain');return {main:main?main.value:'camera',tiles:tiles};}
+  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide');return {main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};}
   function formOf(node){while(node&&node.nodeName!=='FORM'){node=node.parentNode;}return node;}
   function setSelect(form,id,value){var node=form.querySelector('#'+id);if(node){node.value=value;node.setAttribute('data-value',value);}}
   /* Jede Kachel nur einmal: Wird eine doppelt gewählt, tauschen die beiden ihre Plätze. */
   function change(node){
     if(!node.getAttribute||!node.getAttribute('data-home')){return false;}
     var form=formOf(node),before=node.getAttribute('data-value');
-    if(form&&node.id!=='tabletMain'){for(var i=0;i<3;i++){var other=form.querySelector('#tabletTile'+i);if(other&&other!==node&&other.value===node.value){setSelect(form,other.id,before);}}}
+    // Beim Ausblenden die Hinweise nach oben holen, damit sie nicht verschwinden (bleibt änderbar).
+    if(form&&node.id==='tabletSide'&&node.value==='hide'){var has=false,k;for(k=0;k<3;k++){var tile=form.querySelector('#tabletTile'+k);if(tile&&tile.value==='notices'){has=true;}}if(!has){setSelect(form,'tabletTile2','notices');}}
+    if(form&&node.id.indexOf('tabletTile')===0){for(var i=0;i<3;i++){var other=form.querySelector('#tabletTile'+i);if(other&&other!==node&&other.value===node.value){setSelect(form,other.id,before);}}}
     node.setAttribute('data-value',node.value);return true;
   }
   function action(name,id,node){
@@ -155,10 +178,11 @@ function create(ctx){
     if(name==='home-climate'){openList('Raumklima','home-climate');return true;}
     if(name==='home-music'){if(own(ctx.model().players).length>1){openList('Musik','home-music');}else{ctx.musicDetails(id);}return true;}
     if(name==='home-waste'){ui.openDialog('Abfall',ctx.wasteDetails(),'home-waste');return true;}
-    if(name==='home-lights'){var lights=inRoom(ctx.model().lights,id),on=false,j;for(j=0;j<lights.length;j++){if(lights[j].on&&!lights[j].unavailable){on=true;}}for(j=0;j<lights.length;j++){if(!lights[j].unavailable&&!!lights[j].on===on){ctx.command(lights[j].id,on?'turn_off':'turn_on',{});}}return true;}
+    if(name==='home-heat'){ui.toast('Zum Einstellen gedrückt halten');return true;}
+    if(name==='home-heat-open'){var heat=find(ctx.model().climates,id);if(heat){heatId=id;openList('Heizung · '+roomName(heat.room),'home-heat');}return true;}
     return false;
   }
-  return {settings:current,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
+  return {settings:current,roomCount:function(){return ownRooms().length;},wide:wide,drop:drop,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
 }
 var api={settings:settings,create:create};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelHome=api;}

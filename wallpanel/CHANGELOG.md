@@ -1,3 +1,15 @@
+## 1.15.1
+
+### Meine Räume
+- Vier Räume nebeneinander; je Lampe eine Kachel wie auf der Raumseite (Tippen schaltet, langer Druck öffnet den Regler)
+- Heizung als Halbkreis nur zur Anzeige; verstellt wird erst nach langem Druck
+- Räume ohne Geräte werden schmal
+- Ab vier Räumen keine doppelten Raumknöpfe; rechte Spalte je iPad ausblendbar
+
+### Startseite
+- Neue Kachel „Hinweise“ mit der neuesten Meldung
+- Kopfleiste: „Räume“ und „Apps“ bleiben bei vielen Räumen sichtbar
+
 ## 1.15.0
 
 ### Verwaltung

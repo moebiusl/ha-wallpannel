@@ -27,9 +27,9 @@ test('Eine Abendstufe nach Beginn der Nacht wird ignoriert statt den ganzen Tag 
 });
 
 test('Startseite: ohne Einstellung wie bisher, doppelte und unbekannte Kacheln werden ersetzt',()=>{
- assert.deepEqual(home.settings(undefined),{main:'camera',tiles:['weather','energy','gate']});
- assert.deepEqual(home.settings({main:'rooms',tiles:['music','music','x']}),{main:'rooms',tiles:['music','weather','energy']});
- assert.deepEqual(home.settings({main:'nix',tiles:['climate','waste','gate']}),{main:'camera',tiles:['climate','waste','gate']});
+ assert.deepEqual(home.settings(undefined),{main:'camera',tiles:['weather','energy','gate'],side:'show'});
+ assert.deepEqual(home.settings({main:'rooms',tiles:['music','music','x']}),{main:'rooms',tiles:['music','weather','energy'],side:'show'});
+ assert.deepEqual(home.settings({main:'nix',tiles:['climate','waste','gate']}),{main:'camera',tiles:['climate','waste','gate'],side:'show'});
 });
 
 test('Server speichert Startseite und Abendstufe und begrenzt die Werte',()=>{
@@ -40,10 +40,18 @@ test('Server speichert Startseite und Abendstufe und begrenzt die Werte',()=>{
   registry.sync('tablet123456',{page:'panel/home',userAgent:'t',ip:'l',localConfig:{name:'Flur'}});
   registry.updateConfig('tablet123456',{home:{main:'rooms',tiles:['music','music','<script>','climate','gate','waste']},nightMode:{enabled:true,startHour:22,startMinute:0,endHour:7,endMinute:0,brightness:99,evening:{enabled:true,startHour:30,startMinute:15,brightness:1}}});
   const saved=createTabletRegistry(file,defaults).list()[0].config;
-  assert.deepEqual(saved.home,{main:'rooms',tiles:['music','climate','gate']});
+  assert.deepEqual(saved.home,{main:'rooms',tiles:['music','climate','gate'],side:'show'});
   assert.equal(saved.nightMode.brightness,80);
   assert.deepEqual(saved.nightMode.evening,{enabled:true,startHour:23,startMinute:15,brightness:10});
   registry.updateConfig('tablet123456',{name:'Flur oben'});
   assert.equal(createTabletRegistry(file,defaults).list()[0].config.home.main,'rooms');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('Server merkt sich die ausgeblendete rechte Spalte und die Kachel „Hinweise“',()=>{
+  const {createTabletRegistry}=require('../src/tablets');const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wp-side-')),registry=createTabletRegistry(path.join(dir,'t.json'),{});
+  registry.sync('tablet0000001',{page:'',userAgent:'',ip:'',localConfig:{}});
+  assert.deepEqual(registry.updateConfig('tablet0000001',{home:{main:'rooms',tiles:['notices'],side:'hide'}}).config.home,{main:'rooms',tiles:['notices'],side:'hide'});
+  assert.equal(registry.updateConfig('tablet0000001',{home:{main:'rooms',tiles:[],side:'quatsch'}}).config.home.side,'show');
+  fs.rmSync(dir,{recursive:true,force:true});
 });

@@ -286,6 +286,8 @@
     return admin ? '<div class="admin-layout">' + menu + '<div class="admin-page">' + page + footer + '</div></div>' : menu + page + footer;
   }
   var navigation = [ ['home', 'home', 'Übersicht'], ['room', 'rooms', 'Räume'], ['scenes', 'scenes', 'Szenen'], ['cameras', 'camera', 'Kameras'], ['weather', 'weather', 'Wetter'] ];
+  /* Der gewählte Raum bleibt im scrollbaren Teil der Kopfleiste sichtbar. */
+  function showActiveRoom() { var strip = byId('mainNav').querySelector('.nav-rooms'), active = strip && strip.querySelector('.active'); if (!active) { return; } var left = active.offsetLeft - strip.offsetLeft, right = left + active.offsetWidth; if (left < strip.scrollLeft) { strip.scrollLeft = left; } else if (right > strip.scrollLeft + strip.clientWidth) { strip.scrollLeft = right - strip.clientWidth; } }
   function updateClock() { if(document.hidden){return;}var d = new Date(); var pad = function (n) { return n < 10 ? '0' + n : String(n); }; var time=pad(d.getHours())+':'+pad(d.getMinutes()),date=pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear();if(byId('clockTime').textContent!==time){byId('clockTime').textContent=time;}if(byId('clockDate').textContent!==date){byId('clockDate').textContent=date;} }
   var lastContentHTML='',lastContentView='';
   function setMarkup(node,html){if(node && node.getAttribute('data-markup')!==html){node.innerHTML=html;node.setAttribute('data-markup',html);}}
@@ -297,20 +299,21 @@
     var month = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
     var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie' };
     var eyebrow = { home: day + ', ' + d.getDate() + '. ' + month, room: 'Deine Räume', scenes: 'Szenen', cameras: 'Kameras', weather: 'Wetter', settings: 'Verwaltung' };
-    var adminMode=!!(runtime&&runtime.adminMode);if(adminMode){var adminTabs=adminTabList();title.settings='iPads';for(var at=0;at<adminTabs.length;at++){if(adminTabs[at][0]===state.settingsTab){title.settings=adminTabs[at][1];}}}var bodyClass=(model.tablets[0].large ? 'large-type ' : '') + (runtime && runtime.lowPower ? 'legacy-ipad ' : '') + (adminMode ? 'admin-mode' : '');bodyClass=bodyClass.replace(/^\s+|\s+$/g,'');if(document.body.className!==bodyClass){document.body.className=bodyClass;}
+    var adminMode=!!(runtime&&runtime.adminMode);if(adminMode){var adminTabs=adminTabList();title.settings='iPads';for(var at=0;at<adminTabs.length;at++){if(adminTabs[at][0]===state.settingsTab){title.settings=adminTabs[at][1];}}}var bodyClass=(model.tablets[0].large ? 'large-type ' : '') + (runtime && runtime.lowPower ? 'legacy-ipad ' : '') + (adminMode ? 'admin-mode' : assignedRooms(model.tablets[0]).length > 2 ? 'many-rooms' : '');bodyClass=bodyClass.replace(/^\s+|\s+$/g,'');if(document.body.className!==bodyClass){document.body.className=bodyClass;}
     if(byId('pageTitle').textContent!==title[state.view]){byId('pageTitle').textContent=title[state.view];}if(byId('pageEyebrow').textContent!==eyebrow[state.view]){byId('pageEyebrow').textContent=eyebrow[state.view];}
     setMarkup(byId('roomPicker'),esc(room ? room.name : 'Raum wählen') + icon('down'));
     if(byId('brandIcon')){byId('brandIcon').innerHTML = icon('home');}
     var nav = '<a href="#home" data-view="home" class="nav-item' + (state.view === 'home' ? ' active' : '') + '"' + (state.view === 'home' ? ' aria-current="page"' : '') + '>Home</a>';
     var rooms = assignedRooms(model.tablets[0]);
+    nav += '<span class="nav-rooms">';
     for (var i = 0; i < rooms.length; i++) { nav += '<button type="button" class="nav-item' + (state.view === 'room' && state.roomId === rooms[i].id ? ' active' : '') + '"' + action('open-room', rooms[i].id) + (state.view === 'room' && state.roomId === rooms[i].id ? ' aria-current="page"' : '') + '>' + esc(rooms[i].name) + '</button>'; }
-    nav += '<button type="button" class="nav-item all-rooms" data-action="rooms">' + icon('rooms') + '<span>Räume</span></button>';
-    nav += '<button type="button" id="appsNav" aria-label="Apps" class="nav-item apps-nav' + (state.view === 'apps' ? ' active' : '') + '" data-view="apps">' + icon('apps') + '<span>Apps</span></button>';
     var activeAssigned = false;
     for (var ai = 0; ai < rooms.length; ai++) { if (state.view === 'room' && state.roomId === rooms[ai].id) { activeAssigned = true; } }
     if (state.view === 'room' && !activeAssigned && room) { nav += '<span class="nav-item active current-page" aria-current="page">' + esc(room.name) + '</span>'; }
+    nav += '</span><button type="button" class="nav-item all-rooms" data-action="rooms" aria-label="Alle Räume">' + icon('rooms') + '<span>Räume</span></button>';
+    nav += '<button type="button" id="appsNav" aria-label="Apps" class="nav-item apps-nav' + (state.view === 'apps' ? ' active' : '') + '" data-view="apps">' + icon('apps') + '<span>Apps</span></button>';
     if (state.view === 'settings' || state.view === 'cameras' || state.view === 'scenes' || state.view === 'security' || state.view === 'energy') { nav += '<span class="nav-item active current-page" aria-current="page">' + (state.view === 'settings' ? 'Einstellungen' : state.view === 'cameras' ? 'Kameras' : state.view === 'security' ? 'Sicherheit' : state.view === 'energy' ? 'Energie' : 'Szenen') + '</span>'; }
-    setMarkup(byId('mainNav'),nav);
+    setMarkup(byId('mainNav'),nav);showActiveRoom();
     setMarkup(byId('announceIcon'),icon('announce')); setMarkup(byId('assistIcon'),icon('mic'));
     byId('roomPicker').style.display = 'none';
     var views = { home: homeView, room: roomView, scenes: scenesView, cameras: camerasView, weather: weatherView, settings: settingsView, apps: appsView, security:camerasView, energy:function(){return '<section class="card"><h2>Energie</h2><p class="card-description">Live-Energiedaten sind unter /panel/ verfügbar.</p></section>';} };
@@ -557,10 +560,10 @@
     if(event.type==='mousedown'&&Date.now()-lastTouch<1000){return;}
     if(event.type==='touchstart'){lastTouch=Date.now();var tapNode=event.touches.length===1&&Date.now()-lastScrollAt>150?fastTapTarget(event.target):null;fastTap=tapNode?{node:tapNode,target:event.target,x:event.touches[0].clientX,y:event.touches[0].clientY}:null;}
     clearTimeout(holdTimer);holdTimer=null;held=false;holdTarget=null;
-    var node=actionNode(event.target);if(!node||node.disabled||['light','music-details','music-play','appliance-details'].indexOf(node.getAttribute('data-action'))===-1){return;}
+    var node=actionNode(event.target);if(!node||node.disabled||['light','home-heat','music-details','music-play','appliance-details'].indexOf(node.getAttribute('data-action'))===-1){return;}
     if(event.touches&&event.touches.length!==1){return;}
     var point=event.touches?event.touches[0]:event;holdX=point.clientX;holdY=point.clientY;holdTarget=node;
-    holdTimer=setTimeout(function(){holdTimer=null;held=true;try{window.getSelection().removeAllRanges();}catch(_e){}blockedClick={node:node,until:Date.now()+1500};if(node.getAttribute('data-action')==='light'){openLight(node.getAttribute('data-id'));}else if(node.getAttribute('data-action')==='appliance-details'){dispatch('appliance-control',node.getAttribute('data-id'),node);}else{dispatch('music-details',node.getAttribute('data-id'),node);}},600);
+    holdTimer=setTimeout(function(){holdTimer=null;held=true;try{window.getSelection().removeAllRanges();}catch(_e){}blockedClick={node:node,until:Date.now()+1500};if(node.getAttribute('data-action')==='light'){openLight(node.getAttribute('data-id'));}else if(node.getAttribute('data-action')==='home-heat'){dispatch('home-heat-open',node.getAttribute('data-id'),node);}else if(node.getAttribute('data-action')==='appliance-details'){dispatch('appliance-control',node.getAttribute('data-id'),node);}else{dispatch('music-details',node.getAttribute('data-id'),node);}},600);
   }
   function moveHold(event){var point=event.touches?event.touches[0]:event;if(fastTap&&(!point||Math.abs(point.clientX-fastTap.x)>10||Math.abs(point.clientY-fastTap.y)>10)){fastTap=null;}if(!point||Math.abs(point.clientX-holdX)>10||Math.abs(point.clientY-holdY)>10){clearTimeout(holdTimer);holdTimer=null;}}
   function endHold(event){clearTimeout(holdTimer);holdTimer=null;var tap=event.type==='touchend'&&!held&&event.cancelable?fastTap:null;fastTap=null;if(holdTarget&&held&&event.type==='touchend'){if(event.cancelable){event.preventDefault();}}holdTarget=null;held=false;

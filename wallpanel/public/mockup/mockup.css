@@ -1430,17 +1430,9 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .home-rooms.is-scrolling { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .home-room { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-right: 10px; padding: 8px; border-radius: 15px; background: #2f2834; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .home-room:last-child { margin-right: 0; }
-.home-rooms.is-scrolling .home-room { -webkit-flex: 0 0 31%; flex: 0 0 31%; }
+.home-rooms.is-scrolling .home-room { -webkit-flex: 0 0 23.5%; flex: 0 0 23.5%; }
 .home-room > * { -webkit-flex-shrink: 0; flex-shrink: 0; }
 .home-room-name { min-height: 48px; margin-bottom: 8px; padding: 4px; border: 0; background: transparent; color: #f2e9f6; font-size: 16px; font-weight: 600; word-wrap: break-word; }
-.home-room-light { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex: 1 0 auto; flex: 1 0 auto; min-height: 96px; margin-bottom: 8px; padding: 10px 4px; border: 1px solid #514257; border-radius: 13px; background: #3a303f; color: #e8dded; }
-.home-room-light.is-on { border-color: #edc38e; background: #edc38e; color: #2b2127; }
-.home-room-light:disabled { opacity: .45; }
-.home-room-light svg { width: 30px; height: 30px; margin-bottom: 7px; }
-.home-room-light strong { font-size: 14px; font-weight: 600; }
-.home-room-light small { margin-top: 3px; font-size: 11px; }
-.home-room .home-temp { margin-bottom: 8px; }
-.home-room .home-temp-button { width: 44px; }
 .home-room-music { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .home-track { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .home-track strong, .home-track small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1632,3 +1624,51 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .pad-form .field select { height: 48px; min-height: 48px; padding: 10px 12px; border: 1px solid #504457; border-radius: 11px; background: #332b39; color: #f0e8f5; font-size: 15px; }
 .editor-page[data-page="start"] .settings-heading { display: none; }
 .pad-form .editor-pages { min-height: 0; }
+/* Meine Räume: Lampenkacheln wie auf der Raumseite, Halbkreis zur Anzeige, vier Spalten nebeneinander */
+.home-room-lamps { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-flex: 1 0 auto; flex: 1 0 auto; margin-bottom: 2px; }
+.home-room-lamps .home-light-card { display: block; position: relative; -webkit-flex: 1 0 auto; flex: 1 0 auto; width: 100%; min-height: 78px; margin: 0 0 6px; padding: 0; border: 1px solid #514257; border-radius: 15px; background: #3a303f; color: #eee8f1; }
+.home-room-lamps .home-light-card.is-on { border-color: #f0eae5; background: #f0eae5; color: #342b37; }
+.home-room-lamps .light-card-content { position: absolute; top: 0; left: 0; width: 100%; height: 100%; padding: 6px; }
+.home-room-lamps .home-light-card .tile-emblem { display: -webkit-inline-flex; display: inline-flex; margin: 0 0 6px; padding: 0; }
+.home-room-lamps .light-name { max-width: 100%; max-height: 2.5em; margin: 0; overflow: hidden; text-align: center; font-size: 13px; line-height: 1.25; }
+.home-heat { display: block; width: 100%; margin: 0 0 8px; padding: 6px 0 4px; border: 0; border-radius: 13px; background: transparent; color: inherit; font: inherit; text-align: center; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.home-heat-dial { display: block; position: relative; width: 150px; height: 88px; margin: 0 auto; overflow: hidden; }
+.home-heat-dial svg { display: block; width: 150px; height: 98px; fill: none; }
+.home-heat-dial strong { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 27px; font-weight: 400; color: #f8e6ce; }
+.home-heat small { display: block; margin-top: 2px; font-size: 12px; color: #c1b4c9; }
+.home-heat.is-off .dial-knob { opacity: .35; }
+.home-heat.is-empty { height: 116px; }
+.home-rooms .home-room.is-bare { -webkit-flex: .6 1 0; flex: .6 1 0; }
+.home-rooms.is-narrow .home-room { margin-right: 6px; padding: 6px 3px; }
+.home-rooms.is-narrow .home-room:last-child { margin-right: 0; }
+.home-rooms.is-narrow .home-room-name { font-size: 14px; }
+.home-rooms.is-narrow .home-heat-dial { width: 128px; height: 76px; }
+.home-rooms.is-narrow .home-heat-dial svg { width: 128px; height: 83px; }
+.home-rooms.is-narrow .home-heat-dial strong { font-size: 23px; bottom: 4px; }
+.home-rooms.is-narrow .home-heat.is-empty { height: 104px; }
+.home-rooms.is-narrow .home-play { width: 40px; height: 44px; margin-left: 3px; }
+.general-main.many-rooms .home-main-panel { -webkit-flex: 2.3; flex: 2.3; padding: 8px; }
+.general-main.only-main .home-main-panel { -webkit-flex: 1; flex: 1; }
+.general-main.only-main .home-rooms.is-scrolling .home-room { -webkit-flex: 0 0 16%; flex: 0 0 16%; }
+.notices-metric .overview-value, .notices-metric .metric-detail { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.notices-metric .overview-value { font-size: 20px; }
+.notices-metric.has-notice { border-color: #8a6a48; }
+/* Kopfleiste: Räume scrollen für sich, „Räume“ und „Apps“ bleiben sichtbar */
+.topbar .nav { overflow: hidden; }
+.nav-rooms { display: -webkit-flex; display: flex; -webkit-flex: 0 1 auto; flex: 0 1 auto; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.many-rooms .topbar .nav-item { padding-left: 9px; padding-right: 9px; }
+.many-rooms .topbar .all-rooms span { display: none; }
+.many-rooms .topbar .all-rooms svg { margin: 0; }
+.many-rooms .quick-tools .tool-label { display: none; }
+/* Viele Räume: Kopfleiste enger, damit möglichst alle Raumnamen sichtbar sind */
+.many-rooms .topbar { padding-left: 8px; padding-right: 8px; }
+.many-rooms .topbar .nav-item { margin-right: 2px; padding-left: 7px; padding-right: 7px; font-size: 13px; }
+.many-rooms .nav-rooms { margin-right: 4px; }
+.many-rooms .quick-tools { margin-left: 4px; }
+.many-rooms .quick-tools .quick-tool { margin-left: 3px; padding-left: 7px; padding-right: 7px; font-size: 13px; }
+.many-rooms .quick-tools .sound-tool { padding: 0; }
+.many-rooms .quick-tools .appliance-pill > svg { margin-right: 4px; }
+.many-rooms .topbar-clock { min-width: 66px; margin-left: 6px; }
+.many-rooms .topbar-clock #clockTime { font-size: 26px; }
+.many-rooms .topbar-clock #clockDate { font-size: 8px; }
+.home-dialog-climates > .thermostat-card:only-child .climate-info { width: 100%; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: 0 0 12px; padding: 0; }
