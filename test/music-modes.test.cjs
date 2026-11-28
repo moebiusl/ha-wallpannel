@@ -14,3 +14,10 @@ test('Das Panel erfährt Zufall, Wiederholen und was das Gerät kann',()=>{
   [{entity_id:'media_player.a',state:'playing',attributes:{shuffle:true,repeat:'one',supported_features:294912}}]);
  assert.equal(player.attributes.shuffle,true);assert.equal(player.attributes.repeat,'one');assert.equal(player.attributes.supported_features,294912);
 });
+
+test('Zufall und Wiederholen zentrieren ohne Flexbox im Knopf (alte iPads)',()=>{
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/mockup/mockup.css'),'utf8');
+ const rules=css.split('}').filter(rule=>/\.play-mode(?![a-z])/.test(rule.split('{')[0]));
+ assert.ok(rules.length>3);
+ for(const rule of rules)assert.doesNotMatch(rule.split('{')[1]||'',/display:\s*(-webkit-)?(inline-)?flex/,rule);
+});

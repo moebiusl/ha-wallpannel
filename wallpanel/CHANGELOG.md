@@ -1,3 +1,7 @@
+## 1.15.3
+
+- Zufall und Wiederholen sitzen auch auf alten iPads mittig im Knopf
+
 ## 1.15.2
 
 ### Musik
