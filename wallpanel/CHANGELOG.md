@@ -1,3 +1,8 @@
+## 1.15.4
+
+- Der erste Tipp auf den Bildschirmschoner weckt nur und schaltet nichts darunter
+- Auch beim Abdunkeln macht der erste Tipp nur hell
+
 ## 1.15.3
 
 - Zufall und Wiederholen sitzen auch auf alten iPads mittig im Knopf

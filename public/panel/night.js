@@ -31,7 +31,10 @@ function create(options){
   }
   function apply(){
     var layer=options.layer();if(!layer){return;}
-    var value=level(Date.now()),display=value<100?'block':'none',opacity=String((100-value)/100);
+    var now=Date.now(),value=level(now),display=value<100?'block':'none',opacity=String((100-value)/100);
+    // Nachts fängt die Schicht den ersten Tipp ab; bei der Vorschau („Testen“) bleibt alles bedienbar.
+    var catching=value<100&&!(preview&&preview.until>now)?'auto':'none';
+    if(layer.style.pointerEvents!==catching){layer.style.pointerEvents=catching;}
     if(layer.style.display!==display){layer.style.display=display;}
     if(layer.style.opacity!==opacity){layer.style.opacity=opacity;}
   }
@@ -88,6 +91,13 @@ function create(options){
   }
   return {apply:apply,touch:function(){touched=Date.now();apply();},fields:fields,collect:collect,action:action,input:input,change:change};
 }
-var api={settings:settings,brightness:brightness,eveningFits:eveningFits,create:create};
+/* Der erste Tipp auf Bildschirmschoner oder Nachtschicht weckt nur. Sie bleiben bis zum Loslassen liegen,
+   und der Tipp wird verbraucht, damit er nicht beim Knopf darunter ankommt. */
+function guard(cover,wake){
+  function swallow(event){if(event.cancelable!==false){event.preventDefault();}}
+  function dismiss(event){swallow(event);wake();}
+  cover.addEventListener('touchstart',swallow,false);cover.addEventListener('touchend',dismiss,false);cover.addEventListener('touchcancel',dismiss,false);cover.addEventListener('click',dismiss,false);
+}
+var api={settings:settings,brightness:brightness,eveningFits:eveningFits,create:create,guard:guard};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelNight=api;}
 }(this));

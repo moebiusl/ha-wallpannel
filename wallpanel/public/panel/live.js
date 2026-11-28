@@ -369,7 +369,9 @@
     el('content').addEventListener('scroll',function(){lastScrollAt=Date.now();},false);
     if(adminMode){startAdmin();return;}
     var saver=document.createElement('div');saver.id='panelSaver';saver.className='panel-saver';saver.innerHTML='<strong id="saverTime"></strong><p>'+esc(model.tablets[0].name)+'</p>';document.body.appendChild(saver);var shade=document.createElement('div');shade.className='panel-night';shade.id='panelNight';document.body.appendChild(shade);
-    function start(e){wake();night.touch();gesture=true;}
+    function waking(){night.touch();wake();}
+    window.WallpanelNight.guard(saver,waking);window.WallpanelNight.guard(shade,waking);
+    function start(e){if(e.target!==shade&&!saver.contains(e.target)){waking();}gesture=true;}
     function end(){gesture=false;if(dirty){setTimeout(function(){if(dirty){render();}},100);}}
     document.addEventListener('touchstart',start,false);document.addEventListener('mousedown',start,false);document.addEventListener('touchend',end,false);document.addEventListener('touchcancel',end,false);document.addEventListener('mouseup',end,false);document.addEventListener('keydown',wake,false);
     audio.addEventListener('playing',function(){if(unlockingAudio){finishAudioActivation(null);}else{soundUnlocked=true;indicators();}},false);
