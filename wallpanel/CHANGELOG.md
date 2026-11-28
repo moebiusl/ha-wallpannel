@@ -1,3 +1,9 @@
+## 1.15.2
+
+### Musik
+- Zufall und Wiederholen (alle, ein Titel, aus) auf der Musik-Kachel, der Raumkarte und im Musik-Fenster
+- Die Knöpfe erscheinen nur bei Geräten, die das können
+
 ## 1.15.1
 
 ### Meine Räume

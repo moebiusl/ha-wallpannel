@@ -1145,6 +1145,25 @@ body.large-type .room-readings strong { font-size: 17px; }
 .music-dialog-transport { -webkit-justify-content: center; justify-content: center; margin-bottom: 16px; }
 .music-dialog-transport .icon-button { width: 48px; height: 48px; border-radius: 50%; }
 .music-dialog-transport .music-dialog-play { background: #edc38e; color: #463024; }
+
+/* Zufall und Wiederholen: eingeschaltet gefüllt, ausgeschaltet nur das Zeichen */
+.play-mode { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex-shrink: 0; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 22px; background: transparent; color: #c1b4c9; font: inherit; }
+.play-mode svg { width: 22px; height: 22px; }
+.play-mode.is-on { border-color: #edc38e; background: #4a3a34; color: #f6d3a4; }
+.play-mode:disabled { opacity: .45; }
+.play-modes { display: -webkit-flex; display: flex; margin-top: 12px; }
+.play-mode.is-labelled { -webkit-flex: 1; flex: 1; min-width: 0; border-color: #5a4b61; font-size: 13px; }
+.play-mode.is-labelled + .play-mode { margin-left: 8px; }
+.play-mode.is-labelled.is-on { border-color: #edc38e; }
+.play-mode.is-labelled span { margin-left: 8px; white-space: nowrap; }
+.music-dialog-transport .play-mode { width: 48px; height: 48px; border-radius: 24px; }
+.music-dialog-transport .play-mode + .icon-button { margin-left: 12px; }
+.music-dialog-transport .icon-button + .play-mode { margin-left: 12px; }
+.tile-controls .play-mode { width: 40px; margin-left: 4px; }
+.tile-controls .play-mode + .home-play { margin-left: 4px; }
+.tile-controls .play-mode svg { width: 20px; height: 20px; }
+/* Schmal bekommt der Titel die ganze Breite, die Knöpfe stehen darunter. */
+@media (max-width: 900px) { .tile-controls.has-modes { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; } .tile-controls.has-modes .tile-main { -webkit-flex: 0 0 100%; flex: 0 0 100%; width: 100%; margin-bottom: 8px; } }
 .radio-selection { margin: 20px 0; }
 .radio-stations { display: -webkit-flex; display: flex; margin: 10px 0 0; }
 .radio-station { position: relative; display: block; width: calc(50% - 5px); min-height: 112px; margin-right: 10px; padding: 12px; border: 1px solid #80597d; border-radius: 17px; background: #5a304d; color: #fff; text-align: left; }

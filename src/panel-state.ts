@@ -1,5 +1,5 @@
 import crypto from "crypto";
-const ATTRIBUTES = ["brightness", "supported_color_modes", "color_mode", "hs_color", "rgb_color", "color_temp_kelvin", "min_color_temp_kelvin", "max_color_temp_kelvin", "min_mireds", "max_mireds", "temperature", "current_temperature", "min_temp", "max_temp", "target_temp_step", "hvac_modes", "hvac_action", "supported_features", "media_title", "media_artist", "volume_level", "source", "source_list", "unit_of_measurement", "device_class", "humidity"];
+const ATTRIBUTES = ["brightness", "supported_color_modes", "color_mode", "hs_color", "rgb_color", "color_temp_kelvin", "min_color_temp_kelvin", "max_color_temp_kelvin", "min_mireds", "max_mireds", "temperature", "current_temperature", "min_temp", "max_temp", "target_temp_step", "hvac_modes", "hvac_action", "supported_features", "media_title", "media_artist", "volume_level", "shuffle", "repeat", "source", "source_list", "unit_of_measurement", "device_class", "humidity"];
 type PanelState = {entity_id: string; state: string; last_changed?: string; attributes?: Record<string, any>};
 const PLAYING = ["playing", "buffering"];
 /** Läuft Musik direkt über AirPlay, obwohl der Music-Assistant-Eintrag „idle“ meldet, gilt der AirPlay-Zustand. */

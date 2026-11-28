@@ -2,7 +2,7 @@
 const SERVICE_FIELDS: Record<string, Record<string, string[]>> = {
   light: { turn_on: ["brightness_pct", "hs_color", "rgb_color", "color_temp_kelvin"], turn_off: [] },
   climate: { set_temperature: ["temperature"], set_hvac_mode: ["hvac_mode"], turn_on: [], turn_off: [] },
-  media_player: { media_play: [], media_pause: [], media_stop: [], media_next_track: [], media_previous_track: [], volume_set: ["volume_level"], select_source: ["source"] },
+  media_player: { media_play: [], media_pause: [], media_stop: [], media_next_track: [], media_previous_track: [], volume_set: ["volume_level"], select_source: ["source"], shuffle_set: ["shuffle"], repeat_set: ["repeat"] },
   number: { set_value: ["value"] },
   input_number: { set_value: ["value"] },
   switch: { turn_on: [], turn_off: [], toggle: [] },
@@ -31,6 +31,8 @@ export function validateEntityService(entityId: string, service: string, input: 
   if(data.rgb_color !== undefined && (!Array.isArray(data.rgb_color) || data.rgb_color.length!==3 || !data.rgb_color.every(v=>finite(v)&&Number.isInteger(v)&&v>=0&&v<=255))) { throw new Error("Ungültige RGB-Farbe"); }
   if(data.color_temp_kelvin !== undefined && (!finite(data.color_temp_kelvin) || !Number.isInteger(data.color_temp_kelvin) || data.color_temp_kelvin<1000 || data.color_temp_kelvin>12000)) { throw new Error("Ungültige Weißtemperatur"); }
   if(["hs_color","rgb_color","color_temp_kelvin"].filter(key=>data[key]!==undefined).length>1) { throw new Error("Nur eine Farbeinstellung gleichzeitig."); }
+  if (data.shuffle !== undefined && typeof data.shuffle !== "boolean") { throw new Error("Ungültige Zufallswiedergabe"); }
+  if (data.repeat !== undefined && !["off", "all", "one"].includes(data.repeat as string)) { throw new Error("Ungültige Wiederholung"); }
   for (const key of ["temperature", "value"]) { if (data[key] !== undefined && !finite(data[key])) { throw new Error("Ungültiger Zahlenwert"); } }
   for (const key of ["hvac_mode", "source"]) { if (data[key] !== undefined && (typeof data[key] !== "string" || (data[key] as string).length > 200)) { throw new Error("Ungültige Auswahl"); } }
   if (fields[service].length && service !== "turn_on" && fields[service].some((key) => data[key] === undefined)) { throw new Error("Befehlsdaten fehlen"); }
