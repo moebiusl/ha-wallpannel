@@ -194,7 +194,7 @@ window.createWallpanelAdmin=function(ctx){
 
   /* ---------- Add-ons & Info ---------- */
   function viewAddons(){
-    var info=S.data.info,html='';
+    var info=S.data.info,html=ctx.addonCard?ctx.addonCard():'';
     if(info){html+=card(info.name || 'HA Wallpanel',rows([['Version',info.version || '–'],['Stand',info.update_available?'Update verfügbar: v'+info.version_latest:'Aktuell – neueste Version installiert']])+'<div class="admin-actions">'+btn('admin-changelog','Änderungen anzeigen')+'</div>');}
     else{html+=card('Dieses Add-on',notice('info','addons') || '<p class="muted" role="status">Wird geladen …</p>');}
     var list=S.data.addons,body='';

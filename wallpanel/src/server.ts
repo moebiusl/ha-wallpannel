@@ -22,6 +22,7 @@ import { createCameraLive, LiveSource, MjpegThrottle } from "./camera-live";
 import { buildAppliances, describeApplianceKeys, resolveApplianceAction } from "./appliances";
 import { createWeatherRadar, RadarError } from "./weather-radar";
 import { wasteDaysUntil, berlinToday, berlinDayStartMs, berlinClock } from "./waste";
+import { createAddonUpdater, SupervisorRejected } from "./addon-update";
 import { createHouseSettings, Delivery, WATER_MINUTES } from "./house-settings";
 import { createApplianceWatch, createWaterWatch, isQuiet, toCubicMetresPerHour } from "./watchers";
 import { createDoorbellHistory } from "./doorbell-history";
@@ -2822,6 +2823,30 @@ app.get("/api/addon-info", async (_req: Request, res: Response) => {
     res.json({ version, version_latest: version, update_available: false, name: "HA Wallpanel", slug: "wallpanel" });
   }
 });
+
+const addonUpdater = createAddonUpdater({
+  file: path.join(path.dirname(getConfigPath()), "addon-update.json"),
+  async info() {
+    const r = await supervisor.get("/addons/self/info"), d = r.data?.data ?? {};
+    return { version: String(d.version ?? ""), latest: String(d.version_latest ?? d.version ?? ""), available: !!d.update_available, slug: String(d.slug ?? "self") };
+  },
+  async reloadStore() { await supervisor.post("/store/reload", {}, { timeout: 20000 }); },
+  async install(slug: string) {
+    try { await supervisor.post(`/addons/${encodeURIComponent(slug)}/update`, { backup: false }, { timeout: 0 }); }
+    catch (error: any) {
+      const message = error?.response?.data?.message;
+      if (error?.response) { throw new SupervisorRejected(typeof message === "string" ? message.slice(0, 200) : "Update abgelehnt."); }
+      throw error;
+    }
+  }
+});
+app.get("/api/addon-update", async (_req: Request, res: Response) => { res.setHeader("Cache-Control", "no-store"); res.json(await addonUpdater.status()); });
+app.post("/api/addon-update/install", async (_req: Request, res: Response) => {
+  const result = await addonUpdater.install();
+  logActivity("system", "Add-on Update (Panel)", result.ok, result.message);
+  res.status(result.ok ? 200 : 409).json(result);
+});
+app.post("/api/addon-update/dismiss", (_req: Request, res: Response) => { addonUpdater.dismiss(); res.json({ ok: true }); });
 
 app.get("/api/changelog", (_req: Request, res: Response) => {
   try {

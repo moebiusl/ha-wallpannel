@@ -1,3 +1,11 @@
+## 1.17.0
+
+### Add-on-Update im Panel
+- Ist eine neue Version des Add-ons verfügbar, zeigt das Panel die rote 1 an Einstellungen und Apps
+- Verwaltung → Add-ons & Info: neue Karte „Update“ mit Knopf „Jetzt installieren“, Fortschritt in drei Schritten
+- Während der Installation zeigen alle iPads eine schmale Meldung („Update wird installiert …“, „Wallpanel startet neu …“)
+- Danach erscheint ein Fenster „Alle iPads neu laden“; der Stand übersteht den Neustart des Add-ons
+
 ## 1.16.0
 
 ### Heizung

@@ -40,7 +40,7 @@ export function createSettingsAuth(pin: string) {
       path === "/api/panel/reload" ||
       path === "/api/tablets/doorbell-test" || /^\/api\/tablets\/[^/]+(?:\/command)?$/.test(path) &&
       !["/api/tablets/notify", "/api/tablets/doorbell-close"].includes(path) ||
-      /^\/api\/addons\/[^/]+\/update$/.test(path) ||
+      /^\/api\/addons\/[^/]+\/update$/.test(path) || path === "/api/addon-update/install" || path === "/api/addon-update/dismiss" ||
       path === "/api/light-groups" || path === "/api/house-settings" || /^\/api\/doorbell\/history(?:\/[^/]+)?$/.test(path) || /^\/api\/meters\/[^/]+$/.test(path) || /^\/api\/lights\/[^/]+\/(?:rename|room)$/.test(path)
     );
     if (adminWrite && (!authenticated(req) || req.get("X-Wallpanel-Admin") !== "1")) {
