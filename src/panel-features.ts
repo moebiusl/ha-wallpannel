@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { climateLimits } from "./climate-limits";
 
 type Entity = Record<string, any>;
 const available = (e: Entity) => !["unknown", "unavailable", ""].includes(String(e.state));
@@ -56,7 +57,7 @@ export function planClimateSync(entities: Entity[], sourceId: string) {
     if (!a.hvac_modes?.includes(source.state)) { throw new Error(`${target.name}: Betriebsart wird nicht unterstützt.`); }
     const temperature = source.state === "off" ? undefined : source.attributes.temperature;
     if (source.state !== "off") {
-      const min = a.min_temp ?? 5, max = a.max_temp ?? 35, step = a.target_temp_step ?? .5;
+      const { min, max } = climateLimits(a.min_temp, a.max_temp), step = a.target_temp_step ?? .5;
       if (!numeric(temperature) || !numeric(min) || !numeric(max) || !numeric(step) || step <= 0 || temperature < min || temperature > max || Math.abs((temperature-min)/step-Math.round((temperature-min)/step)) > .001) {
         throw new Error(`${target.name}: Solltemperatur passt nicht zum Bereich oder zur Schrittweite.`);
       }

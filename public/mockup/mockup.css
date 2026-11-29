@@ -1693,3 +1693,27 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .many-rooms .topbar-clock #clockTime { font-size: 26px; }
 .many-rooms .topbar-clock #clockDate { font-size: 8px; }
 .home-dialog-climates > .thermostat-card:only-child .climate-info { width: 100%; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: 0 0 12px; padding: 0; }
+
+/* Heizung: Aus/Heizen schmal untereinander neben dem Regler; optional Schieberegler; Rastpunkte als Striche. */
+.thermostat-card .thermostat-controls, .thermostat-card:only-child .thermostat-controls { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+.thermostat-card .climate-actions, .thermostat-card:only-child .climate-actions { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 96px; max-width: 96px; margin: 0 0 0 16px; }
+.thermostat-card .climate-modes { width: 100%; margin: 0; }
+.thermostat-card .climate-modes .button { padding: 8px 4px; }
+.dial-snap { stroke: #fff3e5; stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.dial-snap.hit { opacity: 1; stroke-width: 3; }
+.thermostat-slider { position: relative; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; max-width: 360px; -webkit-user-select: none; user-select: none; }
+.thermostat-slider .slider-read { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 4px; }
+.thermostat-slider .dial-value { margin: 0; font-size: 34px; }
+.thermostat-slider .slider-read small { font-size: 11px; color: #c6b4ce; }
+.sl-bar { position: relative; height: 62px; -ms-touch-action: none; touch-action: none; }
+.sl-track, .sl-fill { position: absolute; left: 0; top: 20px; height: 16px; border-radius: 8px; }
+.sl-track { right: 0; background: #57485f; }
+.sl-fill { background: #e8b67e; }
+.sl-tick { position: absolute; top: 14px; width: 2px; height: 28px; margin-left: -1px; border-radius: 1px; background: #fff3e5; opacity: .5; }
+.sl-tick.hit { opacity: 1; width: 3px; margin-left: -1.5px; }
+.sl-lab { position: absolute; top: 46px; -webkit-transform: translateX(-50%); transform: translateX(-50%); font-size: 11px; color: #c6b4ce; white-space: nowrap; }
+.sl-knob { position: absolute; top: 12px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: #fff3e5; border: 2px solid #ad7d51; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.sl-ext { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 11px; color: #c6b4ce; }
+.thermostat-card.is-off .sl-knob { opacity: .35; }
+.thermostat-card.is-off .thermostat-slider .dial-value { color: #b5a8bd; }
+.thermostat-slider[aria-disabled=true] { opacity: .6; }

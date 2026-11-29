@@ -1,6 +1,8 @@
 // Hausübersicht („Ich will gehen – was ist noch an?“): Lampen, Heizungen, Musik und offene Fenster/Türen
 // aller im Panel sichtbaren Räume. Grundlage der Sammelaktionen; die Ziele bestimmt immer der Server.
 
+import { climateLimits } from "./climate-limits";
+
 type PanelEntity = { entityId: string; name: string; domain: string; areaId?: string | null; state: string; deviceClass?: string | null; attributes: Record<string, any> };
 type Area = { area_id?: string; name?: string };
 
@@ -30,7 +32,7 @@ export function buildHouseOverview(entities: PanelEntity[], areas: Area[]): Hous
     climates: sorted(visible.filter((e) => e.domain === "climate").map((e) => ({
       id: e.entityId, name: e.name, room: room(e), mode: e.state,
       target: number(e.attributes.temperature), current: number(e.attributes.current_temperature),
-      min: number(e.attributes.min_temp) ?? HOUSE_MIN_TEMPERATURE, max: number(e.attributes.max_temp) ?? 30,
+      ...climateLimits(e.attributes.min_temp, e.attributes.max_temp),
       step: number(e.attributes.target_temp_step) || 0.5,
       adjustable: HEATING_MODES.includes(e.state) && number(e.attributes.temperature) !== null
     }))),

@@ -2,10 +2,10 @@
 (function(){'use strict';
 window.createWallpanelRules=function(ctx){
   var ui=ctx.ui,esc=ui.esc,data=null,error='',loading=false,busy=false;
-  var TABS=[['meldungen','Meldungen'],['preise','Energiepreise']];
+  var TABS=[['meldungen','Meldungen'],['preise','Energiepreise'],['heizung','Heizung']];
   var MODES={silent:'Nur Anzeige',gong:'Anzeige mit Gong',speak:'Gong und Ansage'};
-  var TITLES={appliances:'„Fertig“-Meldung',water:'Wasser-Wächter',prices:'Energiepreise'};
-  function isTab(id){return id==='meldungen'||id==='preise';}
+  var TITLES={appliances:'„Fertig“-Meldung',water:'Wasser-Wächter',prices:'Energiepreise',heating:'Heizungsregler'};
+  function isTab(id){return id==='meldungen'||id==='preise'||id==='heizung';}
   function load(){if(loading){return;}loading=true;error='';ctx.request('GET','/api/house-settings',null,function(err,result){loading=false;if(err){error=err;}else{data=result;}ctx.changed();});}
   function card(title,list,kind){
     var html='<section class="card settings-card"><div class="card-head"><h2>'+esc(title)+'</h2><button type="button" class="button" data-action="rules-edit" data-id="'+kind+'">Bearbeiten</button></div><div class="admin-rows">';
@@ -20,6 +20,7 @@ window.createWallpanelRules=function(ctx){
     if(!isTab(tab)){return '';}
     if(!data){return error?'<section class="card settings-card"><p role="alert">'+esc(error)+'</p><button type="button" class="button" data-action="rules-reload">Erneut laden</button></section>':'<section class="card settings-card"><p class="muted" role="status">Wird geladen …</p></section>';}
     var s=data.settings;
+    if(tab==='heizung'){var h=s.heating || {style:'dial',snaps:[]};return card(TITLES.heating,[['Regler',h.style==='slider'?'Schieberegler':'Halbkreis'],['Rastpunkte',h.snaps.length?h.snaps.map(function(v){return String(v).replace('.',',')+' °C';}).join(', '):'Keine']],'heating')+'<p class="info-note">Gilt für alle iPads auf den Raumseiten. Der Regler rastet nahe an einem Rastpunkt ein.</p>';}
     if(tab==='preise'){return card('Energiepreise',[['Strom',euros(s.prices.grid,'kWh')],['Gas',euros(s.prices.gas,'kWh')],['Gas: kWh je m³',String(s.prices.gasFactor).replace('.',',')],['Wasser',euros(s.prices.water,'m³')]],'prices');}
     var included=[];for(var i=0;i<data.appliances.length;i++){if(s.appliances.excluded.indexOf(data.appliances[i].id)<0){included.push(data.appliances[i].name);}}
     return card(TITLES.appliances,[['Status',s.appliances.enabled?'An':'Aus'],['Geräte',included.join(', ')||'Keine']].concat(deliveryRows(s.appliances)),'appliances')
@@ -38,7 +39,8 @@ window.createWallpanelRules=function(ctx){
   function edit(kind){
     if(!data){ui.toast('Daten werden noch geladen.');return;}
     var s=data.settings,body='',i;
-    if(kind==='prices'){body=number('grid','Strom in € je kWh',s.prices.grid)+number('gas','Gas in € je kWh',s.prices.gas)+number('gasFactor','Gas: kWh je m³ (Brennwert × Zustandszahl, steht auf der Rechnung)',s.prices.gasFactor)+number('water','Wasser mit Abwasser in € je m³',s.prices.water)+'<p class="muted">Leer lassen blendet die Kosten aus.</p>';}
+    if(kind==='heating'){var h=s.heating || {style:'dial',snaps:[]};body=select('style','Regler auf den Raumseiten',[['dial','Halbkreis'],['slider','Schieberegler']],h.style)+'<div class="field"><label>Rastpunkte in °C, durch Leerzeichen getrennt<input type="text" inputmode="decimal" name="snaps" value="'+esc(h.snaps.join(' ').replace(/\./g,','))+'" placeholder="18 20 22" maxlength="60"></label></div><p class="muted">Höchstens 6 Werte zwischen 5 und 30 °C, in halben Grad. Leer lassen = kein Einrasten.</p>';}
+    else if(kind==='prices'){body=number('grid','Strom in € je kWh',s.prices.grid)+number('gas','Gas in € je kWh',s.prices.gas)+number('gasFactor','Gas: kWh je m³ (Brennwert × Zustandszahl, steht auf der Rechnung)',s.prices.gasFactor)+number('water','Wasser mit Abwasser in € je m³',s.prices.water)+'<p class="muted">Leer lassen blendet die Kosten aus.</p>';}
     else{
       body=check('enabled','1','Meldung einschalten',s[kind].enabled);
       if(kind==='appliances'){var devices='';for(i=0;i<data.appliances.length;i++){devices+=check('device',data.appliances[i].id,data.appliances[i].name,s.appliances.excluded.indexOf(data.appliances[i].id)<0);}body+='<fieldset class="rules-group"><legend>Geräte</legend>'+(devices||'<p class="muted">Keine Hausgeräte gefunden.</p>')+'</fieldset>';}
@@ -53,6 +55,12 @@ window.createWallpanelRules=function(ctx){
   function decimal(form,name){var text=field(form,name).value.replace(/\s/g,'').replace(',','.');if(!text){return 0;}return /^\d+(\.\d+)?$/.test(text)?Number(text):NaN;}
   function collect(form,kind){
     var i;
+    if(kind==='heating'){
+      var parts=field(form,'snaps').value.split(/[\s;]+/),snaps=[];
+      for(i=0;i<parts.length;i++){if(!parts[i]){continue;}var n=Number(parts[i].replace(',','.'));if(!(n>=5&&n<=30)){return {error:'Bitte Werte zwischen 5 und 30 eintragen, zum Beispiel 18 20 22.'};}n=Math.round(n*2)/2;if(snaps.indexOf(n)<0){snaps.push(n);}}
+      if(snaps.length>6){return {error:'Höchstens 6 Rastpunkte.'};}
+      snaps.sort(function(a,b){return a-b;});return {value:{style:field(form,'style').value==='slider'?'slider':'dial',snaps:snaps}};
+    }
     if(kind==='prices'){var prices={grid:decimal(form,'grid'),gas:decimal(form,'gas'),gasFactor:decimal(form,'gasFactor'),water:decimal(form,'water')};
       var limits={grid:5,gas:5,gasFactor:20,water:50};for(var key in limits){if(!(prices[key]>=0&&prices[key]<=limits[key])){return {error:'Bitte nur Zahlen eintragen, zum Beispiel 0,32.'};}}return {value:prices};}
     var value={enabled:checked(form,'enabled').length>0,tablets:field(form,'allTablets').checked?['all']:checked(form,'tablet'),mode:field(form,'mode').value,quiet:{enabled:checked(form,'quiet').length>0,startHour:Number(field(form,'quietStart').value),endHour:Number(field(form,'quietEnd').value)}};

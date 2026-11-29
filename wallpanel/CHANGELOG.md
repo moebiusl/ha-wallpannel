@@ -1,3 +1,11 @@
+## 1.16.0
+
+### Heizung
+- Neu in Verwaltung → Heizung: Regler als Halbkreis oder Schieberegler wählen (gilt für die Raumseiten)
+- Einstellbare Rastpunkte (z. B. 18, 20, 22 °C): der Regler rastet in der Nähe ein, bei Halbkreis und Schieberegler; sichtbar als kleine Striche
+- Aus/Heizen stehen schmal untereinander neben dem Regler statt breit
+- Fehler behoben: Eine Heizung konnte bis 300 ° gestellt werden. Der Regler ist jetzt auf 5 bis 30 ° begrenzt, der Server lehnt Werte außerhalb von 4 bis 35 ° ab
+
 ## 1.15.4
 
 - Der erste Tipp auf den Bildschirmschoner weckt nur und schaltet nichts darunter

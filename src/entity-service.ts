@@ -1,3 +1,4 @@
+import { CLIMATE_SERVER_MAX, CLIMATE_SERVER_MIN } from "./climate-limits";
 /** Only the device operations used by the wallpanel, with a single fixed target. */
 const SERVICE_FIELDS: Record<string, Record<string, string[]>> = {
   light: { turn_on: ["brightness_pct", "hs_color", "rgb_color", "color_temp_kelvin"], turn_off: [] },
@@ -33,6 +34,7 @@ export function validateEntityService(entityId: string, service: string, input: 
   if(["hs_color","rgb_color","color_temp_kelvin"].filter(key=>data[key]!==undefined).length>1) { throw new Error("Nur eine Farbeinstellung gleichzeitig."); }
   if (data.shuffle !== undefined && typeof data.shuffle !== "boolean") { throw new Error("Ungültige Zufallswiedergabe"); }
   if (data.repeat !== undefined && !["off", "all", "one"].includes(data.repeat as string)) { throw new Error("Ungültige Wiederholung"); }
+  if (entityId.startsWith("climate.") && data.temperature !== undefined && ((data.temperature as number) < CLIMATE_SERVER_MIN || (data.temperature as number) > CLIMATE_SERVER_MAX)) { throw new Error("Solltemperatur außerhalb des erlaubten Bereichs"); }
   for (const key of ["temperature", "value"]) { if (data[key] !== undefined && !finite(data[key])) { throw new Error("Ungültiger Zahlenwert"); } }
   for (const key of ["hvac_mode", "source"]) { if (data[key] !== undefined && (typeof data[key] !== "string" || (data[key] as string).length > 200)) { throw new Error("Ungültige Auswahl"); } }
   if (fields[service].length && service !== "turn_on" && fields[service].some((key) => data[key] === undefined)) { throw new Error("Befehlsdaten fehlen"); }

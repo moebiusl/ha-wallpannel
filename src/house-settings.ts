@@ -2,6 +2,7 @@
 // Alles ist anfangs aus; die Datei liegt neben den Tablet-Einstellungen.
 import fs from "fs";
 import path from "path";
+import { CLIMATE_MAX, CLIMATE_MIN } from "./climate-limits";
 
 export type NoticeMode = "silent" | "gong" | "speak";
 export type Delivery = { tablets: string[]; mode: NoticeMode; quiet: { enabled: boolean; startHour: number; endHour: number } };
@@ -10,7 +11,12 @@ export type HouseSettings = {
   water: Delivery & { enabled: boolean; minutes: number };
   /** Preise in Euro: je kWh Strom, je kWh Gas (mit Umrechnung m³ → kWh), je m³ Wasser. 0 = keine Angabe. */
   prices: { grid: number; gas: number; gasFactor: number; water: number };
+  /** Heizungsregler auf den Raumseiten: Halbkreis oder Schieberegler, dazu Temperaturen, an denen der Regler einrastet. */
+  heating: { style: HeatingStyle; snaps: number[] };
 };
+export type HeatingStyle = "dial" | "slider";
+export const HEATING_STYLES: HeatingStyle[] = ["dial", "slider"];
+export const MAX_SNAPS = 6;
 
 export const WATER_MINUTES = [20, 30, 45, 60, 90, 120];
 const MODES: NoticeMode[] = ["silent", "gong", "speak"];
@@ -19,7 +25,8 @@ export function defaultHouseSettings(): HouseSettings {
   return {
     appliances: { ...delivery(), enabled: false, excluded: [] },
     water: { ...delivery(), enabled: false, minutes: 45 },
-    prices: { grid: 0, gas: 0, gasFactor: 10.5, water: 0 }
+    prices: { grid: 0, gas: 0, gasFactor: 10.5, water: 0 },
+    heating: { style: "dial", snaps: [18, 20, 22] }
   };
 }
 
@@ -27,6 +34,13 @@ const record = (value: unknown): Record<string, any> => (value && typeof value =
 const strings = (value: unknown): string[] => (Array.isArray(value) ? Array.from(new Set(value.filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 120))).slice(0, 60) : []);
 const hour = (value: unknown, fallback: number): number => (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 23 ? Number(value) : fallback);
 const price = (value: unknown, fallback: number, max: number): number => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? Math.round(value * 10000) / 10000 : fallback);
+
+/** Nur Werte zwischen 5 und 30 Grad in halben Graden, ohne Doppelte, sortiert, höchstens MAX_SNAPS. */
+export function cleanSnaps(value: unknown, fallback: number[]): number[] {
+  if (!Array.isArray(value)) { return fallback; }
+  const list = value.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= CLIMATE_MIN && v <= CLIMATE_MAX).map((v) => Math.round(v * 2) / 2);
+  return Array.from(new Set(list)).sort((a, b) => a - b).slice(0, MAX_SNAPS);
+}
 
 function cleanDelivery(input: Record<string, any>, base: Delivery): Delivery {
   const quiet = record(input.quiet);
@@ -39,7 +53,7 @@ function cleanDelivery(input: Record<string, any>, base: Delivery): Delivery {
 
 /** Übernimmt nur bekannte, gültige Werte; fehlende Abschnitte bleiben wie in `base`. */
 export function mergeHouseSettings(base: HouseSettings, input: unknown): HouseSettings {
-  const source = record(input), appliances = record(source.appliances), water = record(source.water), prices = record(source.prices);
+  const source = record(input), appliances = record(source.appliances), water = record(source.water), prices = record(source.prices), heating = record(source.heating);
   return {
     appliances: source.appliances === undefined ? base.appliances : {
       ...cleanDelivery(appliances, base.appliances),
@@ -54,6 +68,10 @@ export function mergeHouseSettings(base: HouseSettings, input: unknown): HouseSe
     prices: source.prices === undefined ? base.prices : {
       grid: price(prices.grid, base.prices.grid, 5), gas: price(prices.gas, base.prices.gas, 5),
       gasFactor: price(prices.gasFactor, base.prices.gasFactor, 20) || base.prices.gasFactor, water: price(prices.water, base.prices.water, 50)
+    },
+    heating: source.heating === undefined ? base.heating : {
+      style: HEATING_STYLES.includes(heating.style) ? heating.style : base.heating.style,
+      snaps: cleanSnaps(heating.snaps, base.heating.snaps)
     }
   };
 }
