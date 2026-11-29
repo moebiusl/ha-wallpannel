@@ -63,6 +63,9 @@ export type TabletCommand = {
   level?: string;
   /** Vorgelesene Mitteilung (über den Audio-Proxy des Add-ons). */
   speechUrl?: string;
+  /** Antwort-Knöpfe unter einer Durchsage und die Kennung, unter der geantwortet wird. */
+  noticeId?: string;
+  replies?: string[];
 };
 
 export function levelForSound(sound: string | undefined): string {

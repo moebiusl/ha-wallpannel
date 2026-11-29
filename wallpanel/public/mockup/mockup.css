@@ -1727,3 +1727,14 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .update-steps li.current:before { border-color: #e8b67e; background: #e8b67e; }
 .update-steps li.done { color: #d9c9df; }
 .update-steps li.done:before { border-color: #e8b67e; background: #e8b67e; opacity: .6; }
+
+/* Antwort-Knöpfe unter einer Durchsage. */
+.notice-replies { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 4px -4px 0; }
+.notice-replies .notice-reply { -webkit-flex: 1 1 45%; flex: 1 1 45%; min-height: 52px; margin: 8px 4px 0; font-size: 15px; background: rgba(237,195,142,.14); color: #f4dcbc; border-color: rgba(237,195,142,.4); }
+.notice-reply-status { min-height: 18px; margin-top: 8px; font-size: 12px; color: #c6b4ce; text-align: center; }
+
+/* Schnell-Durchsagen: so breit wie der Text, mehrere Zeilen; zu lange Texte brechen im Knopf um. */
+.announcement-presets, .dialog-body .announcement-presets { -webkit-flex-direction: row; flex-direction: row; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: stretch; align-items: stretch; margin: 12px -4px 4px; }
+.announcement-presets .button { -webkit-flex: 0 1 auto; flex: 0 1 auto; width: auto; max-width: calc(100% - 8px); min-height: 44px; margin: 0 4px 8px; padding: 10px 14px; font-size: 14px; text-align: center; white-space: normal; }
+.announcement-presets .button + .button { margin-left: 4px; }
+.announcement-presets .button[data-action=announcement-presets-edit] { background: transparent; border-style: dashed; color: #c6b4ce; font-size: 13px; }

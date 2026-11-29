@@ -1,3 +1,12 @@
+## 1.18.0
+
+### Durchsagen mit Antwort
+- Nach dem Senden schließt sich das Durchsage-Fenster auf dem sendenden iPad
+- Durchsagen von einem iPad zeigen beim Empfänger Antwort-Knöpfe: „Ja, ich komme“, „Okay“, „Gleich“, „Nein, gerade nicht“
+- Die Antwort kommt beim Absender als Mitteilung „Antwort“ an („Küche: Ja, ich komme“) und wird vorgelesen, wenn die Durchsage vorgelesen wurde
+- Die Schnell-Durchsagen sind so breit wie ihr Text, stehen in mehreren Zeilen und brechen lange Texte im Knopf um, statt seitlich zu scrollen
+- Pro iPad ist eine Antwort je Durchsage möglich; Antworten gelten 30 Minuten
+
 ## 1.17.0
 
 ### Add-on-Update im Panel

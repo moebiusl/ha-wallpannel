@@ -2947,6 +2947,20 @@ async function watchHouse(): Promise<void> {
   } finally { watching = false; }
 }
 
+/** Schnellantworten unter einer Durchsage. Der Server kennt nur diese Texte: Tablets senden nur die Nummer. */
+const NOTICE_REPLIES = ["Ja, ich komme", "Okay", "Gleich", "Nein, gerade nicht"];
+const REPLY_TTL_MS = 30 * 60 * 1000;
+type PendingNotice = { from: string; speak: boolean; recipients: Set<string>; replied: Set<string>; createdAt: number };
+const pendingNotices = new Map<string, PendingNotice>();
+function prunePendingNotices(): void {
+  const now = Date.now();
+  for (const [id, entry] of pendingNotices) { if (now - entry.createdAt > REPLY_TTL_MS) { pendingNotices.delete(id); } }
+}
+function tabletLabel(id: string): string {
+  const record = tabletRegistry.list().find((entry) => entry.id === id);
+  return (record?.config.name || "").trim() || "Ein iPad";
+}
+
 /** Mitteilung an Tablets senden; mit speak wird sie über die HA-Sprachausgabe vorgelesen. */
 async function sendNotice(request: NoticeRequest): Promise<number> {
   const title = typeof request.title === "string" ? request.title.trim().slice(0, 80) : "";
@@ -2956,13 +2970,21 @@ async function sendNotice(request: NoticeRequest): Promise<number> {
   const sound = normalizeSound(request.sound, tabletRegistry.getSettings().noticeSound);
   // Die Nachricht erscheint sofort. Mit Vorlesen kommt der Ton erst zusammen mit der fertigen Sprache,
   // damit nach dem Gong ohne Pause die Nachricht folgt (Home Assistant braucht dafür ein paar Sekunden).
+  // Durchsagen von einem Tablet können beantwortet werden; die Antwort geht an genau dieses Tablet zurück.
+  let noticeId: string | undefined;
+  if (request.from && ids.length) {
+    prunePendingNotices();
+    noticeId = crypto.randomBytes(8).toString("hex");
+    pendingNotices.set(noticeId, { from: request.from, speak, recipients: new Set(ids), replied: new Set(), createdAt: Date.now() });
+  }
   const delivered = tabletRegistry.enqueue(ids, {
     type: "notify",
     title,
     message,
     duration: Math.min(600, Math.max(5, Number(request.duration) || 30)),
     sound: speak ? "none" : sound,
-    level: request.level || levelForSound(sound)
+    level: request.level || levelForSound(sound),
+    ...(noticeId ? { noticeId, replies: NOTICE_REPLIES } : {})
   });
   if (speak) {
     // Vorgelesen wird nur die Nachricht, nicht der Absender.
@@ -3245,6 +3267,21 @@ app.post("/api/tablets/notify", async (req: Request, res: Response) => {
     speak: req.body?.speak
   });
   res.json({ ok: true, delivered: count });
+});
+
+/** Antwort eines Tablets auf eine Durchsage: kommt als kurze Mitteilung (und Ansage) beim Absender an. */
+app.post("/api/tablets/reply", async (req: Request, res: Response) => {
+  const entry = typeof req.body?.noticeId === "string" ? pendingNotices.get(req.body.noticeId) : undefined;
+  const replier = req.body?.id, index = req.body?.reply;
+  if (!entry || !isValidTabletId(replier) || !entry.recipients.has(replier) || !Number.isInteger(index) || index < 0 || index >= NOTICE_REPLIES.length || Date.now() - entry.createdAt > REPLY_TTL_MS) {
+    res.status(404).json({ ok: false, message: "Antwort nicht mehr möglich." });
+    return;
+  }
+  if (!entry.replied.has(replier)) {
+    entry.replied.add(replier);
+    await sendNotice({ target: entry.from, title: "Antwort", message: `${tabletLabel(replier)}: ${NOTICE_REPLIES[index]}`, duration: 20, sound: "gong", speak: entry.speak });
+  }
+  res.json({ ok: true });
 });
 
 app.get("/api/tablets/directory", (_req: Request, res: Response) => {
