@@ -3,6 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { CLIMATE_MAX, CLIMATE_MIN } from "./climate-limits";
+import { cleanPeople } from "./usage-timer";
 
 export type NoticeMode = "silent" | "gong" | "speak";
 export type Delivery = { tablets: string[]; mode: NoticeMode; quiet: { enabled: boolean; startHour: number; endHour: number } };
@@ -13,6 +14,8 @@ export type HouseSettings = {
   prices: { grid: number; gas: number; gasFactor: number; water: number };
   /** Heizungsregler auf den Raumseiten: Halbkreis oder Schieberegler, dazu Temperaturen, an denen der Regler einrastet. */
   heating: { style: HeatingStyle; snaps: number[] };
+  /** Verbrauchs-Timer: Personen, für die ein Timer gestartet werden kann (höchstens 8). */
+  timer: { people: string[] };
 };
 export type HeatingStyle = "dial" | "slider";
 export const HEATING_STYLES: HeatingStyle[] = ["dial", "slider"];
@@ -26,7 +29,8 @@ export function defaultHouseSettings(): HouseSettings {
     appliances: { ...delivery(), enabled: false, excluded: [] },
     water: { ...delivery(), enabled: false, minutes: 45 },
     prices: { grid: 0, gas: 0, gasFactor: 10.5, water: 0 },
-    heating: { style: "dial", snaps: [18, 20, 22] }
+    heating: { style: "dial", snaps: [18, 20, 22] },
+    timer: { people: [] }
   };
 }
 
@@ -53,7 +57,7 @@ function cleanDelivery(input: Record<string, any>, base: Delivery): Delivery {
 
 /** Übernimmt nur bekannte, gültige Werte; fehlende Abschnitte bleiben wie in `base`. */
 export function mergeHouseSettings(base: HouseSettings, input: unknown): HouseSettings {
-  const source = record(input), appliances = record(source.appliances), water = record(source.water), prices = record(source.prices), heating = record(source.heating);
+  const source = record(input), appliances = record(source.appliances), water = record(source.water), prices = record(source.prices), heating = record(source.heating), timer = record(source.timer);
   return {
     appliances: source.appliances === undefined ? base.appliances : {
       ...cleanDelivery(appliances, base.appliances),
@@ -72,7 +76,8 @@ export function mergeHouseSettings(base: HouseSettings, input: unknown): HouseSe
     heating: source.heating === undefined ? base.heating : {
       style: HEATING_STYLES.includes(heating.style) ? heating.style : base.heating.style,
       snaps: cleanSnaps(heating.snaps, base.heating.snaps)
-    }
+    },
+    timer: source.timer === undefined ? base.timer : { people: cleanPeople(timer.people, base.timer.people) }
   };
 }
 

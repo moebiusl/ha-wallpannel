@@ -13,7 +13,7 @@ test('room ids survive encoded separators, spaces and umlauts', () => {
   }
 });
 test('regular app routes survive reload without falling back to Home', () => {
-  for (const view of ['apps','security','energy','scenes','cameras']) {
+  for (const view of ['apps','security','energy','timer','scenes','cameras']) {
     assert.equal(navigation.parse(navigation.hash(view, 'room')).view, view);
   }
 });

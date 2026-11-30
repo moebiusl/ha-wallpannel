@@ -52,3 +52,19 @@ test('Der Hauptraum gehört immer zu den zugeordneten Räumen, auch bei bestehen
   assert.equal(createTabletRegistry(file,defaults).list()[0].config.room,'keller');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Verbrauchs-Timer: Schalter je Tablet bleibt erhalten, nur echte Wahrheitswerte zählen, Standard ist aus',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wallpanel-timer-'));
+ try{
+  const file=path.join(dir,'tablets.json'),defaults={doorbellEntity:'',doorbellCamera:'',doorbellLights:[],doorbellSound:'gong',noticeSound:'ping',announcementPresets:[]};
+  let registry=createTabletRegistry(file,defaults);
+  registry.sync('tablet123456',{page:'panel/home',userAgent:'test',ip:'local',localConfig:{name:'iPad',room:'living'}});
+  assert.equal(registry.list()[0].config.usageTimer,undefined);
+  registry.updateConfig('tablet123456',{usageTimer:true});
+  assert.equal(createTabletRegistry(file,defaults).list()[0].config.usageTimer,true);
+  registry.updateConfig('tablet123456',{usageTimer:'ja'});
+  assert.equal(createTabletRegistry(file,defaults).list()[0].config.usageTimer,true,'Text statt true/false ändert nichts');
+  registry.updateConfig('tablet123456',{usageTimer:false});
+  assert.equal(createTabletRegistry(file,defaults).list()[0].config.usageTimer,false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

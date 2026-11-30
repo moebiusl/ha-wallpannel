@@ -93,6 +93,17 @@ Mit `sound` spielt das Tablet einen Ton: `gong`, `glocke`, `ping`, `hinweis`, `a
 
 Mit `speak: true` wird die Mitteilung nach dem Ton vorgelesen – mit der Stimme der bevorzugten Assist-Pipeline in HA.
 
+### Verbrauchs-Timer
+
+Optionale App für ein grobes Abbild des Verbrauchs, zum Beispiel beim Duschen: Person antippen (der Timer startet sofort), duschen, **Stopp** drücken. Das Panel zeigt Dauer, Wasser (Liter), Strom (kWh) und Gas und legt den Eintrag in den Verlauf.
+
+- **Einschalten** je Tablet unter *Einstellungen → Dieses Tablet → Ton & Anzeige → App „Verbrauchs-Timer“ anzeigen*. Danach erscheint die Kachel unter *Apps*.
+- **Personen** werden in der Verwaltung unter *Verbrauchs-Timer* angelegt (bis zu 8 Namen, gelten für alle Tablets, PIN nötig). Jede Person bekommt eine große Start-Kachel. Ohne Person startet die Kachel „Timer N“; die Nummer zählt hoch. Ohne angelegte Personen gibt es nur diese eine Kachel.
+- Es gibt **einen Timer für das ganze Haus**, denn die Zähler messen das ganze Haus. Er läuft auf dem Server weiter (Bildschirmschoner, Neuladen der Seite, Neustart) und alle Tablets zeigen denselben Stand. Eine PIN ist zum Starten und Stoppen nicht nötig.
+- **Verlauf** (letzte 200 Messungen) liegt in `usage-timer.json` im Datenordner. Er lässt sich nach Person filtern und zeigt dann Anzahl sowie Durchschnitt von Dauer, Wasser und Strom. Je Eintrag kann die Person gewechselt oder der Eintrag gelöscht werden. Wird eine Person aus der Liste entfernt, behalten ihre alten Einträge den Namen.
+- Gemessen werden die Zähler aus den Energie-Einstellungen von Home Assistant (Netzbezug, Gas, Wasser). Ein Zähler, der dort fehlt, wird ausgeblendet. Es ist das ganze Haus, andere Geräte laufen mit; die Werte sind ein grobes Abbild. Wie fein sie sind, hängt von der Auflösung der Zähler ab.
+- Messungen unter 5 Sekunden gelten als Fehlbedienung und werden nicht gespeichert. Wurde ein Zähler zwischendurch zurückgesetzt, zeigt der Eintrag für diesen Wert „–“.
+
 ### Durchsagen
 
 Über das Megafon oben rechts kann jedes Tablet eine Durchsage an alle oder an ein bestimmtes Tablet schicken, wahlweise vorgelesen. Die Schnell-Durchsagen (Buttons) legst du unter Optionen → Tablets → Schnell-Durchsagen fest.

@@ -24,6 +24,7 @@ import { createWeatherRadar, RadarError } from "./weather-radar";
 import { wasteDaysUntil, berlinToday, berlinDayStartMs, berlinClock } from "./waste";
 import { createAddonUpdater, SupervisorRejected } from "./addon-update";
 import { createHouseSettings, Delivery, WATER_MINUTES } from "./house-settings";
+import { createUsageTimerStore, readTotals, usageSince, Reading } from "./usage-timer";
 import { createApplianceWatch, createWaterWatch, isQuiet, toCubicMetresPerHour } from "./watchers";
 import { createDoorbellHistory } from "./doorbell-history";
 import { buildHouseOverview, parseHouseTemperature, planHouseHeating } from "./house-overview";
@@ -1663,6 +1664,48 @@ app.post("/api/panel/water-pause", (req: Request, res: Response) => {
   waterWatch.pause(minutes ? Date.now() + minutes * 60000 : 0);
   logActivity("system", minutes ? "Wasser-Wächter 2 Stunden still" : "Wasser-Wächter wieder aktiv", true);
   res.json({ ok: true });
+});
+
+// ── Verbrauchs-Timer: Start/Stopp merkt die Zählerstände (Wasser, Strom, Gas), der Verlauf bleibt auf dem Server ──
+const usageTimer = createUsageTimerStore(path.join(path.dirname(getConfigPath()), "usage-timer.json"));
+let usageBusy = false;
+/** Nur Namen aus der Personenliste (Verwaltung) sind erlaubt; alles andere wird zum automatischen „Timer N“. */
+const personName = (value: unknown): string => { const name = typeof value === "string" ? value : ""; return houseSettings.get().timer.people.includes(name) ? name : ""; };
+async function readUsageTotals(): Promise<Reading> {
+  const [{ sources }, stateMap] = await Promise.all([loadUtilityData(), getStateMap()]);
+  return readTotals(sources, (id) => stateMap.get(id));
+}
+async function usageSnapshot() {
+  const reading = await readUsageTotals(), state = usageTimer.get(), now = Date.now();
+  return {
+    now,
+    available: { water: reading.water !== null, power: reading.power !== null, gas: reading.gas !== null },
+    gasUnit: reading.gasUnit,
+    running: state.running ? { startedAt: state.running.startedAt, label: state.running.label, ...usageSince(state.running, reading, now) } : null,
+    people: houseSettings.get().timer.people,
+    nextNumber: state.counter + 1,
+    history: state.history
+  };
+}
+const usageFail = (res: Response, error: unknown) => { console.warn(`Verbrauchs-Timer: ${describeError(error)}`); res.status(502).json({ ok: false, message: "Die Zählerstände sind gerade nicht lesbar." }); };
+app.get("/api/panel/usage-timer", async (_req: Request, res: Response) => {
+  try { res.setHeader("Cache-Control", "no-store"); res.json(await usageSnapshot()); } catch (error) { usageFail(res, error); }
+});
+app.post("/api/panel/usage-timer/:action", async (req: Request, res: Response) => {
+  const action = String(req.params.action), id = typeof req.body?.id === "string" ? req.body.id : "";
+  if (!["start", "stop", "label", "delete"].includes(action) || (["label", "delete"].includes(action) && !/^[a-f0-9]{6,32}$/.test(id))) { res.status(400).json({ ok: false, message: "Ungültige Anfrage." }); return; }
+  if (usageBusy) { res.status(429).json({ ok: false, message: "Einen Moment bitte." }); return; }
+  usageBusy = true;
+  try {
+    if (action === "start" || action === "stop") {
+      const reading = await readUsageTotals(), now = Date.now();
+      if (action === "start") { usageTimer.start(now, reading, personName(req.body?.label)); logActivity("system", "Verbrauchs-Timer gestartet", true); }
+      else { const result = usageTimer.stop(now, reading); logActivity("system", result.entry ? "Verbrauchs-Timer gestoppt" : "Verbrauchs-Timer verworfen (zu kurz)", true); }
+    } else if (action === "label") { usageTimer.relabel(id, personName(req.body?.label)); }
+    else { usageTimer.remove(id); }
+    res.setHeader("Cache-Control", "no-store"); res.json({ ok: true, ...(await usageSnapshot()) });
+  } catch (error) { usageFail(res, error); }
+  finally { usageBusy = false; }
 });
 
 app.get("/api/house-settings", async (_req: Request, res: Response) => {

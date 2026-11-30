@@ -1,3 +1,14 @@
+## 1.19.0
+
+### Verbrauchs-Timer (neue App)
+- Optionale App unter Apps: Person antippen, duschen, Stopp – Dauer, Wasser, Strom und Gas der Messung stehen im Verlauf
+- Einschalten je Tablet unter Einstellungen → Dieses Tablet → Ton & Anzeige
+- Personen legt man in der Verwaltung an (Reiter „Verbrauchs-Timer“, bis zu 8); jede Person bekommt eine große Start-Kachel, ohne Person heißt der Timer „Timer 1“, „Timer 2“ …
+- Ein Timer für das ganze Haus, läuft auf dem Server weiter (Bildschirmschoner, Neuladen, Neustart); alle Tablets zeigen denselben Stand
+- Die Seite nutzt die ganze Fläche: links Uhr, Verbrauch und Start-Kacheln, rechts der Verlauf
+- Verlauf der letzten 200 Messungen bleibt erhalten, mit Filter je Person, Durchschnittswerten, Person ändern und Löschen
+- Grobes Abbild des ganzen Hauses: fehlende Zähler werden ausgeblendet, zu kurze Messungen (unter 5 Sekunden) nicht gespeichert
+
 ## 1.18.0
 
 ### Durchsagen mit Antwort

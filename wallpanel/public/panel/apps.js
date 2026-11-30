@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   window.createWallpanelApps=function(ctx){
-    var ui=ctx.ui,esc=ui.esc,energyData=null,energyBusy=false,energyError='',attemptAt=0,fetchedAt=0;
+    var ui=ctx.ui,esc=ui.esc,usage=window.createWallpanelUsageTimer?window.createWallpanelUsageTimer(ctx):null,energyData=null,energyBusy=false,energyError='',attemptAt=0,fetchedAt=0;
     var movement=['motion','occupancy','presence'],openings=['door','window','opening','garage_door'],warnings=['smoke','gas','carbon_monoxide','moisture','safety'];
     function known(v){return v!==undefined&&v!==null&&String(v).replace(/^\s+|\s+$/g,'')!==''&&v!=='unavailable'&&v!=='unknown';}
     function value(v){return known(v)?String(v).replace(/^(\-?\d+)\.(\d+)/,'$1,$2'):'–';}
@@ -85,6 +85,6 @@
       energyBusy=true;attemptAt=Date.now();
       ctx.request('GET','/api/panel/energy',null,function(err,data){energyBusy=false;energyError=err || '';if(!err){energyData=data;fetchedAt=Date.now();}if(ui.state.view==='energy'){ctx.changed();}});
     }
-    return {meter:function(kind){return energyData&&energyData.meters?energyData.meters[kind] || null:null;},reload:function(){attemptAt=0;loadEnergy(true);},view:function(name){return name==='security'?security():name==='energy'?energy():null;},tick:function(){loadEnergy(false);},action:function(name,id,node){if(name==='energy-period'){var key=node.getAttribute('data-period');periods[id]=periods[id]===key?'':key;ctx.changed();return true;}if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
+    return {meter:function(kind){return energyData&&energyData.meters?energyData.meters[kind] || null:null;},reload:function(){attemptAt=0;loadEnergy(true);},view:function(name){return name==='security'?security():name==='energy'?energy():name==='timer'&&usage?usage.view():null;},tick:function(){loadEnergy(false);if(usage){usage.tick();}},action:function(name,id,node){if(usage&&usage.action(name,id,node)){return true;}if(name==='energy-period'){var key=node.getAttribute('data-period');periods[id]=periods[id]===key?'':key;ctx.changed();return true;}if(name==='energy-app-refresh'){loadEnergy(true);return true;}if(name==='security-refresh'){ctx.refreshSecurity();return true;}return false;}};
   };
 })();

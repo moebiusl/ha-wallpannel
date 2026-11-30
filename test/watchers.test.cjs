@@ -80,3 +80,11 @@ test('Kosten und Wochenvergleich; mit Messfehler kein Vergleich',()=>{
  assert.equal(g.compare,'Die letzten 7 vollen Tage: 21,00 m³ (21,00 €) · 50 % mehr als in der Woche davor');
  const [free]=addCosts(groups,{grid:0,gas:0,gasFactor:10,water:0});assert.equal(free.metrics[0].cost,undefined);assert.doesNotMatch(free.compare,/€/);
 });
+
+test('Haus-Einstellungen: Timer-Personen werden geprüft und übernommen, ohne Angabe bleibt die Liste',()=>{
+ const base=defaultHouseSettings();assert.deepEqual(base.timer.people,[]);
+ const one=mergeHouseSettings(base,{timer:{people:[' Anna ','Ben','anna']}});assert.deepEqual(one.timer.people,['Anna','Ben']);
+ assert.deepEqual(mergeHouseSettings(one,{prices:{grid:0.3}}).timer.people,['Anna','Ben'],'anderer Abschnitt lässt Personen unberührt');
+ assert.deepEqual(mergeHouseSettings(one,{timer:{people:'x'}}).timer.people,['Anna','Ben']);
+ assert.deepEqual(mergeHouseSettings(one,{timer:{people:[]}}).timer.people,[],'leere Liste ist erlaubt');
+});

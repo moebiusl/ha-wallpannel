@@ -26,6 +26,8 @@ export type TabletConfig = {
   /** Startseite: große Fläche (Kamera, Meine Räume, Wetter) und die drei Kacheln oben. */
   home?: { main: string; tiles: string[]; side?: string };
   doorbellWake?: boolean;
+  /** Verbrauchs-Timer als App auf diesem Tablet anzeigen (Standard: aus). */
+  usageTimer?: boolean;
   /** Töne bei Klingel und Mitteilungen abspielen (Standard: an). */
   sounds?: boolean;
   /** Es gibt nur noch ein Design (panel); alte Werte (classic, home, apartment) werden als panel gelesen. */
@@ -150,6 +152,7 @@ function sanitizeConfig(input: unknown): TabletConfig {
   }
   if (typeof source.doorbellWake === "boolean") { config.doorbellWake = source.doorbellWake; }
   if (typeof source.sounds === "boolean") { config.sounds = source.sounds; }
+  if (typeof source.usageTimer === "boolean") { config.usageTimer = source.usageTimer; }
   if (typeof source.theme === "string") { config.theme = "panel"; }
   return config;
 }
