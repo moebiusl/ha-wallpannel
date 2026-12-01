@@ -1,3 +1,8 @@
+## 1.19.1
+
+### Abfall
+- Steht die Leerung heute oder morgen an, zeigt die Karte „Heute“ bzw. „Morgen“ statt „in 1 Tagen“
+
 ## 1.19.0
 
 ### Verbrauchs-Timer (neue App)
