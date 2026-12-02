@@ -1,3 +1,28 @@
+## 1.20.0
+
+### Einstellungen aufgeräumt
+- Heizung, Energiepreise und Verbrauchs-Timer auf einer Seite „Heizung & Energie“
+- „Add-ons & Info“ und „Automationen“ entfallen; Version und Update-Knopf stehen oben unter „System“
+
+### Familien-Adventskalender
+- Kalenderseite bildschirmfüllend mit 24 durcheinander hängenden Türchen: erst suchen, dann öffnet es sich mit Ton
+- Der Seitenleisten-Eintrag in Home Assistant öffnet jetzt das Kalender-Webportal
+- „Adventskalender“ ist je iPad als Kachel oben wählbar (Einstellungen → Dieses Tablet → Startseite)
+- Weihnachtskarte auf der Startseite ersetzt eine der oberen Kacheln (je iPad wählbar), mit Countdown
+- Kalenderseite: Namen antippen (ohne PIN), Eingabe klappt auf Wunsch von unten auf; Bilder, große Emojis und Teamknopf über zwei iPads
+- Wörter legt man aus Buchstaben, ohne Tastatur; die langen Hörproben erscheinen, wenn alle kurzen angespielt sind
+- Haben alle vier gelöst, erscheint „Jetzt lösen“; der Tageshinweis kommt groß ins Bild und wird auf der Hinweisseite hervorgehoben
+- Vor dem ersten Türchen zeigt die Karte nur den Countdown und ist gesperrt
+- Sterne-Regen, wenn etwas gelöst ist; die App-Kachel trägt das Kalenderbild
+- Liederrätsel: erst 3 Sekunden anspielen, auf Wunsch 8; die Hörproben lädt man im Webportal hoch
+- Der Kalender erscheint ohne Einstellung auf dem Küchen-iPad, weitere wählt man in der Verwaltung; nur dort klingelt das Popup
+- Teamaufgabe: In der Verwaltung wählbar, welches iPad den zweiten Knopf mit Ton zeigt
+- Von selbst klingelt nur das erste Türchen einmal um 18:30; wer das Popup schließt, schließt es überall
+- Popup mit Bild und Ton beim ersten Türchen; Ton beim Start und beim Lösen eines Rätsels
+- Gemeinsames Tagesergebnis erst, wenn alle vier gelöst haben; Seite „Alle Hinweise“
+- Webportal unter `/kalender` und Verwaltung → Adventskalender: Stand, Verlauf, gezielt öffnen, Popup senden, Uhrzeit ändern, zurücksetzen
+- Aufgaben, Lösungen, Bild und Töne liegen verschlüsselt im Add-on; neue Optionen `advent_key` und `advent_pin`
+
 ## 1.19.1
 
 ### Abfall

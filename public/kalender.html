@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Adventskalender · Webportal</title>
+<style>
+body{margin:0;background:#0d2519;color:#f6efe0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{padding:26px 16px 20px;background:#0f3424 url(api/advent/asset/card) left 62%;background-size:cover;text-align:right;text-shadow:0 2px 8px #000}
+h1{margin:0;font-size:26px}h2{margin:22px 0 8px;font-size:20px;color:#f2d08f}h3{margin:0 0 4px;font-size:18px}
+section.card{margin-bottom:12px;padding:14px;border:1px solid #3e5f4d;border-radius:16px;background:#143324}
+small,.muted{color:#b9cfc1;font-size:14px}
+button,input{min-height:44px;margin:6px 8px 0 0;padding:8px 14px;border:1px solid #c99a4e;border-radius:12px;background:#1b4a33;color:#fff;font:inherit}
+input{background:#0a1f15;-webkit-appearance:none;max-width:200px}
+button.main,button.sure{background:#f0cc88;color:#29200f;font-weight:600}
+ul{margin:8px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid #2c4a3a;overflow:hidden}
+li button{float:right;margin:0 0 0 8px}h2+section li button{float:none;margin:6px 8px 0 0}
+.tag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:9px;background:#26583e;font-size:13px}
+.solution{color:#f6d391}img.task{width:110px;height:110px;object-fit:cover;margin:6px 6px 0 0;border-radius:10px}
+.hidden{display:none}.error{color:#ffc3a8}.error:empty{display:none}
+</style>
+</head>
+<body>
+<header><h1>Adventskalender</h1><small id="now"></small></header>
+<main>
+<p class="error" id="error" role="status"></p>
+<section class="card" id="login"><h3>Anmelden</h3><form id="loginForm"><input id="pin" type="password" inputmode="numeric" placeholder="Kalender-PIN" aria-label="Kalender-PIN"><button class="main" type="submit">Anmelden</button></form></section>
+<div id="content"></div>
+</main>
+<script>
+(function(){'use strict';
+var token='',data=null,sure='',previews={},timer=null;
+var WEEK=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function el(id){return document.getElementById(id);}
+function esc(v){return String(v===undefined||v===null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function pad(n){return (n<10?'0':'')+n;}
+/* Alle Zeiten in deutscher Zeit (Dezember: UTC+1), egal wo das Gerät gerade ist. */
+function berlin(ms){return new Date(ms+3600000);}
+function clock(ms){var d=berlin(ms);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());}
+function date(ms){var d=berlin(ms);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+function label(ms){var d=berlin(ms);return WEEK[d.getUTCDay()]+' '+pad(d.getUTCDate())+'.'+pad(d.getUTCMonth()+1)+'.';}
+function post(path,body,done,fail){var x=new XMLHttpRequest();x.open('POST','api/advent/admin/'+path);x.setRequestHeader('Content-Type','application/json');x.onload=function(){var d={};try{d=JSON.parse(x.responseText);}catch(e){}if(x.status===200){el('error').textContent='';done(d);}else{el('error').textContent=d.message||'Das hat nicht geklappt.';if(x.status===401&&path!=='login'){token='';render();}if(fail){fail(el('error').textContent);}}};x.onerror=function(){el('error').textContent='Keine Verbindung.';if(fail){fail('Keine Verbindung.');}};x.send(JSON.stringify(body));}
+function load(){if(!token){return;}post('overview',{token:token},function(d){data=d;render();});}
+function btn(action,text,id,cls){var key=action+'|'+id;return '<button type="button" class="'+(sure===key?'sure':cls||'')+'" data-do="'+action+'" data-id="'+esc(id)+'">'+(sure===key?'Wirklich?':text)+'</button>';}
+function preview(n){
+  var p=previews[n];if(!p){return '';}var i,j,html='<ul>';
+  for(i=0;i<p.tasks.length;i++){var t=p.tasks[i];html+='<li><strong>'+esc(t.name)+' · '+esc(t.title)+'</strong><br>'+esc(t.emoji.join(' '))+(t.emoji.length?'<br>':'')+esc(t.text).replace(/\n/g,'<br>')+'<br>';for(j=0;j<t.images.length;j++){html+='<img class="task" alt="" src="'+esc(t.images[j])+'">';}html+='<span class="solution">'+(t.input==='hold'?'Teamknopf auf zwei Geräten':'Lösung: '+esc(t.answers.join(' / ')))+'</span></li>';}
+  return html+'<li><strong>Gemeinsam</strong><br>'+esc(p.team.question||p.team.explain||'')+'<br><span class="solution">'+(p.team.answers?'Lösung: '+esc(p.team.answers.join(' / '))+' · ':'')+'Hinweis: '+esc(p.team.hint)+'</span></li></ul>';
+}
+function dayCard(day){
+  var i,html='<section class="card"><h3>'+day.day+'. Dezember<span class="tag">'+(day.done?'geschafft':day.released?'offen':'zu')+'</span></h3><small>'+(day.released?'offen seit ':'öffnet ')+label(day.releaseAt)+' '+clock(day.releaseAt)+' Uhr</small><ul>';
+  for(i=0;i<day.tasks.length;i++){var t=day.tasks[i],state=t.solvedAt?'✓ gelöst '+clock(t.solvedAt)+(t.startedAt?' nach '+Math.max(1,Math.round((t.solvedAt-t.startedAt)/60000))+' Min.':''):t.startedAt?'begonnen '+clock(t.startedAt):'noch nicht begonnen';
+    html+='<li>'+(t.solvedAt?btn('reset','Zurücksetzen',day.day+':'+t.profile):btn('solve','Als gelöst',day.day+':'+t.profile))+'<strong>'+esc(t.name)+'</strong> · '+esc(t.title)+'<br><small>'+state+(t.fails?' · '+t.fails+'× falsch':'')+'</small></li>';}
+  html+='</ul>';
+  if(day.released){html+=btn('popup','Popup mit Ton zeigen',day.day,'main');}
+  else{html+=btn('open','Still öffnen',day.day)+btn('ring','Öffnen mit Popup und Ton',day.day,'main')+'<input id="time'+day.day+'" maxlength="5" value="'+clock(day.releaseAt)+'" aria-label="Uhrzeit">'+btn('time','Uhrzeit speichern',day.day);}
+  return html+btn('preview',previews[day.day]?'Aufgaben verbergen':'Aufgaben ansehen (verrät Lösungen)',day.day)+preview(day.day)+'</section>';
+}
+function dayOn(iso){for(var i=0;i<data.days.length;i++){if(data.days[i].date===iso){return data.days[i];}}return null;}
+function block(title,iso){var day=dayOn(iso),n=Number(iso.slice(8));return '<h2>'+title+'</h2>'+(day?dayCard(day):'<section class="card"><small>'+(iso.slice(5,7)==='12'&&n>=3&&n<=24?'Für den '+n+'.12. gibt es noch keine Aufgaben.':'Kein Türchen.')+'</small></section>');}
+function render(){
+  el('login').className=token?'card hidden':'card';
+  if(!token||!data){el('content').innerHTML='';el('now').textContent='';return;}
+  el('now').textContent=label(data.now)+' '+clock(data.now)+' Uhr'+(data.testMode?' · Testmodus':'');
+  var today=date(data.now),tomorrow=date(data.now+86400000),html='<button type="button" data-do="refresh" data-id="">Aktualisieren</button>',i,rest='',past='';
+  var pads=data.tablets||[],on=0,partners=0,padList='';for(i=0;i<pads.length;i++){var pad=pads[i];if(pad.card){on++;}if(pad.partner){partners++;}padList+='<li><strong>'+esc(pad.name)+'</strong> <small>'+(pad.online?'online':'offline')+(pad.online&&pad.sound?(pad.sound==='ready'?' · 🔔 Ton bereit':pad.sound==='disabled'?' · Ton ausgeschaltet':' · ⚠️ Ton noch nicht angetippt'):'')+'</small><br>'+(pad.tile?'<small>✓ Kalender als Kachel gewählt (am iPad unter „Dieses Tablet“ ändern)</small><br>':btn('card',pad.card?'✓ Kalender an':'Kalender einschalten',pad.id+':'+(pad.card?'0':'1'),pad.card?'main':''))+btn('partner',pad.partner?'✓ Zweiter Knopf mit Ton':'Zweiter Knopf hier',pad.id+':'+(pad.partner?'0':'1'),pad.partner?'main':'')+'</li>';}
+  html+='<h2>Wo ist der Kalender?</h2><section class="card"><small>'+(on?'Karte und Popup mit Ton nur auf den eingeschalteten iPads.':'Noch auf keinem iPad: Es erscheint nichts und nichts klingelt.')+'</small><br><small>'+(partners?'Der zweite Knopf der Teamaufgabe erscheint mit Ton auf den ausgewählten iPads.':'Zweiter Knopf: ohne Auswahl erscheint er still auf allen anderen iPads.')+'</small><ul>'+padList+'</ul></section>';
+  if(data.testMode){html+='<h2>Testen</h2><section class="card"><small>Nur in der Testumgebung: Uhr verstellen und alles von vorn.</small><br><input id="testDate" value="'+today+'" aria-label="Datum"><input id="testTime" value="'+clock(data.now)+'" aria-label="Uhrzeit">'+btn('test-time','Uhr stellen','set','main')+btn('test-jump','Kurz vor 18:30 am 3.12.','2026-12-03T18:29')+btn('test-jump','4.12. früh','2026-12-04T07:00')+btn('test-jump','Alle drei Tage offen','2026-12-05T08:00')+btn('test-reset','Alles zurücksetzen','all')+'<br><a style="color:#f6d391" href="panel/">Wallpanel öffnen</a></section>';}
+  html+=block('Heute',today)+block('Morgen',tomorrow);
+  for(i=0;i<data.days.length;i++){var d=data.days[i];if(d.date>tomorrow){rest+=dayCard(d);}else if(d.date<today){past=dayCard(d)+past;}}
+  html+=(rest?'<h2>Danach</h2>'+rest:'')+(past?'<h2>Früher</h2>'+past:'');
+  if(data.media&&data.media.length){var open=0,list='';for(i=0;i<data.media.length;i++){if(!data.media[i].present){open++;}list+='<li><small>'+esc(data.media[i].name)+'.mp3 · '+(data.media[i].present?'✓ da':'fehlt')+'</small></li>';}
+    html+='<h2>Hörproben</h2><section class="card"><small>'+(open?open+' Dateien fehlen. Alle zusammen auswählen:':'Alle da. Zum Ersetzen neu auswählen:')+'</small><br><input id="files" type="file" multiple accept=".mp3,audio/mpeg" aria-label="Hörproben"><ul>'+list+'</ul></section>';}
+  html+='<h2>Was passiert ist</h2><section class="card"><ul>';
+  for(i=0;i<data.log.length;i++){html+='<li><small>'+label(data.log[i].at)+' '+clock(data.log[i].at)+'</small><br>'+esc(data.log[i].text)+'</li>';}
+  html+=(data.log.length?'':'<li><small>Noch nichts.</small></li>')+'</ul></section>';
+  el('content').innerHTML=html;
+}
+function click(event){
+  var node=event.target;while(node&&node.getAttribute&&!node.getAttribute('data-do')){node=node.parentNode;}if(!node||!node.getAttribute){return;}
+  var what=node.getAttribute('data-do'),id=node.getAttribute('data-id'),parts=id.split(':'),body={token:token,day:Number(parts[0]),profile:parts[1]||''};
+  if(what==='refresh'){load();return;}
+  if(what==='preview'){if(previews[id]){delete previews[id];render();}else{post('preview',{token:token,day:Number(id)},function(d){previews[id]=d;render();});}return;}
+  if(what==='open'||what==='ring'||what==='reset'||what==='solve'||what==='test-reset'){if(sure!==what+'|'+id){sure=what+'|'+id;render();return;}sure='';}
+  if(what==='time'){body.time=el('time'+id).value;}
+  if(what==='ring'){what='open';body.popup=true;}
+  if(what==='card'||what==='partner'){body.tablet=parts[0];body.on=parts[1]==='1';}
+  if(what==='test-time'){body.time=el('testDate').value+'T'+el('testTime').value;}
+  if(what==='test-jump'){what='test-time';body.time=id;}
+  post(what,body,function(d){data=d;if(what==='test-reset'){previews={};}render();});
+}
+el('loginForm').addEventListener('submit',function(e){e.preventDefault();post('login',{pin:el('pin').value},function(d){token=d.token;el('pin').value='';load();});},false);
+el('content').addEventListener('click',click,false);
+/* Dateien nacheinander hochladen; der Dateiname bestimmt, zu welchem Lied sie gehören. */
+el('content').addEventListener('change',function(e){
+  if(e.target.id!=='files'){return;}var list=Array.prototype.slice.call(e.target.files),failed=[];
+  function next(){var file=list.shift();if(!file){load();if(failed.length){setTimeout(function(){el('error').textContent=failed.join(' · ');},800);}return;}
+    var reader=new FileReader();reader.onload=function(){post('media',{token:token,name:file.name.replace(/\.mp3$/i,''),data:String(reader.result).split(',')[1]},function(d){data=d;next();},function(message){failed.push(file.name+': '+message);next();});};reader.readAsDataURL(file);}
+  next();
+},false);
+timer=setInterval(function(){var a=document.activeElement;if(token&&!document.hidden&&!sure&&!(a&&a.tagName==='INPUT')){load();}},15000);
+}());
+</script>
+</body>
+</html>

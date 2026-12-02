@@ -2,10 +2,10 @@
 (function(){'use strict';
 window.createWallpanelRules=function(ctx){
   var ui=ctx.ui,esc=ui.esc,data=null,error='',loading=false,busy=false;
-  var TABS=[['meldungen','Meldungen'],['preise','Energiepreise'],['heizung','Heizung'],['timer','Verbrauchs-Timer']];
+  var TABS=[['meldungen','Meldungen'],['energie','Heizung & Energie']];
   var MODES={silent:'Nur Anzeige',gong:'Anzeige mit Gong',speak:'Gong und Ansage'};
   var TITLES={appliances:'„Fertig“-Meldung',water:'Wasser-Wächter',prices:'Energiepreise',heating:'Heizungsregler',timer:'Personen im Verbrauchs-Timer'};
-  function isTab(id){return id==='meldungen'||id==='preise'||id==='heizung'||id==='timer';}
+  function isTab(id){return id==='meldungen'||id==='energie';}
   function load(){if(loading){return;}loading=true;error='';ctx.request('GET','/api/house-settings',null,function(err,result){loading=false;if(err){error=err;}else{data=result;}ctx.changed();});}
   function card(title,list,kind){
     var html='<section class="card settings-card"><div class="card-head"><h2>'+esc(title)+'</h2><button type="button" class="button" data-action="rules-edit" data-id="'+kind+'">Bearbeiten</button></div><div class="admin-rows">';
@@ -20,9 +20,11 @@ window.createWallpanelRules=function(ctx){
     if(!isTab(tab)){return '';}
     if(!data){return error?'<section class="card settings-card"><p role="alert">'+esc(error)+'</p><button type="button" class="button" data-action="rules-reload">Erneut laden</button></section>':'<section class="card settings-card"><p class="muted" role="status">Wird geladen …</p></section>';}
     var s=data.settings;
-    if(tab==='heizung'){var h=s.heating || {style:'dial',snaps:[]};return card(TITLES.heating,[['Regler',h.style==='slider'?'Schieberegler':'Halbkreis'],['Rastpunkte',h.snaps.length?h.snaps.map(function(v){return String(v).replace('.',',')+' °C';}).join(', '):'Keine']],'heating')+'<p class="info-note">Gilt für alle iPads auf den Raumseiten. Der Regler rastet nahe an einem Rastpunkt ein.</p>';}
-    if(tab==='timer'){var people=(s.timer&&s.timer.people)||[];return card(TITLES.timer,[['Personen',people.length?people.join(', '):'Keine – die Timer heißen „Timer 1“, „Timer 2“ …']],'timer')+'<p class="info-note">Die App „Verbrauchs-Timer“ wird je iPad unter Einstellungen → Dieses Tablet eingeschaltet. Für jede Person gibt es dort eine Start-Kachel; der Verlauf zeigt je Person Durchschnitt und Anzahl.</p>';}
-    if(tab==='preise'){return card('Energiepreise',[['Strom',euros(s.prices.grid,'kWh')],['Gas',euros(s.prices.gas,'kWh')],['Gas: kWh je m³',String(s.prices.gasFactor).replace('.',',')],['Wasser',euros(s.prices.water,'m³')]],'prices');}
+    /* Heizung, Preise und Verbrauchs-Timer auf einer Seite. */
+    if(tab==='energie'){var h=s.heating || {style:'dial',snaps:[]},people=(s.timer&&s.timer.people)||[];
+      return card(TITLES.heating,[['Regler',h.style==='slider'?'Schieberegler':'Halbkreis'],['Rastpunkte',h.snaps.length?h.snaps.map(function(v){return String(v).replace('.',',')+' °C';}).join(', '):'Keine']],'heating')+'<p class="info-note">Gilt für alle iPads auf den Raumseiten. Der Regler rastet nahe an einem Rastpunkt ein.</p>'
+        +card('Energiepreise',[['Strom',euros(s.prices.grid,'kWh')],['Gas',euros(s.prices.gas,'kWh')],['Gas: kWh je m³',String(s.prices.gasFactor).replace('.',',')],['Wasser',euros(s.prices.water,'m³')]],'prices')
+        +card(TITLES.timer,[['Personen',people.length?people.join(', '):'Keine – die Timer heißen „Timer 1“, „Timer 2“ …']],'timer')+'<p class="info-note">Die App „Verbrauchs-Timer“ wird je iPad unter Einstellungen → Dieses Tablet eingeschaltet. Für jede Person gibt es dort eine Start-Kachel; der Verlauf zeigt je Person Durchschnitt und Anzahl.</p>';}
     var included=[];for(var i=0;i<data.appliances.length;i++){if(s.appliances.excluded.indexOf(data.appliances[i].id)<0){included.push(data.appliances[i].name);}}
     return card(TITLES.appliances,[['Status',s.appliances.enabled?'An':'Aus'],['Geräte',included.join(', ')||'Keine']].concat(deliveryRows(s.appliances)),'appliances')
       +card(TITLES.water,[['Status',s.water.enabled?'An':'Aus'],['Meldet nach',s.water.minutes+' Minuten ohne längere Pause']].concat(deliveryRows(s.water)),'water');

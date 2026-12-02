@@ -1,6 +1,6 @@
 name: "HA Wallpanel"
 description: "Touch-optimiertes Home-Assistant-Wallpanel fuer iPad und Tablet."
-version: "1.19.1"
+version: "1.20.0"
 slug: "wallpanel"
 init: false
 
@@ -31,6 +31,8 @@ options:
   go2rtc_public_url: ""
   go2rtc_port: "1984"
   settings_pin: "1111"
+  advent_key: ""
+  advent_pin: ""
   allowed_hosts: ""
 
   entity_light_main: "light.hof"
@@ -72,6 +74,8 @@ schema:
   go2rtc_public_url: str?
   go2rtc_port: str?
   settings_pin: str?
+  advent_key: password?
+  advent_pin: password?
   allowed_hosts: str?
 
   entity_light_main: str?

@@ -4,7 +4,7 @@
 (function(){'use strict';
 window.createWallpanelAdmin=function(ctx){
   var ui=ctx.ui,esc=ui.esc,request=ctx.request;
-  var TABS=[['klingel','Klingel & Töne'],['automations','Automationen'],['system','System'],['addons','Add-ons & Info']];
+  var TABS=[['klingel','Klingel & Töne'],['system','System']];
   var SOUNDS=[['gong','Gong (Ding-Dong)'],['glocke','Glocke'],['ping','Ping (dezent)'],['hinweis','Hinweis (drei Töne)'],['alarm','Alarm (dringend)'],['none','Kein Ton']];
   var TANK=[['maxLiter','Tankinhalt','Liter','number.hof_wasserstand_test_max_tank_liter'],['fullDistance','Abstand bei vollem Tank','cm','number.hof_wasserstand_test_tank_full_distance'],['emptyDistance','Abstand bei leerem Tank','cm','number.hof_wasserstand_test_tank_empty_distance']];
   var SENSOR_GROUPS=[['cpu','Prozessor',['prozessor','cpu','neustart','last_boot']],['ram','Arbeitsspeicher',['arbeitsspeicher','swap','speicher']],['disk','Massenspeicher',['massenspeicher','disk']],['network','Netzwerk',['pakete','bytes','netzwerk','network','throughput']]];
@@ -37,9 +37,7 @@ window.createWallpanelAdmin=function(ctx){
   }
   function open(tab,force){
     if(tab==='klingel'){load('tablets','/api/tablets',force);}
-    else if(tab==='automations'){load('automations','/api/automations',force);}
-    else if(tab==='system'){load('sensors','/api/system-sensors',force);loadActivity(force);load('tank','/api/wassertank',force);}
-    else if(tab==='addons'){load('addons','/api/addons',force);load('info','/api/addon-info',force);}
+    else if(tab==='system'){load('sensors','/api/system-sensors',force);loadActivity(force);load('tank','/api/wassertank',force);load('info','/api/addon-info',force);}
   }
   function save(url,body,after){
     var buttons=document.querySelectorAll('#adminForm button');for(var i=0;i<buttons.length;i++){buttons[i].disabled=true;}
@@ -119,22 +117,12 @@ window.createWallpanelAdmin=function(ctx){
     ui.openDialog('Schnell-Durchsagen bearbeiten','<form id="adminForm" data-kind="presets"><div class="field"><label for="adminPresets">Eine Vorlage pro Zeile</label><textarea id="adminPresets" class="dialog-input" rows="7">'+esc((st.announcementPresets || []).join('\n'))+'</textarea></div>'+status()+'<button type="submit" class="button primary">Speichern</button></form>','admin','presets');
   }
 
-  /* ---------- Automationen ---------- */
-  function viewAutomations(){
-    var list=S.data.automations;
-    if(!list || !list.length){return card('Home-Assistant-Automationen',notice('automations','automations') || '<p class="muted">Keine Automationen gefunden.</p>'+btn('admin-reload','Aktualisieren','automations'));}
-    var html='<div class="admin-list">';
-    for(var i=0;i<list.length;i++){var a=list[i],on=a.state==='on',at=a.attributes || {};
-      html+='<div class="admin-list-row"><div class="grow"><strong>'+esc(at.friendly_name || a.entity_id)+'</strong><small>'+(at.last_triggered?'Zuletzt: '+esc(dateTime(at.last_triggered)):'Noch nie ausgeführt')+'</small></div>'+btn('admin-automation',on?'Aktiv':'Inaktiv',a.entity_id,on?'primary':'',' aria-pressed="'+on+'"')+'</div>';}
-    return card('Home-Assistant-Automationen',html+'</div>','<span class="pill">'+list.length+'</span>')+'<div class="admin-actions">'+btn('admin-reload','Aktualisieren','automations')+'</div>';
-  }
-
   /* ---------- System ---------- */
   function sensorGroup(id){id=String(id).toLowerCase();for(var g=0;g<SENSOR_GROUPS.length;g++){for(var k=0;k<SENSOR_GROUPS[g][2].length;k++){if(id.indexOf(SENSOR_GROUPS[g][2][k])>=0){return g;}}}return -1;}
   function sensorName(sensor){var at=sensor.attributes || {};return String(at.friendly_name || sensor.entity_id).replace(/^System Monitor /i,'').replace(/^system_monitor_/i,'');}
   function tile(sensor){var at=sensor.attributes || {};return '<div class="detail-metric"><span>'+esc(sensorName(sensor))+'</span><strong>'+esc(sensor.state)+(at.unit_of_measurement?' '+esc(at.unit_of_measurement):'')+'</strong></div>';}
   function viewSystem(){
-    var html='',sensors=S.data.sensors;
+    var html=viewVersion(),sensors=S.data.sensors;
     if(sensors && sensors.length){
       // Oben nur die wichtigsten Werte; viele Messwerte wiederholen sich (z. B. je Laufwerk), der Rest ist einklappbar.
       var key='<div class="detail-grid">',shown=0;
@@ -193,17 +181,11 @@ window.createWallpanelAdmin=function(ctx){
   }
 
   /* ---------- Add-ons & Info ---------- */
-  function viewAddons(){
+  /* Version und Update stehen oben unter „System“. */
+  function viewVersion(){
     var info=S.data.info,html=ctx.addonCard?ctx.addonCard():'';
-    if(info){html+=card(info.name || 'HA Wallpanel',rows([['Version',info.version || '–'],['Stand',info.update_available?'Update verfügbar: v'+info.version_latest:'Aktuell – neueste Version installiert']])+'<div class="admin-actions">'+btn('admin-changelog','Änderungen anzeigen')+'</div>');}
-    else{html+=card('Dieses Add-on',notice('info','addons') || '<p class="muted" role="status">Wird geladen …</p>');}
-    var list=S.data.addons,body='';
-    if(!list){body=notice('addons','addons') || '<p class="muted" role="status">Wird geladen …</p>';}
-    else if(!list.length){body='<p class="muted">Keine Add-ons gefunden.</p>';}
-    else{body='<div class="admin-list">';for(var i=0;i<list.length;i++){var a=list[i];
-      body+='<div class="admin-list-row"><div class="grow"><strong>'+esc(a.name || a.slug || '–')+'</strong><small>v'+esc(a.version || '?')+(a.state?' · '+esc(a.state):'')+(a.update_available?' · Update verfügbar: v'+esc(a.version_latest || '?'):'')+'</small></div>'+(a.update_available?btn('admin-addon-update','Updaten',a.slug,'primary'):'')+'</div>';}
-      body+='</div>';}
-    return html+card('Installierte Add-ons',body+'<div class="admin-actions">'+btn('admin-reload','Aktualisieren','addons')+'</div>');
+    if(!info){return html+card('Wallpanel',notice('info','system') || '<p class="muted" role="status">Wird geladen …</p>');}
+    return html+card(info.name || 'HA Wallpanel',rows([['Version',info.version || '–'],['Stand',info.update_available?'Update verfügbar: v'+info.version_latest:'Aktuell – neueste Version installiert']])+'<div class="admin-actions">'+btn('admin-changelog','Änderungen anzeigen')+'</div>');
   }
   function changelogHtml(text){
     var lines=String(text).split('\n'),html='';
@@ -224,7 +206,7 @@ window.createWallpanelAdmin=function(ctx){
   }
 
   /* ---------- Einhängen in die Einstellungsansicht ---------- */
-  function view(tab){return tab==='klingel'?viewKlingel():tab==='automations'?viewAutomations():tab==='system'?viewSystem():tab==='addons'?viewAddons():'';}
+  function view(tab){return tab==='klingel'?viewKlingel():tab==='system'?viewSystem():'';}
   function isTab(tab){for(var i=0;i<TABS.length;i++){if(TABS[i][0]===tab){return true;}}return false;}
 
   function action(name,id,node){
@@ -241,19 +223,9 @@ window.createWallpanelAdmin=function(ctx){
       if(!window.confirm('Test-Klingel jetzt auf allen angemeldeten Tablets auslösen?')){return true;}
       node.disabled=true;request('POST','/api/tablets/doorbell-test',{tablet:'all'},function(err){node.disabled=false;if(err){if(/entsperren/.test(err)){ui.state.settingsUnlockedUntil=0;}ui.toast(err);}else{ui.toast('Test-Klingel gesendet');}});return true;
     }
-    if(name==='admin-automation'){
-      node.disabled=true;
-      var current=null,list=S.data.automations || [];for(var i=0;i<list.length;i++){if(list[i].entity_id===id){current=list[i];}}
-      request('POST','/api/entity/'+encodeURIComponent(id)+'/service',{service:current && current.state==='on'?'turn_off':'turn_on',data:{}},function(err){if(err){ui.toast(err);}load('automations','/api/automations',true);});return true;
-    }
     if(name==='admin-sensors'){S.allSensors=!S.allSensors;ui.render();return true;}
     if(name==='admin-filter'){S.filter=id;loadActivity(true);ui.render();return true;}
     if(name==='admin-changelog'){showChangelog();return true;}
-    if(name==='admin-addon-update'){
-      if(!window.confirm('Dieses Add-on jetzt aktualisieren? Es startet dabei kurz neu.')){return true;}
-      node.disabled=true;node.textContent='…';
-      request('POST','/api/addons/'+encodeURIComponent(id)+'/update',{},function(err){node.textContent=err?'Fehler':'Gestartet';if(err){ui.toast(err);}setTimeout(function(){load('addons','/api/addons',true);},3000);});return true;
-    }
     return false;
   }
 

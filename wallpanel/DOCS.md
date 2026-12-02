@@ -54,7 +54,7 @@ Die Verwaltung funktioniert über die direkte Adresse im Heimnetz, derzeit nicht
 
 - **Hausübersicht** (Apps oder Kachel): Zustand des Hauses, „Wir gehen“ schaltet Lampen aus, pausiert Musik und senkt die Heizung.
 - **Meldungen** (Verwaltung): „Fertig“-Meldung für Hausgeräte und Wasser-Wächter, beide standardmäßig aus.
-- **Energiepreise** (Verwaltung): Ohne Preise werden keine Kosten angezeigt.
+- **Energiepreise** (Verwaltung → Heizung & Energie): Ohne Preise werden keine Kosten angezeigt.
 - **Klingel-Verlauf** (Sicherheit): Bilder bleiben 7 Tage im Add-on.
 
 Nach einem Add-on-Update laden sich die Tablets automatisch neu, sobald sie kurz nicht bedient werden.
@@ -117,3 +117,15 @@ iOS spielt Töne erst ab, nachdem das Tablet seit dem Laden der Seite einmal ber
 Neben Ingress wird Port `3000` nach aussen angeboten. Das ist praktisch fuer alte iPads, die du direkt aufrufen kannst:
 
 `http://homeassistant.local:3000`
+
+## Adventskalender
+
+1. In den Add-on-Optionen `advent_key` (Schlüssel zur Kalenderdatei) und `advent_pin` (eigene PIN für die Verwaltung) setzen, dann das Add-on neu starten.
+2. Ohne weitere Einstellung bekommt das Küchen-iPad den Kalender (Name oder Hauptraum „Küche“). Unter `/kalender` → „Wo ist der Kalender?“ lässt sich das ändern. Nur dort erscheinen Karte und Popup mit Ton. Am iPad geht es auch unter Einstellungen → Dieses Tablet → Startseite: bei einer der Kacheln oben „Adventskalender“ wählen.
+   Beim selben iPad lässt sich „Zweiter Knopf“ wählen: Dort erscheint bei der Teamaufgabe der zweite Knopf mit Ton. Ohne Auswahl erscheint er still auf allen anderen iPads.
+3. Stand, Verlauf und Auslösen: `http://<HA-IP>:3000/kalender`, der Eintrag „Wallpanel“ in der Seitenleiste von Home Assistant (auch von unterwegs) oder Verwaltung → Adventskalender.
+4. Auf dem iPad das richtige Türchen suchen und den eigenen Namen antippen – ohne PIN. `advent_pin` schützt nur die Verwaltung.
+5. Hörproben für Liederrätsel unter `/kalender` → Hörproben hochladen (`song1.mp3`, `song1_lang.mp3` …). Sie liegen nur beim Add-on, nicht im Repository.
+
+Ohne Schlüssel bleibt der Kalender unsichtbar. Aufgaben entstehen aus `private/advent/` (nicht im Repository) mit `node -r ts-node/register/transpile-only scripts/advent-pack.cjs`.
+Freigaben richten sich nach deutscher Winterzeit.

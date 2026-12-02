@@ -1778,3 +1778,264 @@ body.large-type .appliance-detail, body.large-type .appliance-time { font-size: 
 .ut-entry-actions .button { min-height: 44px; margin-right: 8px; }
 @media (min-width: 800px) { .ut-history { max-height: calc(100vh - 330px); } }
 @media (max-width: 680px) { .ut-clock { font-size: 64px; } .ut-person span { font-size: 22px; } }
+
+/* ── Adventskalender: Karte, Seite, Popup. Alte iPads: kein Flexbox in Knöpfen. ── */
+.advent-card { position: relative; background-color: #123a28; background-repeat: no-repeat; background-size: cover; background-position: left 62%; border-color: #c99a4e; text-align: left; }
+.advent-card-text { display: block; margin-left: 27%; padding: 4px 8px; border-radius: 12px; background: rgba(6,32,22,.66); }
+.advent-card .home-kicker { display: block; color: #f2d08f; }
+.advent-card .tile-title { color: #fff6e6; font-size: 17px; }
+.advent-card .metric-detail { display: block; color: #e6efe6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-advent .apps-emblem { background: #1f5a3c; color: #f5d595; }
+/* Die Kalenderseite füllt den ganzen Bildschirm; zurück geht es oben links. */
+body.advent-full .topbar, body.advent-full .header { display: none; }
+body.advent-full .main-shell { top: 0; right: 0; bottom: 0; left: 0; padding: 0; }
+body.advent-full .content { top: 0; right: 0; bottom: 0; left: 0; padding: 0; background: #0f3424 url(/api/advent/asset/card) no-repeat center center; background-size: cover; }
+.advent-page { position: relative; min-height: 100%; padding: 22px 12px 14px; color: #fbf3e4; }
+.advent-home { position: absolute; top: 14px; left: 14px; z-index: 2; min-height: 48px; padding: 8px 16px; border: 1px solid rgba(233,196,126,.55); border-radius: 15px; background: rgba(6,32,22,.82); color: #fbf3e4; font: inherit; font-size: 16px; }
+.advent-inner { max-width: 680px; margin: 0 auto; }
+.advent-head { margin-bottom: 14px; text-align: center; text-shadow: 0 2px 8px #000; }
+.advent-head h2 { margin: 0 0 4px; font-size: 30px; font-weight: 600; }
+.advent-head p { margin: 0; font-size: 17px; }
+.advent-big { margin-top: 70px; text-align: center; font-size: 56px; font-weight: 200; text-shadow: 0 2px 12px #000; }
+.advent-panel { margin-bottom: 14px; padding: 12px 14px; border: 1px solid rgba(233,196,126,.45); border-radius: 20px; background: rgba(6,32,22,.88); text-align: center; }
+.advent-panel h2 { margin: 0 0 10px; font-size: 24px; }
+.advent-panel h3 { margin: 0 0 12px; font-size: 18px; }
+.advent-kicker { margin: 0 0 6px; color: #f2d08f; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.advent-button { display: inline-block; min-height: 52px; margin: 5px; padding: 10px 20px; border: 1px solid rgba(233,196,126,.55); border-radius: 15px; background: #174832; color: #fbf3e4; font: inherit; font-size: 17px; text-align: center; }
+.advent-button.is-primary { border-color: #f0cc88; background: #f0cc88; color: #29200f; font-weight: 600; }
+.advent-button.is-quiet { background: transparent; }
+.advent-people { margin: 0 -5px 10px; }
+.advent-person { width: 22%; min-width: 120px; min-height: 76px; vertical-align: top; }
+.advent-person strong, .advent-person small { display: block; }
+.advent-person small { margin-top: 5px; color: #cfe0d3; font-size: 13px; }
+.advent-person.is-done { border-color: #8fd3a5; background: #20603f; }
+.advent-doors { margin-bottom: 10px; text-align: center; }
+.advent-door { min-width: 60px; }
+.advent-door.is-active { background: #f0cc88; color: #29200f; }
+.advent-note { margin: 10px 0 0; color: #cfe0d3; font-size: 14px; }
+.advent-message { min-height: 20px; margin: 4px 0; color: #ffd7a8; font-size: 16px; }
+.advent-question { margin: 6px 0; font-size: 19px; line-height: 1.4; }
+.advent-emoji { margin: 0 0 6px; font-size: 40px; line-height: 1.2; }
+.advent-emoji span { display: inline-block; margin: 0 7px; vertical-align: middle; }
+.advent-images { margin: 6px auto; max-width: 440px; }
+.advent-images img { display: inline-block; width: 31%; margin: 1%; border-radius: 14px; vertical-align: top; }
+.advent-keys { max-width: 300px; margin: 0 auto 8px; }
+.advent-keys .advent-key { width: 30%; min-height: 46px; margin: 1.4% 1.6%; padding: 4px 0; font-size: 21px; }
+.advent-keys .advent-key.is-primary { font-size: 16px; }
+.advent-entry { max-width: 280px; min-height: 40px; margin: 0 auto 4px; border-bottom: 2px solid #f0cc88; font-size: 30px; line-height: 40px; letter-spacing: .12em; }
+.advent-dots span { display: inline-block; width: 18px; height: 18px; margin: 6px 9px; border: 2px solid #f0cc88; border-radius: 9px; }
+.advent-dots span.is-set { background: #f0cc88; }
+.advent-form input { display: inline-block; width: 60%; min-height: 52px; margin: 5px; padding: 0 16px; border: 1px solid #f0cc88; border-radius: 15px; background: #08261a; color: #fff; font: inherit; font-size: 19px; vertical-align: middle; -webkit-appearance: none; }
+.advent-right { margin: 6px 0; color: #9fe3b4; font-size: 28px; font-weight: 600; }
+.advent-reveal { margin: 8px 0 14px; color: #f6d391; font-size: 46px; font-weight: 600; }
+.advent-numbers { margin: 8px 0; font-size: 30px; }
+.advent-numbers span, .advent-numbers s { display: inline-block; margin: 0 10px; }
+.advent-numbers s { color: #86a393; }
+.advent-words { margin: 10px 0; font-size: 22px; color: #f6d391; }
+.advent-explain { margin: 12px 0 0; }
+.advent-audio { margin: 4px 0; }
+.advent-song .advent-button { min-width: 150px; }
+.advent-hints ul { margin: 0; padding: 0; list-style: none; }
+.advent-hints li { display: inline-block; width: 90px; margin: 5px; padding: 10px 6px; border: 1px solid transparent; border-radius: 14px; background: #123626; vertical-align: top; word-wrap: break-word; }
+.advent-hints li.is-found { border-color: #f0cc88; background: #1d5a3c; }
+.advent-more { margin-bottom: 14px; text-align: center; }
+.advent-hints small, .advent-hints strong { display: block; }
+.advent-hints strong { color: #f6d391; font-size: 24px; line-height: 30px; }
+.advent-hints strong.is-long { font-size: 15px; }
+.advent-hold { display: block; width: 190px; height: 190px; margin: 12px auto; border: 6px solid #f0cc88; border-radius: 95px; background: #8f2f2f; color: #fff; font: inherit; font-size: 26px; font-weight: 600; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.advent-hold.is-down { background: #c9483f; -webkit-transform: scale(.96); transform: scale(.96); }
+.advent-progress { max-width: 300px; height: 12px; margin: 0 auto; overflow: hidden; border-radius: 6px; background: #08261a; }
+.advent-progress span { display: block; width: 0; height: 12px; background: #f0cc88; -webkit-transition: width .35s linear; transition: width .35s linear; }
+.advent-hold-note { min-height: 22px; }
+.dialog.dialog-advent { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0; background: #0f3424; }
+.dialog-advent .dialog-head { position: absolute; top: 14px; right: 14px; z-index: 3; }
+.dialog-advent .dialog-head h2 { display: none; }
+.advent-popup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 30px 14px; background-color: #0f3424; background-size: cover; background-position: center; text-align: center; }
+/* Mitte ohne Flexbox: sitzt auch auf alten iPads genau. */
+.advent-popup-card { position: absolute; top: 50%; left: 50%; width: 460px; max-width: 92%; padding: 26px 24px 22px; border: 2px solid #e6c077; border-radius: 28px; background: rgba(8,38,26,.93); box-shadow: 0 24px 70px rgba(0,0,0,.55); color: #fbf3e4; text-align: center; -webkit-transform: translate(-50%,-50%); transform: translate(-50%,-50%); }
+.advent-popup-door { position: relative; display: block; width: 92px; height: 116px; margin: 0 auto 16px; border: 3px solid #e6c077; border-radius: 46px 46px 10px 10px; background: #8c2f2c; box-shadow: 0 0 34px 8px rgba(246,211,145,.4); }
+.advent-popup-door b { display: block; font-size: 46px; font-weight: 400; line-height: 112px; color: #f6d391; }
+.advent-popup strong { display: block; font-size: 32px; font-weight: 600; line-height: 1.2; }
+.advent-popup p { margin: 8px 0 14px; color: #dbe9df; font-size: 18px; }
+.advent-button.advent-popup-go { display: block; width: 100%; min-height: 60px; margin: 0; border-radius: 30px; font-size: 21px; }
+.advent-admin-actions .button, .advent-admin-actions input { margin: 0 8px 8px 0; }
+.advent-admin-actions input { width: 90px; }
+.advent-admin-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.advent-admin-list li { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 8px 0; border-top: 1px solid #46384e; }
+.advent-admin-list li > div { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 8px; }
+.advent-admin-list strong, .advent-admin-list small { display: block; }
+.advent-admin-login input { margin-bottom: 10px; }
+@media (max-width: 680px) { .advent-person { width: 44%; } .advent-card-text { margin-left: 0; } .advent-question { font-size: 18px; } .advent-popup > div { margin: 20px auto 0; } }
+
+/* Türchenwand: 24 Türchen zum Suchen */
+.advent-wall { max-width: 780px; margin: 0 auto; text-align: center; }
+.advent-button.advent-window { width: 14.6%; height: 108px; margin: .7%; padding: 0; border: 2px solid #d9b266; border-radius: 14px; background: rgba(18,66,43,.9); vertical-align: top; -webkit-transform-origin: left center; transform-origin: left center; -webkit-transition: -webkit-transform 1s ease-in, background-color .8s; transition: transform 1s ease-in, background-color .8s; }
+.advent-window span { display: block; font-size: 34px; font-weight: 300; line-height: 40px; color: #fbe7bd; }
+.advent-window small { display: block; font-size: 16px; line-height: 20px; color: #f0cc88; }
+.advent-button.advent-window.is-star { border-style: dashed; background: rgba(18,66,43,.6); }
+.advent-button.advent-window.is-done { background: rgba(240,204,136,.95); }
+.advent-window.is-done span, .advent-window.is-done small { color: #29200f; }
+.advent-button.advent-window.is-opening { background: #f0cc88; -webkit-transform: perspective(600px) rotateY(-78deg); transform: perspective(600px) rotateY(-78deg); }
+.advent-window.is-shaking { -webkit-animation: advent-shake .5s; animation: advent-shake .5s; }
+@-webkit-keyframes advent-shake { 25% { -webkit-transform: translateX(-6px); } 75% { -webkit-transform: translateX(6px); } }
+@keyframes advent-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (max-width: 680px) { .advent-button.advent-window { width: 22%; height: 84px; } .advent-page { padding-top: 72px; } }
+@media (prefers-reduced-motion: reduce) { .advent-button.advent-window { -webkit-transition: none; transition: none; } .advent-window.is-shaking { -webkit-animation: none; animation: none; } }
+
+.advent-next { display: inline-block; margin: 6px 0 0; padding: 7px 20px; border: 1px solid rgba(233,196,126,.6); border-radius: 22px; background: rgba(6,32,22,.82); line-height: 1.4; text-shadow: none; }
+.advent-head .advent-next { font-size: 17px; }
+.advent-next span { color: #dbe9df; }
+.advent-next strong { margin-left: 9px; color: #f6d391; font-weight: 600; }
+
+/* Ganzer Bildschirm: Inhalt steht in der Mitte statt oben. */
+body.advent-full .advent-page { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px; }
+body.advent-full .advent-inner { width: 100%; max-width: 940px; margin: auto; -webkit-flex-shrink: 0; flex-shrink: 0; }
+body.advent-full .advent-home { position: fixed; }
+.advent-head { margin-bottom: 12px; }
+.advent-head h2 { font-size: 38px; }
+.advent-wall { max-width: 920px; }
+.advent-button.advent-window { height: 16.5vh; min-height: 92px; }
+.advent-window span { font-size: 40px; line-height: 46px; }
+/* Namensauswahl: vier große Karten mit farbigem Zeichen */
+.advent-head .advent-kicker { margin: 0 0 4px; font-size: 16px; }
+.advent-people { max-width: 940px; margin: 0 auto 10px; text-align: center; }
+.advent-button.advent-person { position: relative; width: 23%; min-width: 0; height: 44vh; min-height: 250px; margin: 0 .9%; padding: 14px 6px; border: 2px solid #e6c077; border-radius: 28px; background: rgba(9,44,30,.92); box-shadow: 0 16px 38px rgba(0,0,0,.4); vertical-align: top; }
+.advent-face { display: block; width: 104px; height: 104px; margin: 0 auto 18px; border: 4px solid rgba(255,255,255,.85); border-radius: 52px; color: #fff; font-size: 50px; font-weight: 600; line-height: 96px; }
+.who-0 .advent-face { background: #c0443c; } .who-1 .advent-face { background: #7d56b8; } .who-2 .advent-face { background: #2f76b5; } .who-3 .advent-face { background: #b9822c; }
+.advent-button .advent-face + strong { font-size: 30px; }
+.advent-person small { margin-top: 10px; font-size: 16px; color: #f6d391; }
+.advent-button.advent-person.is-done { background: rgba(31,106,69,.95); }
+.advent-person.is-done .advent-face { background: #2e9d5c; }
+.advent-panel.advent-team { max-width: 760px; margin: 0 auto 6px; background: rgba(6,32,22,.78); }
+.advent-team .advent-note { margin: 0; }
+/* Aufgabe: groß und mittig; die Eingabe fährt von unten ein */
+.advent-panel.advent-task { max-width: 860px; margin: 0 auto 14px; padding: 22px 24px; }
+.advent-task h2 { font-size: 34px; }
+.advent-task .advent-question { font-size: 28px; line-height: 1.45; }
+.advent-emoji { margin: 6px 0 14px; font-size: 104px; line-height: 1.15; }
+.advent-emoji span { margin: 0 12px; }
+.advent-panel.advent-task.has-entry { padding: 10px 20px; margin-bottom: 8px; }
+.has-entry h2 { font-size: 22px; margin-bottom: 4px; }
+.has-entry .advent-emoji { margin: 0 0 4px; font-size: 62px; }
+.has-entry .advent-question { font-size: 20px; margin: 2px 0; }
+.advent-actions { text-align: center; }
+.advent-button.advent-big-button { min-width: 300px; min-height: 66px; border-radius: 33px; font-size: 23px; }
+.advent-sheet { max-width: 480px; margin: 0 auto; padding: 8px 10px 4px; border: 1px solid #e6c077; border-radius: 24px; background: rgba(6,32,22,.95); text-align: center; }
+.advent-sheet.is-text { max-width: 760px; padding: 12px; }
+.advent-sheet .advent-keys { max-width: 420px; margin-bottom: 0; }
+.advent-sheet .advent-keys .advent-key { min-height: 52px; font-size: 25px; }
+.advent-sheet .advent-keys .advent-key.is-primary { font-size: 18px; }
+.advent-sheet .advent-button.is-quiet { min-height: 40px; margin: 2px; padding: 4px 14px; border: 0; font-size: 15px; }
+.advent-sheet.is-new { -webkit-animation: advent-up .45s ease-out; animation: advent-up .45s ease-out; }
+@-webkit-keyframes advent-up { from { opacity: 0; -webkit-transform: translateY(70%); } to { opacity: 1; -webkit-transform: translateY(0); } }
+@keyframes advent-up { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: translateY(0); } }
+.advent-right { font-size: 40px; }
+.advent-reveal { font-size: 84px; -webkit-animation: advent-pop .7s ease-out; animation: advent-pop .7s ease-out; }
+@-webkit-keyframes advent-pop { 0% { opacity: 0; -webkit-transform: scale(.3); } 65% { opacity: 1; -webkit-transform: scale(1.18); } 100% { -webkit-transform: scale(1); } }
+@keyframes advent-pop { 0% { opacity: 0; transform: scale(.3); } 65% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
+.advent-party { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95; overflow: hidden; pointer-events: none; }
+.advent-party i { position: absolute; top: -50px; font-style: normal; opacity: 0; -webkit-animation: advent-fall 2.6s ease-in forwards; animation: advent-fall 2.6s ease-in forwards; }
+@-webkit-keyframes advent-fall { 0% { opacity: 1; -webkit-transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(105vh) rotate(420deg); } }
+@keyframes advent-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(420deg); } }
+.advent-images { max-width: 700px; }
+.has-entry .advent-images { max-width: 380px; }
+.has-entry .advent-song .advent-button { min-height: 40px; margin: 2px 4px; }
+.advent-hints li { width: 112px; padding: 16px 6px; }
+/* Die App-Kachel trägt dasselbe Bild. */
+.apps-tile.app-advent { background: #123a28 url(/api/advent/asset/card) no-repeat left center; background-size: cover; border: 2px solid #e6c077; }
+.apps-tile.app-advent strong { display: inline-block; padding: 4px 12px; border-radius: 12px; background: rgba(6,32,22,.82); color: #fbf3e4; }
+@media (max-width: 680px) { .advent-button.advent-person { width: 46%; height: auto; min-height: 190px; margin: 1.4%; } .advent-emoji { font-size: 56px; } .advent-button.advent-window { height: 84px; min-height: 0; } body.advent-full .advent-page { padding-top: 72px; } }
+@media (prefers-reduced-motion: reduce) { .advent-sheet.is-new, .advent-reveal { -webkit-animation: none; animation: none; } }
+
+/* Jedes Zeichen in einem gleich großen Feld, damit alle gleich wirken (Emojis sind unterschiedlich gezeichnet). */
+.advent-task .advent-emoji { margin: 8px 0 12px; line-height: 1; }
+.advent-task .advent-emoji span { display: inline-block; width: 136px; height: 136px; margin: 0 7px; border: 2px solid rgba(233,196,126,.55); border-radius: 26px; background: rgba(255,250,235,.13); font-size: 88px; line-height: 134px; text-align: center; vertical-align: top; overflow: hidden; }
+.advent-task.has-entry .advent-emoji { margin: 2px 0 4px; }
+.advent-task.has-entry .advent-emoji span { width: 84px; height: 84px; margin: 0 5px; border-radius: 18px; font-size: 54px; line-height: 82px; }
+@media (max-width: 680px) { .advent-task .advent-emoji span { width: 58px; height: 58px; margin: 0 2px; border-radius: 12px; font-size: 36px; line-height: 56px; } }
+
+/* Vor dem ersten Türchen: nur die Uhr. */
+.advent-card.is-countdown { text-align: center; }
+.advent-card-clock { display: inline-block; margin-left: 16%; padding: 4px 18px; border: 1px solid rgba(233,196,126,.7); border-radius: 18px; background: rgba(6,32,22,.8); color: #fbe7bd; font-size: 36px; font-weight: 300; line-height: 1.35; letter-spacing: .04em; white-space: nowrap; }
+@media (max-width: 900px) { .advent-card-clock { margin-left: 0; padding: 2px 8px; font-size: 25px; } }
+
+.advent-task .advent-emoji img { display: inline-block; width: 108px; height: 108px; margin: 12px 0 0; vertical-align: top; }
+.advent-task.has-entry .advent-emoji img { width: 66px; height: 66px; margin: 7px 0 0; }
+.advent-big .advent-card-clock { margin: 0; padding: 8px 34px; font-size: 76px; }
+@media (max-width: 680px) { .advent-task .advent-emoji img { width: 44px; height: 44px; margin: 5px 0 0; } .advent-big .advent-card-clock { font-size: 44px; } }
+
+/* Buchstaben statt Tastatur */
+.advent-slots { margin: 0 0 8px; text-align: center; }
+.advent-slots span { display: inline-block; width: 54px; height: 54px; margin: 0 4px; border-bottom: 4px solid #f0cc88; color: #fff6e6; font-size: 34px; font-weight: 600; line-height: 52px; vertical-align: bottom; }
+.advent-letters { text-align: center; }
+.advent-button.advent-letter { width: 66px; min-height: 66px; margin: 5px; padding: 0; border: 0; border-radius: 16px; background: #fbf3e4; color: #1d3a2a; font-size: 32px; font-weight: 700; box-shadow: 0 4px 0 #b79a68; }
+.advent-button.advent-letter.is-used { opacity: .18; box-shadow: none; }
+.advent-letter-actions { margin-top: 4px; text-align: center; }
+.advent-letter-actions .advent-button { min-width: 120px; }
+.advent-button[disabled] { opacity: .45; }
+.advent-sheet.is-text { max-width: 760px; padding: 12px 10px 4px; }
+.advent-team .advent-letters .advent-letter, .advent-team .advent-slots span { vertical-align: top; }
+/* Liedknöpfe nebeneinander */
+.advent-audio { text-align: center; }
+.advent-song { display: inline-block; vertical-align: top; }
+.advent-song .advent-button { display: block; min-width: 170px; margin: 5px 8px; }
+.advent-button.is-primary.is-heard { background: #c9a96c; }
+.has-entry .advent-song .advent-button { min-width: 150px; }
+@media (max-width: 680px) { .advent-slots span { width: 34px; height: 40px; margin: 0 2px; font-size: 24px; line-height: 38px; } .advent-button.advent-letter { width: 46px; min-height: 46px; margin: 3px; font-size: 23px; } .advent-song .advent-button { min-width: 100px; margin: 4px; } }
+
+/* Tageshinweis: groß ins Bild, danach auf der Hinweisseite hervorgehoben */
+.advent-popup-kicker { display: block; color: #f2d08f; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
+.advent-popup-card .advent-popup-hint { display: block; margin: 10px 0 4px; color: #f6d391; font-size: 96px; font-weight: 700; line-height: 1.15; word-wrap: break-word; -webkit-animation: advent-hint 1.1s ease-out; animation: advent-hint 1.1s ease-out; }
+@-webkit-keyframes advent-hint { 0% { opacity: 0; -webkit-transform: scale(.15) rotate(-25deg); } 60% { opacity: 1; -webkit-transform: scale(1.25) rotate(6deg); } 100% { -webkit-transform: scale(1) rotate(0); } }
+@keyframes advent-hint { 0% { opacity: 0; transform: scale(.15) rotate(-25deg); } 60% { opacity: 1; transform: scale(1.25) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+.advent-hints li.is-new { box-shadow: 0 0 26px 6px rgba(246,211,145,.75); background: #2c7a50; -webkit-animation: advent-hint 1.2s ease-out; animation: advent-hint 1.2s ease-out; }
+.advent-head > .advent-button { display: block; margin: 8px auto 0; }
+@media (max-width: 680px) { .advent-popup-card .advent-popup-hint { font-size: 54px; } }
+@media (prefers-reduced-motion: reduce) { .advent-popup-card .advent-popup-hint, .advent-hints li.is-new { -webkit-animation: none; animation: none; } }
+
+.advent-top-back { position: fixed; top: 14px; right: 14px; z-index: 4; min-height: 48px; padding: 8px 16px; border: 1px solid rgba(233,196,126,.55); border-radius: 15px; background: rgba(6,32,22,.82); color: #fbf3e4; font: inherit; font-size: 16px; }
+.advent-numbers span, .advent-numbers s { min-width: 54px; margin: 0 6px; padding: 4px 8px; border-radius: 12px; background: rgba(255,250,235,.13); text-align: center; }
+.advent-numbers span { color: #fff6e6; font-weight: 600; }
+.advent-numbers s { color: #9fb7aa; text-decoration: line-through; -webkit-text-decoration-color: #e2574c; text-decoration-color: #e2574c; }
+.advent-popup-card .advent-numbers { margin: 12px 0 0; font-size: 28px; white-space: nowrap; }
+.advent-popup-card .advent-numbers span, .advent-popup-card .advent-numbers s { display: inline-block; min-width: 40px; margin: 0 3px; }
+.has-entry .advent-numbers { margin: 2px 0; font-size: 24px; }
+
+/* Hinweise: 3.–23. in drei gleichen Reihen, das Finale breit darunter. */
+.advent-panel.advent-hints { max-width: 880px; margin-left: auto; margin-right: auto; padding: 14px 10px; }
+.advent-panel.advent-hints li { width: 13%; min-width: 0; height: 96px; margin: .6%; padding: 14px 3px 0; box-sizing: border-box; vertical-align: top; overflow: hidden; }
+.advent-panel.advent-hints li.is-finale { width: 98.4%; height: 92px; border: 2px solid #f0cc88; background: #8c2f2c; }
+.advent-hints li.is-finale small { color: #f9e3b4; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+@media (max-width: 680px) { .advent-panel.advent-hints li { width: 31.8%; height: 80px; } .advent-panel.advent-hints li.is-finale { width: 98.4%; } }
+.advent-n { display: inline-block; width: .62em; font-style: normal; text-align: center; }
+.advent-card-clock .advent-n { width: .64em; }
+
+.advent-popup-card.is-solve { width: 760px; max-width: 94%; padding: 20px 18px 18px; }
+.advent-popup-card.is-solve .advent-words { margin: 8px 0 0; }
+.advent-popup-card.is-solve .advent-question { margin: 6px 0; font-size: 23px; color: #fbf3e4; }
+.advent-popup-card.is-solve .advent-message { margin: 2px 0; color: #ffd7a8; }
+.advent-popup .advent-popup-card.is-solve strong { font-size: inherit; }
+
+/* Hinweis-Fenster: wer was beigesteuert hat, nacheinander, dann das Ergebnis */
+.advent-popup-card.is-result { width: 760px; max-width: 94%; padding: 18px 14px 16px; }
+.advent-parts { margin: 12px 0 0; text-align: center; white-space: nowrap; }
+.advent-part { display: inline-block; min-width: 112px; margin: 0 4px; padding: 8px 8px 6px; border: 2px solid rgba(255,255,255,.6); border-radius: 18px; vertical-align: middle; -webkit-animation: advent-pop .6s ease-out both; animation: advent-pop .6s ease-out both; }
+.advent-part small { display: block; font-size: 14px; color: #fff; }
+.advent-part b { display: block; font-size: 32px; line-height: 1.2; color: #fff; }
+.advent-part.who-0 { background: #c0443c; } .advent-part.who-1 { background: #7d56b8; } .advent-part.who-2 { background: #2f76b5; } .advent-part.who-3 { background: #b9822c; }
+.advent-part.is-struck b { text-decoration: line-through; opacity: .85; }
+.advent-plus, .advent-equals { display: inline-block; font-style: normal; font-size: 30px; color: #f6d391; vertical-align: middle; }
+.advent-plus { -webkit-animation: advent-pop .6s ease-out both; animation: advent-pop .6s ease-out both; }
+.advent-equals { display: block; margin: 2px 0 -6px; -webkit-animation: advent-pop .5s ease-out 2.4s both; animation: advent-pop .5s ease-out 2.4s both; }
+.advent-popup-card.is-result .advent-popup-hint { margin: 4px 0; font-size: 84px; -webkit-animation: advent-hint 1.1s ease-out 2.7s both; animation: advent-hint 1.1s ease-out 2.7s both; }
+.advent-popup-card.is-result p { margin: 0 0 8px; }
+.advent-popup-card.is-result .advent-popup-go { max-width: 420px; margin: 4px auto 0; }
+@media (max-width: 680px) { .advent-parts { white-space: normal; } .advent-part { min-width: 62px; margin: 2px; } .advent-part b { font-size: 21px; } .advent-popup-card.is-result .advent-popup-hint { font-size: 48px; } }
+@media (prefers-reduced-motion: reduce) { .advent-part, .advent-plus, .advent-equals, .advent-popup-card.is-result .advent-popup-hint { -webkit-animation: none; animation: none; } }
+
+/* Die Begriffe im gemeinsamen Rätsel: groß und ruhig (beim Tippen wird neu gezeichnet) */
+.advent-popup-card.is-solve .advent-parts { margin: 10px 0 4px; }
+.advent-popup-card.is-solve .advent-part { min-width: 150px; padding: 10px 10px 8px; -webkit-animation: none; animation: none; }
+.advent-popup-card.is-solve .advent-part b { font-size: 36px; }
+.advent-popup-card.is-solve .advent-question { font-size: 26px; font-weight: 600; }
+@media (max-width: 680px) { .advent-popup-card.is-solve .advent-part { min-width: 66px; padding: 5px; } .advent-popup-card.is-solve .advent-part b { font-size: 20px; } }

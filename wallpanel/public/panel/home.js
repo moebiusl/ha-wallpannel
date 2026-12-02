@@ -2,7 +2,7 @@
    Kameras lassen sich nur hier ausblenden; Sicherheit und Klingel zeigen sie weiterhin. ES5. */
 (function(root){'use strict';
 var MAIN=[['camera','Kamera'],['rooms','Meine Räume'],['weather','Wetter groß']];
-var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste','Abfall'],['music','Musik'],['climate','Raumklima'],['house','Hausübersicht'],['notices','Hinweise']];
+var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste','Abfall'],['music','Musik'],['climate','Raumklima'],['house','Hausübersicht'],['notices','Hinweise'],['advent','Adventskalender']];
 var SIDE=[['show','Anzeigen'],['hide','Ab 4 Räumen ausblenden']];
 var DEFAULT_TILES=['weather','energy','gate'];
 var TILE=256,RADAR_MS=300000,SEND_DELAY=800;
@@ -12,7 +12,8 @@ function known(list,id){for(var i=0;i<list.length;i++){if(list[i][0]===id){retur
 function settings(stored){
   var s=stored||{},tiles=[],source=(s.tiles||[]).concat(DEFAULT_TILES,['waste','music','climate']);
   for(var i=0;i<source.length&&tiles.length<3;i++){if(known(TILES,source[i])&&tiles.indexOf(source[i])<0){tiles.push(source[i]);}}
-  return {main:known(MAIN,s.main)?s.main:'camera',tiles:tiles,side:known(SIDE,s.side)?s.side:'show'};
+  var result={main:known(MAIN,s.main)?s.main:'camera',tiles:tiles,side:known(SIDE,s.side)?s.side:'show'};
+  return result;
 }
 
 function create(ctx){
@@ -159,6 +160,7 @@ function create(ctx){
     function select(id,label,options,value){var html='<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-home="1" data-value="'+value+'">';for(var i=0;i<options.length;i++){html+='<option value="'+options[i][0]+'"'+(options[i][0]===value?' selected':'')+'>'+options[i][1]+'</option>';}return html+'</select></div>';}
     var html='<div class="field wide settings-heading"><h3>Startseite</h3></div>'+select('tabletMain','Große Fläche',MAIN,s.main);
     for(var i=0;i<3;i++){html+=select('tabletTile'+i,'Kachel oben '+(i+1),TILES,s.tiles[i]);}
+    html+='<p class="field wide muted">„Adventskalender“ als Kachel zeigt die Weihnachtskarte an dieser Stelle; nur dort klingelt auch das Popup.</p>';
     html+=select('tabletSide','Rechte Spalte bei „Meine Räume“',SIDE,s.side);
     return html+'<div class="field wide"><p class="muted">Ohne rechte Spalte zeigt die Kachel „Hinweise“ die neueste Meldung.</p></div><div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
   }

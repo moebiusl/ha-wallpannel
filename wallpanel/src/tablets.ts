@@ -101,7 +101,7 @@ const COMMAND_MAX_AGE_MS = 60 * 1000;
 const COMMAND_QUEUE_LIMIT = 20;
 const SCREENSAVER_MINUTES = [1, 2, 5, 10];
 const HOME_MAIN = ["camera", "rooms", "weather"];
-const HOME_TILES = ["weather", "energy", "gate", "waste", "music", "climate", "house", "notices"];
+const HOME_TILES = ["weather", "energy", "gate", "waste", "music", "climate", "house", "notices", "advent"];
 const HOME_SIDE = ["show", "hide"];
 
 function sanitizeConfig(input: unknown): TabletConfig {

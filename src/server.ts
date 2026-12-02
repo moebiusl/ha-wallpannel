@@ -4,6 +4,7 @@ import { findScenePairs, isSceneActive, parseSceneTargets, SceneTargets } from "
 import { createPanelFeatures, planClimateSync, roomReadings } from "./panel-features";
 import { isEntityId, validateEntityService } from "./entity-service";
 import { createHostGuard } from "./host-guard";
+import { registerAdventRoutes } from "./advent-routes";
 import { discoverHaEntities, discoverHaCameras, resolveHaRoom, selectHaRoomEntities, isWallpanelAreaVisible } from "./ha-discovery";
 import { createLightPresets, validateLightColor } from "./light-presets";
 import { applyLightGroups, createLightGroupStore, isLightGroupId, lightGroupEntity, planLightGroups } from "./light-groups";
@@ -1446,6 +1447,8 @@ function getTorVisual(rawState: string | undefined): { mode: string; text: strin
 
 app.use(createHostGuard((process.env.ALLOWED_HOSTS || "").split(",")));
 app.use(compression());
+// Hörproben für den Adventskalender sind größer als die übliche Grenze.
+app.use("/api/advent/admin/media", express.json({ limit: "1mb" }));
 app.use(express.json());
 const settingsAuth = createSettingsAuth(SETTINGS_PIN);
 const panelFeatures = createPanelFeatures(path.join(path.dirname(getConfigPath()), "panel-features.json"));
@@ -1472,6 +1475,11 @@ async function updateHaEntityRegistry(entityId:string,changes:{name?:string|null
 }
 function lightAdminError(res:Response,error:unknown){const status=(error as any)?.status || 400;res.status(status).json({ok:false,message:error instanceof Error?error.message:"Änderung fehlgeschlagen."});}
 app.use(settingsAuth.guard);
+// Die iPad-Liste wird erst bei einer Anfrage gelesen; die Tablet-Verwaltung entsteht weiter unten.
+registerAdventRoutes(app, path.dirname(getConfigPath()), process.env, () => tabletRegistry.list()
+  .map((record) => ({ id: record.id, name: record.config.name || "Tablet", room: record.config.room || "", online: Date.now() - record.lastSeen < 90000,
+    tile: !!record.config.home?.tiles.includes("advent"),
+    sound: String((record as { panelStatus?: { sound?: string } }).panelStatus?.sound || "") })));
 app.get(["/panel/", "/panel/index.html"], (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   let html = fs.readFileSync(path.join(__dirname, "../public/panel/index.html"), "utf8").replace("<head>", `<head><script>window.WallpanelBuild=${JSON.stringify(ASSET_VERSION)};</script>`);

@@ -9,6 +9,7 @@ RUN npm ci
 
 COPY src ./src
 COPY public ./public
+COPY advent ./advent
 COPY config.yaml CHANGELOG.md ./wallpanel/
 
 RUN npm run build \
