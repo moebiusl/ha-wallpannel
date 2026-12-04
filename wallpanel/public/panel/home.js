@@ -6,7 +6,7 @@ var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste',
 var SIDE=[['show','Anzeigen'],['hide','Ab 4 Räumen ausblenden']];
 var DEFAULT_TILES=['weather','energy','gate'];
 /* Abschnitte der optionalen Wetterseite links neben Home. */
-var OUTSIDE=[['forecast','Vorhersage'],['station','Wetterstation'],['radar','Regenradar']];
+var OUTSIDE=[['forecast','Vorhersage'],['station','Wetterstation']];
 var OUTSIDE_NEW=['forecast','station'];
 var TILE=256,RADAR_MS=300000,SEND_DELAY=800;
 
@@ -126,7 +126,7 @@ function create(ctx){
   }
   function main(kind){return kind==='rooms'?roomsPanel():kind==='weather'?weatherPanel():ui.homeCamera();}
   function loadRadar(){
-    var wanted=ui.state.view==='home'&&current().main==='weather'||ui.state.view==='outside'&&(current().outside||[]).indexOf('radar')>=0;
+    var wanted=ui.state.view==='home'&&current().main==='weather'||ui.state.view==='outside'&&!!current().outside;
     if(radarBusy||document.hidden||!wanted||radarAt&&Date.now()-radarAt<RADAR_MS){return;}
     radarBusy=true;ctx.request('GET','/api/radar',null,function(err,data){radarBusy=false;radarAt=Date.now();if(!err){radar=data;}else{radarAt=Date.now()-RADAR_MS+60000;}ctx.changed();});
   }
@@ -171,7 +171,7 @@ function create(ctx){
     var on=!!s.outside,chosen=s.outside||OUTSIDE_NEW;
     html+='<div class="field wide settings-heading"><h3>Wetterseite</h3></div><div class="field wide"><label class="checkbox-line"><input id="tabletOutside" type="checkbox"'+(on?' checked':'')+'>Wetterseite links neben Home</label><div class="outside-choices">';
     for(var j=0;j<OUTSIDE.length;j++){html+='<label class="checkbox-line"><input type="checkbox" name="outsideBlock" value="'+OUTSIDE[j][0]+'"'+(chosen.indexOf(OUTSIDE[j][0])>=0?' checked':'')+'>'+OUTSIDE[j][1]+'</label>';}
-    html+='</div></div>';
+    html+='<p class="muted">Das Regenradar mit Verlauf ist immer dabei.</p></div></div>';
     return html+'<div class="field wide"><p class="muted">Ohne rechte Spalte zeigt die Kachel „Hinweise“ die neueste Meldung.</p></div><div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
   }
   function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide'),page=form.querySelector('#tabletOutside'),result={main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};if(page&&page.checked){var boxes=form.querySelectorAll('[name=outsideBlock]');result.outside=[];for(var k=0;k<boxes.length;k++){if(boxes[k].checked){result.outside.push(boxes[k].value);}}}return result;}
@@ -195,7 +195,7 @@ function create(ctx){
     if(name==='home-heat-open'){var heat=find(ctx.model().climates,id);if(heat){heatId=id;openList('Heizung · '+roomName(heat.room),'home-heat');}return true;}
     return false;
   }
-  return {settings:current,radar:radarMap,roomCount:function(){return ownRooms().length;},wide:wide,drop:drop,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
+  return {settings:current,radar:function(){return radar;},roomCount:function(){return ownRooms().length;},wide:wide,drop:drop,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
 }
 var api={settings:settings,create:create};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelHome=api;}

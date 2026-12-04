@@ -1,9 +1,10 @@
 /* Optionale Wetterseite links neben Home. Welche Abschnitte sie zeigt, wählt man je iPad. ES5. */
 (function(root){'use strict';
-var STATION_MS=60000;
+var STATION_MS=60000,FRAMES=12,STEP_MS=550,HOLD_MS=1800,TICK_MS=250,TILE=256;
 var STATION=[['outdoorTemp','Temperatur draußen'],['dailyRain','Regen heute'],['rainRate','Regenrate'],['windSpeed','Wind'],['windDirection','Windrichtung'],['uvIndex','UV-Index'],['pressure','Luftdruck'],['outdoorHumidity','Luftfeuchte']];
 function create(ctx){
   var ui=ctx.ui,esc=ui.esc,station=null,failed=false,loading=false,loadedAt=0,signature='';
+  var frame=-1,nextAt=0,stopped=!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function blocks(){return ctx.blocks()||[];}
   function has(name){return blocks().indexOf(name)>=0;}
   function card(title,body,cls){return '<section class="card outside-card'+(cls||'')+'"><h3>'+title+'</h3>'+body+'</section>';}
@@ -23,18 +24,54 @@ function create(ctx){
     var list=[],i;for(i=0;i<STATION.length;i++){var m=station[STATION[i][0]],text=m?shown(m.display!==undefined?m.display:m.value):'';if(text){list.push([STATION[i][1],text]);}}
     return card('Wetterstation',rows(list,'Keine Messwerte vorhanden.'));
   }
+  /* Regenradar mit Verlauf: Alle Bilder liegen übereinander, sichtbar ist immer eines. So flackert nichts. */
+  function frames(){var d=ctx.radar();return d&&d.frames&&d.view?d.frames.slice(-FRAMES):[];}
+  function radar(){
+    var list=frames(),i,tx,ty;if(!list.length){return card('Regenradar','<p class="muted">Die Regenkarte wird geladen …</p>',' outside-radar');}
+    var d=ctx.radar(),v=d.view,max=Math.pow(2,v.z),spots=[],base='',rain='';
+    for(ty=Math.floor(v.y-.7);ty<=Math.floor(v.y+.7);ty++){for(tx=Math.floor(v.x-1.5);tx<=Math.floor(v.x+1.5);tx++){if(tx<0||ty<0||tx>=max||ty>=max){continue;}spots.push({path:'/'+v.z+'/'+tx+'/'+ty+'.png',style:' style="margin-left:'+Math.round((tx-v.x)*TILE)+'px;margin-top:'+Math.round((ty-v.y)*TILE)+'px"'});}}
+    for(i=0;i<spots.length;i++){base+='<img alt="" src="/api/radar/tile/map/0'+spots[i].path+'"'+spots[i].style+'>';}
+    for(i=0;i<list.length;i++){rain+='<span class="outside-radar-frame" data-frame="'+i+'">';for(var s=0;s<spots.length;s++){rain+='<img alt="" src="/api/radar/tile/radar/'+Number(list[i].epoch)+spots[s].path+'"'+spots[s].style+'>';}rain+='</span>';}
+    if(frame<0||frame>=list.length){frame=list.length-1;}
+    return card('Regenradar','<button type="button" class="outside-radar-map" data-view="weather" data-render-key="'+Number(list[list.length-1].epoch)+'" aria-label="Wetterdetails öffnen"><span class="outside-radar-tiles">'+base+rain+'</span><span class="home-radar-home"></span><span class="home-radar-credit">© OpenStreetMap · RainViewer</span></button>'
+      +'<div class="outside-radar-controls"><button type="button" class="button outside-radar-play" data-action="outside-radar-play" aria-label="'+(stopped?'Verlauf abspielen':'Verlauf anhalten')+'">'+(stopped?'▶':'❚❚')+'</button><span class="outside-radar-bar"><i style="width:'+share(list)+'%"></i></span><strong class="outside-radar-time">'+esc(label(list))+'</strong></div>'
+      +(d.summary?'<p class="muted">'+esc(d.summary)+'</p>':''),' outside-radar');
+  }
+  function clock(iso){var date=new Date(iso);return isNaN(date.getTime())?'':('0'+date.getHours()).slice(-2)+':'+('0'+date.getMinutes()).slice(-2)+' Uhr';}
+  function label(list){return frame===list.length-1?'Jetzt · '+clock(list[frame].time):clock(list[frame].time);}
+  function share(list){return Math.round((frame+1)/list.length*100);}
+  function paint(){
+    var list=frames(),nodes=document.querySelectorAll('.outside-radar-frame');if(!list.length||!nodes.length){return;}
+    if(frame<0||frame>=list.length){frame=list.length-1;}
+    for(var i=0;i<nodes.length;i++){var shownNow=Number(nodes[i].getAttribute('data-frame'))===frame?'visible':'hidden';if(nodes[i].style.visibility!==shownNow){nodes[i].style.visibility=shownNow;}}
+    var time=document.querySelector('.outside-radar-time'),bar=document.querySelector('.outside-radar-bar i');
+    if(time&&time.textContent!==label(list)){time.textContent=label(list);}
+    if(bar){bar.style.width=share(list)+'%';}
+  }
+  /* Der neueste Stand bleibt etwas länger stehen, dann beginnt der Verlauf von vorn. */
+  function play(){
+    if(ui.state.view!=='outside'||document.hidden){return;}var list=frames(),at=Date.now();
+    if(!stopped&&list.length&&at>=nextAt){frame=(frame+1)%list.length;nextAt=at+(frame===list.length-1?HOLD_MS:STEP_MS);}
+    paint();
+  }
+  if(root.setInterval&&root.document){root.setInterval(play,TICK_MS);}
+  /* Nur der Knopf ändert sich; die Seite wird nicht neu gezeichnet. */
+  function action(name){
+    if(name!=='outside-radar-play'){return false;}stopped=!stopped;nextAt=0;var node=document.querySelector('.outside-radar-play');
+    if(node){node.textContent=stopped?'▶':'❚❚';node.setAttribute('aria-label',stopped?'Verlauf abspielen':'Verlauf anhalten');}return true;
+  }
   function view(){
     var html='<div class="outside-page">'+hero()+'<div class="outside-grid">';
     if(has('forecast')){html+=forecast();}
     if(has('station')){html+=measurements();}
-    if(has('radar')){html+=card('Regenradar',ctx.radar(),' outside-radar');}
+    html+=radar();
     return html+'</div></div>';
   }
   function tick(){
     if(ui.state.view!=='outside'||document.hidden||loading||!has('station')||Date.now()-loadedAt<STATION_MS){return;}
     loading=true;ctx.request('GET','/api/wetterstation',null,function(err,data){loading=false;loadedAt=Date.now();failed=!!err;if(!err){station=data;}var next=JSON.stringify([failed,station&&STATION.map(function(s){var m=station[s[0]];return m&&(m.display||m.value);})]);if(next!==signature){signature=next;ctx.changed();}});
   }
-  return {view:view,tick:tick};
+  return {view:view,tick:tick,action:action,play:play,paint:paint};
 }
 var api={create:create};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelWeatherPage=api;}

@@ -362,7 +362,7 @@
       var holder=document.createElement('div');holder.innerHTML=html;
       retainPart(holder,oldCamera,'.home-camera','data-render-key');
       retainPart(holder,oldArt,'.music-artwork-background','data-artwork');
-      retainPart(holder,content.querySelector('.home-radar'),'.home-radar','data-render-key');
+      retainPart(holder,content.querySelector('.home-radar'),'.home-radar','data-render-key');retainPart(holder,content.querySelector('.outside-radar-map'),'.outside-radar-map','data-render-key');
       var pictures=content.querySelectorAll('.security-camera');for(var ci=0;ci<pictures.length;ci++){var fresh=holder.querySelectorAll('.security-camera');for(var cj=0;cj<fresh.length;cj++){if(pictures[ci].getAttribute('data-camera-key')===fresh[cj].getAttribute('data-camera-key')){fresh[cj].parentNode.replaceChild(pictures[ci],fresh[cj]);break;}}}
       while(content.firstChild){content.removeChild(content.firstChild);}
       while(holder.firstChild){content.appendChild(holder.firstChild);}

@@ -1,3 +1,10 @@
+## 1.23.0
+
+### Regenradar mit Verlauf
+- Die Wetterseite zeigt immer eine Regenkarte, auf der man sieht, wie der Regen in den letzten rund zwei Stunden gezogen ist; mit ❚❚/▶ und Uhrzeit
+- Die Wochentage der Vorhersage sind deutsch
+- Das Wolken-Symbol sitzt auch auf alten iPads mittig im Knopf
+
 ## 1.22.0
 
 ### Wetterseite

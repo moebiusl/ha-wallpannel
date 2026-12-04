@@ -2047,8 +2047,9 @@ body.advent-full .advent-home { position: fixed; }
 .swipe-hint.is-right { right: 14px; }
 
 /* Wetterseite links neben Home */
-.nav-item.nav-outside { min-width: 52px; }
-.nav-item.nav-outside svg { margin: 0; vertical-align: middle; }
+/* Alte iPads zentrieren in Buttons nicht per Flexbox: Symbol fest in die Mitte setzen */
+.nav-item.nav-outside { position: relative; min-width: 56px; }
+.nav-item.nav-outside svg { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
 .outside-page { padding-bottom: 10px; }
 .outside-now { display: block; width: 100%; margin-bottom: 12px; padding: 18px 24px; text-align: left; color: inherit; font: inherit; }
 .outside-now .outside-icon, .outside-now > strong, .outside-now .outside-state { display: inline-block; vertical-align: middle; }
@@ -2074,3 +2075,15 @@ body.advent-full .advent-home { position: fixed; }
 .room-order label { -webkit-flex: 1; flex: 1; min-width: 0; }
 .room-order .room-move { min-width: 48px; min-height: 44px; margin: 2px 0 2px 8px; padding: 0; font-size: 20px; }
 .outside-choices { margin-top: 4px; padding-left: 14px; }
+
+/* Regenradar mit Verlauf auf der Wetterseite */
+.outside-radar-map { display: block; position: relative; width: 100%; height: 290px; padding: 0; overflow: hidden; border: 0; border-radius: 13px; background: #303a3c; }
+.outside-radar-tiles { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.outside-radar-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; }
+.outside-radar-frame { visibility: hidden; }
+.outside-radar-frame img { opacity: .75; }
+.outside-radar-controls { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 10px; }
+.outside-radar-play { min-width: 52px; min-height: 44px; margin-right: 12px; }
+.outside-radar-bar { -webkit-flex: 1; flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background: #46384e; }
+.outside-radar-bar i { display: block; width: 0; height: 8px; background: #edc38e; }
+.outside-radar-time { min-width: 110px; margin-left: 12px; text-align: right; font-size: 13px; }

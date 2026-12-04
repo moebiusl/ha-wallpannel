@@ -757,15 +757,18 @@ function formatForecastNumber(value: unknown): string {
   return String(value);
 }
 
+/** Das Add-on-Image kennt nur englische Sprachdaten, deshalb wird selbst übersetzt. */
+function germanWeekday(date: Date): string {
+  const english = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", weekday: "short" }).format(date);
+  return ({ Mon: "Mo", Tue: "Di", Wed: "Mi", Thu: "Do", Fri: "Fr", Sat: "Sa", Sun: "So" } as Record<string, string>)[english] || english;
+}
+
 function formatForecastWeekday(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "--";
   }
-  return new Intl.DateTimeFormat("de-DE", {
-    timeZone: "Europe/Berlin",
-    weekday: "short"
-  }).format(date).replace(".", "");
+  return germanWeekday(date);
 }
 
 function translateWeatherState(state: string | undefined): string {
