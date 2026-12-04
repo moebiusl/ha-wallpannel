@@ -1843,6 +1843,8 @@ body.advent-full .content { top: 0; right: 0; bottom: 0; left: 0; padding: 0; ba
 .advent-hints strong { color: #f6d391; font-size: 24px; line-height: 30px; }
 .advent-hints strong.is-long { font-size: 15px; }
 .advent-hold { display: block; width: 190px; height: 190px; margin: 12px auto; border: 6px solid #f0cc88; border-radius: 95px; background: #8f2f2f; color: #fff; font: inherit; font-size: 26px; font-weight: 600; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.advent-hold-hint { max-width: 520px; margin: 10px auto 0; padding: 12px 18px; border: 2px solid #f0cc88; border-radius: 14px; background: rgba(240,204,136,.14); font-size: 19px; line-height: 1.35; }
+.advent-hold-hint strong { display: block; color: #f0cc88; font-size: 23px; }
 .advent-hold.is-down { background: #c9483f; -webkit-transform: scale(.96); transform: scale(.96); }
 .advent-progress { max-width: 300px; height: 12px; margin: 0 auto; overflow: hidden; border-radius: 6px; background: #08261a; }
 .advent-progress span { display: block; width: 0; height: 12px; background: #f0cc88; -webkit-transition: width .35s linear; transition: width .35s linear; }

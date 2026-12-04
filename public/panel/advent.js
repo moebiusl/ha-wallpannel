@@ -66,7 +66,7 @@ function create(ctx){
   }
   function backButton(name,label){return '<button type="button" class="advent-top-back" data-action="'+name+'">'+label+'</button>';}
   function holdButton(own){
-    return '<div class="advent-panel advent-hold-panel"><h2>'+(own?esc(task.title):'Ein zweiter Knopf')+'</h2><p>'+(own?esc(task.text):'Halte den Knopf gedrückt.')+'</p><button type="button" class="advent-hold" data-advent-hold="1">Halten</button><div class="advent-progress"><span></span></div><p class="advent-hold-note" role="status"></p>'+(own?button('advent-done','Zurück',''):'')+'</div>';
+    return '<div class="advent-panel advent-hold-panel"><h2>'+(own?esc(task.title):'Ein zweiter Knopf')+'</h2><p>'+(own?esc(task.text):'Halte den Knopf gedrückt.')+'</p><p class="advent-hold-hint"><strong>Allein geht es nicht!</strong> '+(own?'Jemand muss gleichzeitig auf einem anderen iPad mitdrücken.':'Drückt gleichzeitig auf beiden iPads, drei Sekunden lang.')+'</p><button type="button" class="advent-hold" data-advent-hold="1">Halten</button><div class="advent-progress"><span></span></div><p class="advent-hold-note" role="status"></p>'+(own?button('advent-done','Zurück',''):'')+'</div>';
   }
   /* Mit „@“ beginnende Zeichen sind eigene Zeichnungen: alle gleich groß, auf jedem iPad. */
   function emojiRow(list){var html='';for(var i=0;i<list.length;i++){html+='<span>'+(list[i].charAt(0)==='@'?'<img src="/api/advent/asset/'+encodeURIComponent(list[i].slice(1))+'" alt="Zeichen '+(i+1)+'">':esc(list[i]))+'</span>';}return list.length?'<div class="advent-emoji">'+html+'</div>':'';}
@@ -221,7 +221,7 @@ function create(ctx){
   function paintHold(h){
     var bar=document.querySelector('.advent-progress span'),note=document.querySelector('.advent-hold-note');
     if(bar){bar.style.width=(h?Math.round((h.done?1:h.progress)*100):0)+'%';}
-    if(note){note.textContent=h&&h.done?'Geschafft!':holding&&h&&h.progress>0?'Es zählt …':'';}
+    if(note){note.textContent=h&&h.done?'Geschafft!':!holding||!h?'':h.other?'Beide drücken – festhalten!':'Festhalten! Der zweite Knopf fehlt noch.';}
   }
   function sendHold(down){
     post('hold',{tablet:ctx.tabletId(),down:down},function(err,d){

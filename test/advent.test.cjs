@@ -256,3 +256,8 @@ test('Adventskalender als Kachel: das iPad bekommt Karte und Popup, die Küche d
  assert.deepEqual(reg.updateConfig('tablet0000009',{home:{main:'rooms',tiles:['advent','energy','gate']}}).config.home.tiles,['advent','energy','gate']);
  fs.rmSync(dir,{recursive:true,force:true});
 });
+
+test('Der Teamknopf sagt deutlich, dass ein zweites iPad mitdrücken muss',()=>{
+ const code=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/panel/advent.js'),'utf8');
+ assert.match(code,/auf einem anderen iPad mitdrücken/);assert.match(code,/Der zweite Knopf fehlt noch/);
+});

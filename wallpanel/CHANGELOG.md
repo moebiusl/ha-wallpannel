@@ -1,3 +1,9 @@
+## 1.24.0
+
+### Adventskalender: Teamknopf
+- Deutlicher Hinweis, dass jemand gleichzeitig auf einem anderen iPad mitdrücken muss
+- Beim Halten sieht man, ob der zweite Knopf noch fehlt oder schon beide drücken
+
 ## 1.23.0
 
 ### Regenradar mit Verlauf
