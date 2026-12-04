@@ -2039,3 +2039,9 @@ body.advent-full .advent-home { position: fixed; }
 .advent-popup-card.is-solve .advent-part b { font-size: 36px; }
 .advent-popup-card.is-solve .advent-question { font-size: 26px; font-weight: 600; }
 @media (max-width: 680px) { .advent-popup-card.is-solve .advent-part { min-width: 66px; padding: 5px; } .advent-popup-card.is-solve .advent-part b { font-size: 20px; } }
+
+/* Wischen zwischen den Seiten */
+.main-shell { overflow: hidden; }
+.swipe-hint { display: none; position: fixed; z-index: 45; top: 50%; margin-top: -24px; max-width: 46%; padding: 13px 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 24px; background: #ead9c4; color: #33252c; font-size: 16px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.45); pointer-events: none; }
+.swipe-hint.is-left { left: 14px; }
+.swipe-hint.is-right { right: 14px; }

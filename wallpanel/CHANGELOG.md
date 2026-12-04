@@ -1,3 +1,9 @@
+## 1.21.0
+
+### Wischen zwischen den Seiten
+- Home, die zugeordneten Räume und Apps lassen sich durchwischen: Die Seite folgt dem Finger, ein Schild zeigt das Ziel
+- Regler, Schieber und die Regenkarte behalten ihre eigene Geste; bei offenen Fenstern, in den Einstellungen und im Adventskalender wird nicht gewischt
+
 ## 1.20.0
 
 ### Einstellungen aufgeräumt
