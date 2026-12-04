@@ -270,10 +270,11 @@
   function tabletFields(tablet, shown) {
     var durations = ['1', '2', '5', '10']; var saverOptions = '<option value="0"' + (tablet.saver === '0' ? ' selected' : '') + '>Aus</option>';
     for (var i = 0; i < durations.length; i++) { saverOptions += '<option value="' + durations[i] + '"' + (tablet.saver === durations[i] ? ' selected' : '') + '>Nach ' + durations[i] + (durations[i] === '1' ? ' Minute' : ' Minuten') + '</option>'; }
-    var roomChecks = '<div class="field wide"><fieldset class="room-shortcut-fields"><legend>Räume dieses iPads</legend>';
+    var roomChecks = '<div class="field wide"><fieldset class="room-shortcut-fields"><legend>Räume dieses iPads</legend><p class="muted">Die Reihenfolge gilt für die Leiste oben und fürs Wischen.</p>';
     var assigned = assignedRooms(tablet);
-    var rooms = visibleRooms();
-    for (var r = 0; r < rooms.length; r++) { var checked = false; for (var a = 0; a < assigned.length; a++) { if (assigned[a].id === rooms[r].id) { checked = true; } } roomChecks += '<label class="checkbox-line"><input type="checkbox" name="assignedRoom" value="' + esc(rooms[r].id) + '"' + (checked ? ' checked' : '') + '>' + esc(rooms[r].name) + '</label>'; }
+    var rooms = visibleRooms(), ordered = assigned.slice();
+    for (var o = 0; o < rooms.length; o++) { if (!find(assigned, rooms[o].id)) { ordered.push(rooms[o]); } }
+    for (var r = 0; r < ordered.length; r++) { var checked = !!find(assigned, ordered[r].id); roomChecks += '<div class="room-order"><label class="checkbox-line"><input type="checkbox" name="assignedRoom" value="' + esc(ordered[r].id) + '"' + (checked ? ' checked' : '') + '>' + esc(ordered[r].name) + '</label><button type="button" class="button room-move" data-action="room-up" aria-label="' + esc(ordered[r].name) + ' nach oben">↑</button><button type="button" class="button room-move" data-action="room-down" aria-label="' + esc(ordered[r].name) + ' nach unten">↓</button></div>'; }
     roomChecks += '</fieldset></div>';
 
     var name = '<div class="field wide"><label for="tabletName">Name des iPads</label><input id="tabletName" type="text" maxlength="40" value="' + esc(tablet.name) + '"></div>';
@@ -333,7 +334,7 @@
   function render() {
     var room = currentRoom(); var d = new Date(); var day = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()];
     var month = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
-    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', advent: 'Adventskalender' };
+    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', advent: 'Adventskalender', outside: 'Wetter' };
     var eyebrow = { home: day + ', ' + d.getDate() + '. ' + month, room: 'Deine Räume', scenes: 'Szenen', cameras: 'Kameras', weather: 'Wetter', settings: 'Verwaltung' };
     var adminMode=!!(runtime&&runtime.adminMode);if(adminMode){var adminTabs=adminTabList();title.settings='iPads';for(var at=0;at<adminTabs.length;at++){if(adminTabs[at][0]===state.settingsTab){title.settings=adminTabs[at][1];}}}var bodyClass=(model.tablets[0].large ? 'large-type ' : '') + (runtime && runtime.lowPower ? 'legacy-ipad ' : '') + (adminMode ? 'admin-mode' : assignedRooms(model.tablets[0]).length > 2 ? 'many-rooms' : '');bodyClass=bodyClass+(state.view==='advent'?' advent-full':'');bodyClass=bodyClass.replace(/^\s+|\s+$/g,'');if(document.body.className!==bodyClass){document.body.className=bodyClass;}
     if(byId('pageTitle').textContent!==title[state.view]){byId('pageTitle').textContent=title[state.view];}if(byId('pageEyebrow').textContent!==eyebrow[state.view]){byId('pageEyebrow').textContent=eyebrow[state.view];}
@@ -341,6 +342,7 @@
     if(byId('brandIcon')){byId('brandIcon').innerHTML = icon('home');}
     var nav = '<a href="#home" data-view="home" class="nav-item' + (state.view === 'home' ? ' active' : '') + '"' + (state.view === 'home' ? ' aria-current="page"' : '') + '>Home</a>';
     var rooms = assignedRooms(model.tablets[0]);
+    if (runtime && runtime.outsideOn && runtime.outsideOn()) { nav = '<button type="button" class="nav-item nav-outside' + (state.view === 'outside' ? ' active' : '') + '" data-view="outside" aria-label="Wetter"' + (state.view === 'outside' ? ' aria-current="page"' : '') + '>' + icon('cloud') + '</button>' + nav; }
     nav += '<span class="nav-rooms">';
     for (var i = 0; i < rooms.length; i++) { nav += '<button type="button" class="nav-item' + (state.view === 'room' && state.roomId === rooms[i].id ? ' active' : '') + '"' + action('open-room', rooms[i].id) + (state.view === 'room' && state.roomId === rooms[i].id ? ' aria-current="page"' : '') + '>' + esc(rooms[i].name) + '</button>'; }
     var activeAssigned = false;
@@ -370,7 +372,7 @@
     if(runtime){runtime.afterRender();}
     updateClock();
   }
-  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'advent'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
+  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'advent', 'outside'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
   var modalBackground=null,modalTouch=null;
   function lockModalBackground(){
     if(modalBackground){return;}
@@ -448,6 +450,8 @@
   function editTablet(id) { var tablet = find(model.tablets, id); if (!tablet) { return; } openDialog(tablet.name, '<form id="tabletSettings" data-tablet-id="' + esc(id) + '">' + tabletFields(tablet) + '<div class="settings-actions"><button type="submit" class="button primary">Speichern</button></div></form><button type="button" class="button"' + action('identify', id) + '>Tablet identifizieren</button>' + (runtime && id !== 'this' ? '<button type="button" class="button tablet-remove"' + action('tablet-remove', id) + '>Tablet entfernen</button>' : '') + '<p class="info-note">Änderungen in dieser Ansicht sind simuliert.</p>', 'tablet', id); }
   function actionNode(target) { while (target && target !== document) { if (target.getAttribute && (target.getAttribute('data-action') || target.getAttribute('data-view'))) { return target; } target = target.parentNode; } return null; }
   function dispatch(name, id, node) {
+    /* Die Zeile wandert im Formular; gespeichert wird in genau dieser Reihenfolge. */
+    if (name === 'room-up' || name === 'room-down') { var row = node && node.parentNode; if (!row) { return; } var other = name === 'room-up' ? row.previousElementSibling : row.nextElementSibling; if (other && /(^| )room-order( |$)/.test(other.className)) { if (name === 'room-up') { row.parentNode.insertBefore(row, other); } else { row.parentNode.insertBefore(other, row); } } return; }
     if (runtime && runtime.action(name, id, node)) { return; }
     var room = currentRoom(); var player = room && roomPlayer(room.id); var light;
     if (name === 'dialog-close') { closeDialog(); }
@@ -617,7 +621,7 @@
   window.WallpanelPowerFader.install(document,function(id,value){ if(runtime){runtime.brightness(id,value);}else{var light=find(model.lights,id);if(light){light.brightness=value;light.on=value>0;render();}} });
   window.WallpanelThermostat.install(document, function (id, value) { if (runtime) { runtime.temperature(id, value); } else { var r = find(model.rooms, id); if (r) { r.target = value; render(); } } });
   /* Wischen in der Reihenfolge der Kopfleiste: Home, die zugeordneten Räume, Apps. */
-  function swipePages() { var rooms = assignedRooms(model.tablets[0]), pages = [{ view: 'home', label: 'Home' }]; for (var i = 0; i < rooms.length; i++) { pages.push({ view: 'room', room: rooms[i].id, label: rooms[i].name }); } pages.push({ view: 'apps', label: 'Apps' }); return pages; }
+  function swipePages() { var rooms = assignedRooms(model.tablets[0]), pages = [{ view: 'home', label: 'Home' }]; if (runtime && runtime.outsideOn && runtime.outsideOn()) { pages.unshift({ view: 'outside', label: 'Wetter' }); } for (var i = 0; i < rooms.length; i++) { pages.push({ view: 'room', room: rooms[i].id, label: rooms[i].name }); } pages.push({ view: 'apps', label: 'Apps' }); return pages; }
   function swipeIndex() { var pages = swipePages(); for (var i = 0; i < pages.length; i++) { if (pages[i].view === state.view && (state.view !== 'room' || pages[i].room === state.roomId)) { return i; } } return -1; }
   function swipeShow(index) { var page = swipePages()[index]; if (!page) { return; } if (page.view === 'room') { state.roomId = page.room; } go(page.view); byId('content').scrollTop = 0; }
   if (window.WallpanelSwipe) { window.WallpanelSwipe.attach(byId('content'), { pages: swipePages, index: swipeIndex, show: swipeShow, allowed: function () { return !state.dialog && !(runtime && runtime.adminMode) && swipeIndex() >= 0; } }); }
@@ -625,7 +629,7 @@
   var initialHash=window.location.hash;
   if(runtime&&!initialHash){try{initialHash=window.sessionStorage.getItem('haWallpanel.panel.location') || '';}catch(_e){}}
   var route=window.WallpanelNavigation?window.WallpanelNavigation.parse(initialHash):{view:initialHash.replace('#','') || 'home',roomId:''};
-  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','advent'].indexOf(route.view)!==-1){state.view=route.view;}
+  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','advent','outside'].indexOf(route.view)!==-1){state.view=route.view;}
   if(route.roomId){state.roomId=route.roomId;}
   var requestedWeather=state.view==='weather';if(requestedWeather){state.view='home';}
   var requestedSettings=state.view==='settings';if(requestedSettings){state.view='apps';}

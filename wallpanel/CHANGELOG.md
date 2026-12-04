@@ -1,3 +1,13 @@
+## 1.22.0
+
+### Wetterseite
+- Freiwillige Seite links neben Home (Wolken-Symbol oder nach rechts wischen): Außentemperatur, Vorhersage, Wetterstation, wahlweise Regenradar
+- Je iPad unter Dieses Tablet → Startseite → Wetterseite einschalten
+
+### Räume ordnen
+- Unter „Name & Räume“ lassen sich die Räume mit ↑ und ↓ ordnen; die Reihenfolge gilt für die Kopfleiste und das Wischen
+- Beim Wischen wird die Seite nur noch verschoben, nicht mehr ausgeblendet
+
 ## 1.21.0
 
 ### Wischen zwischen den Seiten

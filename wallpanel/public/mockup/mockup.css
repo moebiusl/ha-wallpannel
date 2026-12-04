@@ -2045,3 +2045,32 @@ body.advent-full .advent-home { position: fixed; }
 .swipe-hint { display: none; position: fixed; z-index: 45; top: 50%; margin-top: -24px; max-width: 46%; padding: 13px 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 24px; background: #ead9c4; color: #33252c; font-size: 16px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.45); pointer-events: none; }
 .swipe-hint.is-left { left: 14px; }
 .swipe-hint.is-right { right: 14px; }
+
+/* Wetterseite links neben Home */
+.nav-item.nav-outside { min-width: 52px; }
+.nav-item.nav-outside svg { margin: 0; vertical-align: middle; }
+.outside-page { padding-bottom: 10px; }
+.outside-now { display: block; width: 100%; margin-bottom: 12px; padding: 18px 24px; text-align: left; color: inherit; font: inherit; }
+.outside-now .outside-icon, .outside-now > strong, .outside-now .outside-state { display: inline-block; vertical-align: middle; }
+.outside-now .outside-icon svg { width: 58px; height: 58px; margin-right: 18px; }
+.outside-now > strong { margin-right: 24px; font-size: 56px; font-weight: 200; }
+.outside-state { font-size: 21px; }
+.outside-state small { display: block; margin-top: 4px; font-size: 14px; color: #c1b4c9; }
+.outside-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+.outside-grid > .outside-card { box-sizing: border-box; width: -webkit-calc(50% - 12px); width: calc(50% - 12px); margin: 0 6px 12px; padding: 16px 18px; }
+.outside-grid > .outside-card.is-wide { width: -webkit-calc(100% - 12px); width: calc(100% - 12px); }
+.outside-card h3 { margin: 0 0 10px; font-size: 16px; }
+.outside-forecast { display: -webkit-flex; display: flex; }
+.outside-forecast article { -webkit-flex: 1; flex: 1; text-align: center; }
+.outside-forecast article strong, .outside-forecast article span, .outside-forecast article b, .outside-forecast article small { display: block; }
+.outside-forecast article span { min-height: 34px; font-size: 12px; color: #c1b4c9; }
+.outside-forecast article b { font-size: 24px; font-weight: 500; }
+.outside-row { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; padding: 7px 0; border-top: 1px solid #46384e; }
+.outside-row:first-child { border-top: 0; }
+.outside-row strong { margin-left: 12px; text-align: right; }
+@media (max-width: 680px) { .outside-grid > .outside-card { width: -webkit-calc(100% - 12px); width: calc(100% - 12px); } .outside-now > strong { font-size: 40px; } }
+/* Räume ordnen */
+.room-order { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.room-order label { -webkit-flex: 1; flex: 1; min-width: 0; }
+.room-order .room-move { min-width: 48px; min-height: 44px; margin: 2px 0 2px 8px; padding: 0; font-size: 20px; }
+.outside-choices { margin-top: 4px; padding-left: 14px; }

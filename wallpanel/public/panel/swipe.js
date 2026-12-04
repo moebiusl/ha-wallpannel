@@ -22,11 +22,12 @@ function blocked(target,stop){
 function attach(page,api){
   var touch=null,moving=false,hint=null;
   function reduced(){return !!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);}
-  function paint(x,opacity,ms){
-    var style=page.style;style.webkitTransition=ms?'-webkit-transform '+ms+'ms '+EASE+',opacity '+ms+'ms linear':'none';style.transition=ms?'transform '+ms+'ms '+EASE+',opacity '+ms+'ms linear':'none';
-    style.webkitTransform='translate3d('+Math.round(x)+'px,0,0)';style.transform='translate3d('+Math.round(x)+'px,0,0)';style.opacity=String(opacity);
+  /* Nur verschieben, nicht durchsichtig machen: schont alte iPads, und die Seite bleibt nie blass stehen. */
+  function paint(x,ms){
+    var style=page.style;style.webkitTransition=ms?'-webkit-transform '+ms+'ms '+EASE:'none';style.transition=ms?'transform '+ms+'ms '+EASE:'none';
+    style.webkitTransform='translate3d('+Math.round(x)+'px,0,0)';style.transform='translate3d('+Math.round(x)+'px,0,0)';
   }
-  function clear(){var style=page.style;style.webkitTransition='';style.transition='';style.webkitTransform='';style.transform='';style.opacity='';moving=false;}
+  function clear(){var style=page.style;style.webkitTransition='';style.transition='';style.webkitTransform='';style.transform='';moving=false;}
   /* Kleines Schild am Rand: wohin das Wischen führt. */
   function sign(dx,index){
     if(!hint){hint=document.createElement('div');hint.className='swipe-hint';hint.setAttribute('aria-hidden','true');document.body.appendChild(hint);}
@@ -52,19 +53,19 @@ function attach(page,api){
     }
     event.preventDefault();touch.dx=dx;
     var next=neighbour(touch.index,dx,api.pages().length);
-    paint(next<0?dx*.22:dx,1,0);sign(dx,next);
+    paint(next<0?dx*.22:dx,0);sign(dx,next);
   }
   function end(event){
     var done=touch;touch=null;hide();if(!done||!done.locked){return;}
     if(event&&event.cancelable){event.preventDefault();}
     var width=page.offsetWidth||1,next=neighbour(done.index,done.dx,api.pages().length),side=done.dx<0?-1:1;
     moving=true;
-    if(!event||event.type==='touchcancel'||next<0||!commits(done.dx,width,Date.now()-done.at)){paint(0,1,180);setTimeout(clear,200);return;}
+    if(!event||event.type==='touchcancel'||next<0||!commits(done.dx,width,Date.now()-done.at)){paint(0,180);setTimeout(clear,200);return;}
     if(reduced()){clear();api.show(next);return;}
-    paint(side*width,.2,OUT_MS);
+    paint(side*width,OUT_MS);
     setTimeout(function(){
-      api.show(next);paint(-side*width*.38,.2,0);
-      void page.offsetWidth;paint(0,1,IN_MS);setTimeout(clear,IN_MS+30);
+      api.show(next);paint(-side*width*.38,0);
+      void page.offsetWidth;paint(0,IN_MS);setTimeout(clear,IN_MS+30);
     },OUT_MS);
   }
   page.addEventListener('touchstart',start,false);page.addEventListener('touchmove',move,false);

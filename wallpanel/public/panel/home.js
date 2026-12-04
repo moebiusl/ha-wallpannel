@@ -5,6 +5,9 @@ var MAIN=[['camera','Kamera'],['rooms','Meine Räume'],['weather','Wetter groß'
 var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste','Abfall'],['music','Musik'],['climate','Raumklima'],['house','Hausübersicht'],['notices','Hinweise'],['advent','Adventskalender']];
 var SIDE=[['show','Anzeigen'],['hide','Ab 4 Räumen ausblenden']];
 var DEFAULT_TILES=['weather','energy','gate'];
+/* Abschnitte der optionalen Wetterseite links neben Home. */
+var OUTSIDE=[['forecast','Vorhersage'],['station','Wetterstation'],['radar','Regenradar']];
+var OUTSIDE_NEW=['forecast','station'];
 var TILE=256,RADAR_MS=300000,SEND_DELAY=800;
 
 function known(list,id){for(var i=0;i<list.length;i++){if(list[i][0]===id){return true;}}return false;}
@@ -13,6 +16,8 @@ function settings(stored){
   var s=stored||{},tiles=[],source=(s.tiles||[]).concat(DEFAULT_TILES,['waste','music','climate']);
   for(var i=0;i<source.length&&tiles.length<3;i++){if(known(TILES,source[i])&&tiles.indexOf(source[i])<0){tiles.push(source[i]);}}
   var result={main:known(MAIN,s.main)?s.main:'camera',tiles:tiles,side:known(SIDE,s.side)?s.side:'show'};
+  /* Nur gesetzt, wenn die Wetterseite eingeschaltet ist. */
+  if(s.outside&&typeof s.outside.length==='number'){var blocks=[];for(var j=0;j<s.outside.length;j++){if(known(OUTSIDE,s.outside[j])&&blocks.indexOf(s.outside[j])<0){blocks.push(s.outside[j]);}}result.outside=blocks;}
   return result;
 }
 
@@ -121,7 +126,8 @@ function create(ctx){
   }
   function main(kind){return kind==='rooms'?roomsPanel():kind==='weather'?weatherPanel():ui.homeCamera();}
   function loadRadar(){
-    if(radarBusy||document.hidden||ui.state.view!=='home'||current().main!=='weather'||radarAt&&Date.now()-radarAt<RADAR_MS){return;}
+    var wanted=ui.state.view==='home'&&current().main==='weather'||ui.state.view==='outside'&&(current().outside||[]).indexOf('radar')>=0;
+    if(radarBusy||document.hidden||!wanted||radarAt&&Date.now()-radarAt<RADAR_MS){return;}
     radarBusy=true;ctx.request('GET','/api/radar',null,function(err,data){radarBusy=false;radarAt=Date.now();if(!err){radar=data;}else{radarAt=Date.now()-RADAR_MS+60000;}ctx.changed();});
   }
 
@@ -162,9 +168,13 @@ function create(ctx){
     for(var i=0;i<3;i++){html+=select('tabletTile'+i,'Kachel oben '+(i+1),TILES,s.tiles[i]);}
     html+='<p class="field wide muted">„Adventskalender“ als Kachel zeigt die Weihnachtskarte an dieser Stelle; nur dort klingelt auch das Popup.</p>';
     html+=select('tabletSide','Rechte Spalte bei „Meine Räume“',SIDE,s.side);
+    var on=!!s.outside,chosen=s.outside||OUTSIDE_NEW;
+    html+='<div class="field wide settings-heading"><h3>Wetterseite</h3></div><div class="field wide"><label class="checkbox-line"><input id="tabletOutside" type="checkbox"'+(on?' checked':'')+'>Wetterseite links neben Home</label><div class="outside-choices">';
+    for(var j=0;j<OUTSIDE.length;j++){html+='<label class="checkbox-line"><input type="checkbox" name="outsideBlock" value="'+OUTSIDE[j][0]+'"'+(chosen.indexOf(OUTSIDE[j][0])>=0?' checked':'')+'>'+OUTSIDE[j][1]+'</label>';}
+    html+='</div></div>';
     return html+'<div class="field wide"><p class="muted">Ohne rechte Spalte zeigt die Kachel „Hinweise“ die neueste Meldung.</p></div><div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
   }
-  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide');return {main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};}
+  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide'),page=form.querySelector('#tabletOutside'),result={main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};if(page&&page.checked){var boxes=form.querySelectorAll('[name=outsideBlock]');result.outside=[];for(var k=0;k<boxes.length;k++){if(boxes[k].checked){result.outside.push(boxes[k].value);}}}return result;}
   function formOf(node){while(node&&node.nodeName!=='FORM'){node=node.parentNode;}return node;}
   function setSelect(form,id,value){var node=form.querySelector('#'+id);if(node){node.value=value;node.setAttribute('data-value',value);}}
   /* Jede Kachel nur einmal: Wird eine doppelt gewählt, tauschen die beiden ihre Plätze. */
@@ -185,7 +195,7 @@ function create(ctx){
     if(name==='home-heat-open'){var heat=find(ctx.model().climates,id);if(heat){heatId=id;openList('Heizung · '+roomName(heat.room),'home-heat');}return true;}
     return false;
   }
-  return {settings:current,roomCount:function(){return ownRooms().length;},wide:wide,drop:drop,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
+  return {settings:current,radar:radarMap,roomCount:function(){return ownRooms().length;},wide:wide,drop:drop,tile:tile,main:main,fields:fields,collect:collect,change:change,action:action,tick:function(){settle();loadRadar();updateDialog();}};
 }
 var api={settings:settings,create:create};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelHome=api;}
