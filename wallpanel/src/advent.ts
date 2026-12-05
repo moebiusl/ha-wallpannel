@@ -9,22 +9,94 @@ import path from "path";
 
 export interface AdventTask {
   title: string; text: string; answers?: string[]; reveal?: string;
-  /** "number" zeigt den Ziffernblock, "hold" ist die Aufgabe mit zwei Geräten. */
-  input?: "number" | "text" | "hold";
+  /** "number" zeigt den Ziffernblock, "hold" ist die Aufgabe mit zwei Geräten.
+   *  "pick" (mehrere auswählen), "sort" (Reihenfolge legen) und "words" (eines antippen) arbeiten mit `items`.
+   *  "abc" ist die Buchstabentastatur für Geheimschriften (Legekärtchen würden die Lösung verraten).
+   *  "puzzle", "memory", "sequence" und "nonogram" sind kleine Spiele; geprüft wird immer hier.
+   *  "wipe" ist ein Bild unter Schnee zum Freiwischen, "lock" schiebt Fundkarten in Fächer. */
+  input?: "number" | "text" | "abc" | "hold" | "pick" | "sort" | "words" | "puzzle" | "memory" | "sequence" | "nonogram" | "wipe" | "lock" | "spell" | "choice" | "match"
+    | "pairs" | "sudoku" | "circuit" | "maze" | "stars" | "spots" | "lens" | "flash" | "code" | "piano" | "arcade";
+  items?: Array<{ id: string; label: string; image?: string; icons?: string[]; break?: boolean; note?: string; sound?: string; pair?: string }>;
+  /** "memory": zwei Namen spielen abwechselnd gegeneinander. */
+  duel?: string[];
+  /** Symbole in Reihen, die zur Frage gehören. */
+  grid?: string[][];
+  puzzle?: { image: string; rows: number; cols: number; shuffle: number[] };
+  rounds?: string[][];
+  nonogram?: { rows: number[][]; cols: number[][] };
   emoji?: string[]; images?: string[]; audio?: string[];
+  /** Nach der Lösung rechnet eine Animation die Quersumme der Antwort vor. */
+  digitSum?: boolean;
+  /** Erklärt nach der richtigen Antwort, was die große Zahl bedeutet. */
+  praise?: string;
+  /** "spell": Buchstabenkästchen; `pool` sind die angebotenen Buchstaben, sonst genau die der Lösung. */
+  pool?: string;
+  /** Tipp, den man auf Wunsch aufklappt. */
+  help?: string;
+  /** Nach der Lösung zählt eine Animation die Buchstaben. */
+  countLetters?: boolean;
+  /** Zahlenfeld mit Doppelpunkt. */
+  mask?: "time";
+  /** "match": Schattenumrisse in Viererreihen; `want` ist die passende Karte, ohne `want` bleibt der Platz leer. */
+  shadows?: Array<{ image: string; want?: string }>;
+  /** Beschriftungen unter den Symbolen aus `grid`. */
+  gridText?: string[][];
+  /** Beschriftungen der Hörknöpfe aus `audio`; ohne sie heißen sie „Lied 1“ usw. */
+  audioLabels?: string[];
+  /** "sudoku": 4×4 mit Vorgaben, 0 ist frei. */
+  sudoku?: number[][];
+  /** "circuit": Leitungsstücke zum Drehen; Strom von links oben nach rechts unten. */
+  circuit?: { cols: number; tiles: Array<{ shape: "straight" | "corner"; rotation: number }> };
+  /** "maze": Zeilen mit S (Start), Z (Ziel), # (Wand) und Punkten. */
+  maze?: string[];
+  /** "stars": Punkte in Prozent, in Reihenfolge zu verbinden. */
+  stars?: number[][];
+  /** "spots": Stellen in den Bildern aus `images`, in Prozent der Breite und Höhe. */
+  spots?: Array<{ id: string; x: number; y: number; r: number }>;
+  /** "lens": Zeichen, die nur unter der Lupe erscheinen: [x, y, Zeichen]. */
+  lens?: { image: string; letters: Array<[number, number, string]> };
+  /** "flash": Bilder, die man sich kurz merkt, bevor die Auswahl erscheint. */
+  flash?: { seconds: number; images: string[] };
+  /** "piano": Tasten mit Tönen. */
+  keys?: Array<{ label: string; sound: string }>;
+  /** "spell" mit mehreren Wörtern: jedes Wort bekommt nur seine eigenen Buchstaben. */
+  split?: boolean;
+  /** "arcade": ein Spiel aus der Spielhalle mit festem Ziel; gespielt wird auf dem iPad, die Lösung heißt „geschafft“. */
+  arcade?: { game: string; goal: number; together?: boolean };
+  /** "lock": Funde, die in einem früheren Schritt schon eingesetzt wurden. */
+  spent?: string[];
+  /** "pick": Die Sachen werden in ein gezeichnetes Ziel gezogen. */
+  into?: "boot";
+  /** "lock": Die Fächer liegen unter dem Bild, damit nichts verdeckt wird. */
+  below?: boolean;
 }
 export interface AdventDay {
   day: number; date: string; release: string; popup?: boolean;
-  type: "sum" | "association" | "exclude";
+  /** "digits": Ziffernsumme (Rechenweg in `explain`); "reveal": nach vier Lösungen steht der Hinweis fest. */
+  type: "sum" | "association" | "exclude" | "digits" | "reveal";
   numbers?: number[];
   tasks: Record<string, AdventTask>;
-  team: { question?: string; answers?: string[]; hint: string; explain?: string };
+  team: { question?: string; answers?: string[]; hint: string; explain?: string; input?: "abc"; symbol?: string; note?: string; series?: { key: string; at: number } };
+}
+/** Story-Kapitel: Schritte nacheinander, erst wenn die nötigen Tage geschafft sind. */
+export interface AdventChapter {
+  id: string; day: number; date: string; release: string; title: string;
+  requires: number[]; intro: string; image?: string; steps: AdventTask[];
+  outro: string; outroImage?: string;
+  /** Kleines Bild für die Station in der Übersicht; `coverDone` erst, wenn das Kapitel geschafft ist. */
+  cover?: string; coverDone?: string;
+  call?: { caller: string; text: string; ring?: string; voice?: string };
+  /** Ein Spiel, das erst das geschaffte Kapitel für „Games“ freischaltet. */
+  game?: string;
 }
 export interface AdventBundle {
   profiles: Array<{ id: string; name: string }>;
+  /** Namen zur Auswahl in der Bestenliste der Games; sonst die Profile. */
+  players?: string[];
   /** Letzter Tag, an dem die Karte noch gezeigt wird (JJJJ-MM-TT). */
   until: string;
   days: AdventDay[];
+  chapters?: AdventChapter[];
   assets: Record<string, { type: string; data: string }>;
 }
 
@@ -66,9 +138,68 @@ function matches(answers: string[] | undefined, given: unknown): boolean {
   return value !== "" && (answers || []).some((answer) => normalizeAnswer(answer) === value);
 }
 
+/** Stromweg: Seiten 0 oben, 1 rechts, 2 unten, 3 links; die Quelle liegt links vom ersten Stück, die Lampe rechts vom letzten. */
+export function circuitLit(circuit: NonNullable<AdventTask["circuit"]>, turns: number[]): boolean {
+  const { cols, tiles } = circuit, rows = tiles.length / cols;
+  const ports = (i: number) => (tiles[i].shape === "straight" ? [1, 3] : [1, 2]).map((side) => (side + turns[i]) % 4);
+  let at = 0, entry = 3;
+  for (let step = 0; step <= tiles.length * 4; step++) {
+    const open = ports(at);
+    if (!open.includes(entry)) { return false; }
+    const out = open.find((side) => side !== entry)!;
+    if (at === tiles.length - 1 && out === 1) { return true; }
+    const row = Math.floor(at / cols) + [-1, 0, 1, 0][out], col = at % cols + [0, 1, 0, -1][out];
+    if (row < 0 || row >= rows || col < 0 || col >= cols) { return false; }
+    at = row * cols + col; entry = (out + 2) % 4;
+  }
+  return false;
+}
+/** Der Weg aus Pfeilen (U, R, D, L) muss ohne Wandberührung auf dem Ziel enden. */
+export function mazeSolved(maze: string[], moves: string): boolean {
+  let row = maze.findIndex((line) => line.includes("S")), col = maze[row]?.indexOf("S") ?? -1;
+  if (col < 0 || moves.length > 40) { return false; }
+  for (const move of moves) {
+    const step = ({ U: [-1, 0], R: [0, 1], D: [1, 0], L: [0, -1] } as Record<string, number[]>)[move];
+    if (!step) { return false; }
+    row += step[0]; col += step[1];
+    if (!maze[row]?.[col] || maze[row][col] === "#") { return false; }
+  }
+  return maze[row][col] === "Z";
+}
+/** Symbolcode: wie viele Zeichen kommen vor, wie viele stehen schon richtig. */
+export function codeFeedback(task: AdventTask, given: string): { symbols: number; places: number } {
+  const wanted = (task.answers?.[0] || "").split(","), parts = given.split(","), tried = parts.length === wanted.length && new Set(parts).size === wanted.length ? parts : [];
+  return { symbols: tried.filter((id) => wanted.includes(id)).length, places: tried.filter((id, i) => wanted[i] === id).length };
+}
+
+/** Antworten der Antipp-Rätsel sind Kennungen: "pick", "spots", Paare ohne, alles andere mit Reihenfolge. */
+function solves(task: AdventTask, given: unknown): boolean {
+  const input = task.input, value = String(given ?? "");
+  if (!input || input === "number" || input === "text" || input === "abc" || input === "spell") { return matches(task.answers, given); }
+  if (input === "circuit") { const turns = value.split(",").map(Number); return !!task.circuit && turns.length === task.circuit.tiles.length && turns.every((turn) => turn >= 0 && turn < 4 && Number.isInteger(turn)) && circuitLit(task.circuit, turns); }
+  if (input === "maze") { return !!task.maze && mazeSolved(task.maze, value); }
+  const flat = (text: string) => input === "pick" || input === "spots" ? text.split(",").sort().join(",")
+    : input === "memory" ? text.split(",").map((pair) => pair.split("+").sort().join("+")).sort().join(",")
+    : input === "pairs" ? text.split(",").sort().join(",") : text;
+  return value !== "" && (task.answers || []).some((answer) => flat(answer) === flat(value));
+}
+/** Für Protokoll und Verwaltung: Kennungen wieder als Wörter. */
+function readable(task: AdventTask | undefined, value: string): string {
+  if (task?.input === "puzzle") { return "Bild zusammensetzen"; }
+  if (task?.input === "memory") { return "alle Paare"; }
+  if (task?.input === "nonogram") { return value.replace(/(.{5})(?=.)/g, "$1 "); }
+  if (task?.input === "sudoku") { return value.replace(/(.{4})(?=.)/g, "$1 "); }
+  if (task?.input === "circuit") { return "Leitung gedreht"; }
+  if (task?.input === "arcade") { return "Spielziel erreicht"; }
+  if (task?.input === "maze") { return value.replace(/U/g, "↑").replace(/R/g, "→").replace(/D/g, "↓").replace(/L/g, "←"); }
+  if (!task?.items) { return value; }
+  return value.split(",").map((part) => part.split("+").map((id) => task.items!.find((item) => item.id === id)?.label || id).join(" + ")).join(", ");
+}
+
 interface Progress { startedAt?: number; solvedAt?: number; fails: number; streak: number; lockedUntil?: number }
 interface State {
   progress: Record<string, Progress>;
+  chapters: Record<string, Progress & { step: number }>;
   team: Record<string, Progress>;
   releases: Record<string, number>;
   popup: { id: string; at: number; day: number; targets: string[] } | null;
@@ -88,7 +219,7 @@ interface State {
   offset?: number;
   run?: number;
 }
-const emptyState = (): State => ({ progress: {}, team: {}, releases: {}, popup: null, cards: [], partners: [], dismissed: [], opened: {}, log: [] });
+const emptyState = (): State => ({ progress: {}, chapters: {}, team: {}, releases: {}, popup: null, cards: [], partners: [], dismissed: [], opened: {}, log: [] });
 
 export class AdventError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -113,7 +244,10 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   const profile = (id: string) => bundle.profiles.find((entry) => entry.id === id);
   /* Hörproben: Fremde Musik gehört nicht ins öffentliche Repository. Sie wird in der Verwaltung hochgeladen und liegt nur beim Add-on. */
   const mediaDir = path.join(path.dirname(stateFile), "advent-media");
-  const slots = () => bundle.days.flatMap((day) => Object.values(day.tasks).flatMap((t) => (t.audio || []).flatMap((name) => [name, `${name}_lang`])));
+  const chapters = () => bundle.chapters || [];
+  /** Die Anrufstimme liegt dabei, darf aber in der Verwaltung durch eine eigene Aufnahme ersetzt werden. */
+  const voices = () => chapters().flatMap((c) => c.call?.voice ? [c.call.voice] : []);
+  const slots = () => [...bundle.days.flatMap((day) => Object.values(day.tasks).flatMap((t) => (t.audio || []).flatMap((name) => [name, `${name}_lang`]))), ...voices()];
   const mediaFile = (name: string) => slots().includes(name) && /^[a-z0-9_-]{1,40}$/i.test(name) ? path.join(mediaDir, `${name}.mp3`) : "";
   const hasMedia = (name: string) => Object.prototype.hasOwnProperty.call(bundle.assets, name) || !!mediaFile(name) && fs.existsSync(mediaFile(name));
   function storeMedia(name: string, data: unknown): void {
@@ -140,13 +274,14 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   const lockedFor = (progress?: Progress) => Math.max(0, Math.ceil(((progress?.lockedUntil || 0) - clock()) / 1000));
 
   /** Falsche Antworten: beliebig viele, nach drei in Folge zehn Sekunden Pause. */
-  function judge(progress: Progress, answers: string[] | undefined, given: unknown, who: string) {
+  function judge(progress: Progress, task: AdventTask, given: unknown, who: string) {
     if (lockedFor(progress)) { return { correct: false, lockedFor: lockedFor(progress) }; }
-    if (matches(answers, given)) { progress.solvedAt = clock(); progress.streak = 0; note(`${who}: richtig gelöst`); save(); return { correct: true, lockedFor: 0 }; }
-    progress.fails++; progress.streak++; note(`${who}: falsch („${String(given).slice(0, 30)}“)`);
-    if (progress.streak >= 3) { progress.streak = 0; progress.lockedUntil = clock() + LOCK_MS; }
+    if (solves(task, given)) { progress.solvedAt = clock(); progress.streak = 0; note(`${who}: richtig gelöst`); save(); return { correct: true, lockedFor: 0 }; }
+    progress.fails++; progress.streak++; note(`${who}: falsch („${readable(task, String(given)).slice(0, 60)}“)`);
+    // Beim Symbolcode gehört das Ausprobieren dazu: keine Pause, dafür eine Rückmeldung.
+    if (progress.streak >= 3 && task.input !== "code") { progress.streak = 0; progress.lockedUntil = clock() + LOCK_MS; }
     save();
-    return { correct: false, lockedFor: lockedFor(progress) };
+    return { correct: false, lockedFor: lockedFor(progress), ...(task.input === "code" ? { feedback: codeFeedback(task, String(given)) } : {}) };
   }
 
   // Die Anmeldung der Verwaltung läuft mit der echten Uhr: Das Uhrverstellen im Testmodus meldet niemanden ab.
@@ -174,23 +309,89 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
       Object.assign(hold, { id: hold.id + 1, day: day.day, starter: tablet, openUntil: clock() + HOLD_OPEN_MS, since: 0 });
       hold.seen.clear();
     }
+    return { day: day.day, profile: who, ...taskContent(content, progress, `${day.day}:${who}`) };
+  }
+  const digits = (content: AdventTask, progress?: Progress) => content.digitSum && progress?.solvedAt ? content.answers?.[0] || "" : "";
+  const praise = (content: AdventTask, progress?: Progress) => progress?.solvedAt ? content.praise || "" : "";
+  const counted = (content: AdventTask, progress?: Progress) => content.countLetters && progress?.solvedAt ? content.answers?.[0] || "" : "";
+  /** Was das iPad von einer Aufgabe sehen darf: nie die Lösung. */
+  function taskContent(content: AdventTask, progress: Progress, seed: string) {
+    const known = (name?: string) => name && bundle.assets[name] ? name : "";
     return {
-      day: day.day, profile: who, solved: !!progress.solvedAt, reveal: progress.solvedAt ? content.reveal || "" : "", lockedFor: lockedFor(progress),
+      solved: !!progress.solvedAt, reveal: progress.solvedAt ? content.reveal || "" : "", lockedFor: lockedFor(progress), digits: digits(content, progress), praise: praise(content, progress),
       title: content.title, text: content.text, input: content.input || "text", emoji: content.emoji || [],
-      letters: (content.input || "text") === "text" && !progress.solvedAt ? scramble(content.answers?.[0] || "", `${day.day}:${who}`) : [],
+      letters: ((content.input || "text") === "text" || content.input === "spell") && !progress.solvedAt && !content.split ? scramble(content.input === "spell" && content.pool || content.answers?.[0] || "", seed) : [],
+      groups: content.input === "spell" && content.split && !progress.solvedAt ? (content.answers?.[0] || "").split(" ").map((word, i) => scramble(word, `${seed}:${i}`)) : [],
+      boxes: content.input === "spell" ? (content.answers?.[0] || "").split(" ").map((word) => word.length) : [],
+      shadows: (content.shadows || []).map((slot) => ({ image: known(slot.image), want: slot.want || "" })),
+      help: content.help || "", below: !!content.below, into: content.into === "boot" ? "boot" : "", spent: content.spent || [], mask: content.mask || "", gridText: content.gridText || [], counted: counted(content, progress),
+      items: (content.items || []).map((item) => ({ id: item.id, label: item.label, image: known(item.image), icons: (item.icons || []).filter((name) => !!known(name)), break: !!item.break, note: item.note || "", ...(item.sound ? { sound: item.sound } : {}), ...(item.pair ? { pair: item.pair } : {}) })),
+      duel: content.duel || null,
+      wanted: content.input === "pick" || content.input === "lock" || content.input === "code" || content.input === "piano" ? (content.answers?.[0] || "").split(",").length : 0,
+      sudoku: content.sudoku || null, circuit: content.circuit || null, maze: content.maze || null, stars: content.stars || null,
+      arcade: content.arcade || null, spots: content.spots || null, lens: content.lens || null, flash: content.flash || null,
+      keys: (content.keys || []).map((entry) => ({ label: entry.label, sound: entry.sound })),
+      grid: content.grid || [], puzzle: content.puzzle || null, rounds: content.rounds || [], nonogram: content.nonogram || null,
       images: (content.images || []).filter((name) => !!bundle.assets[name]), missingImages: (content.images || []).some((name) => !bundle.assets[name]),
-      audio: (content.audio || []).filter(hasMedia).map((name) => ({ short: name, long: hasMedia(`${name}_lang`) ? `${name}_lang` : "" })),
+      audio: (content.audio || []).map((name, i) => ({ short: name, long: hasMedia(`${name}_lang`) ? `${name}_lang` : "", ...(content.audioLabels?.[i] ? { label: content.audioLabels[i] } : {}) })).filter((entry) => hasMedia(entry.short)),
       missingAudio: (content.audio || []).some((name) => !hasMedia(name))
     };
+  }
+
+  /* ── Story-Kapitel ── */
+  const chapterReleaseAt = (c: AdventChapter) => state.releases[c.id] ?? berlinTime(c.date, c.release);
+  const chapterDone = (c: AdventChapter) => !!state.chapters[c.id]?.solvedAt;
+  const missingDays = (c: AdventChapter) => c.requires.filter((number) => { const day = bundle.days.find((entry) => entry.day === number); return !day || !released(day) || !teamDone(day); });
+  /** Kapitel bauen aufeinander auf. */
+  const waitingChapter = (c: AdventChapter) => chapters().slice(0, chapters().indexOf(c)).find((earlier) => !chapterDone(earlier));
+  function chapterSummary(c: AdventChapter) {
+    const isReleased = clock() >= chapterReleaseAt(c), done = chapterDone(c);
+    const missing = isReleased && !done ? missingDays(c) : [], waits = isReleased && !done ? waitingChapter(c) : undefined;
+    return { id: c.id, day: c.day, releaseAt: chapterReleaseAt(c), released: isReleased, title: isReleased ? c.title : "", cover: isReleased ? done && c.coverDone || c.cover || "" : "", done, missing, waitsFor: waits?.title || "", ready: isReleased && !done && !missing.length && !waits, call: done && !!c.call };
+  }
+  function openChapter(id: unknown): AdventChapter {
+    const found = chapters().find((c) => c.id === String(id));
+    if (!found || clock() < chapterReleaseAt(found)) { throw new AdventError(404, "Dieses Kapitel ist noch zu."); }
+    if (!chapterDone(found) && (missingDays(found).length || waitingChapter(found))) { throw new AdventError(400, "Dafür fehlt euch noch etwas."); }
+    return found;
+  }
+  /** Was ein Kapitel geordnet hat, bleibt am Ende sichtbar. */
+  function orderedRows(c: AdventChapter) {
+    const step = [...c.steps].reverse().find((entry) => entry.shadows);
+    return (step?.shadows || []).map((slot) => { const item = step!.items?.find((entry) => entry.id === slot.want); return { image: slot.image, label: item?.label || "" }; });
+  }
+  function chapter(id: unknown) {
+    const c = openChapter(id), progress = state.chapters[c.id] || (state.chapters[c.id] = { fails: 0, streak: 0, step: 0 }), done = !!progress.solvedAt;
+    const step = done ? null : c.steps[progress.step];
+    return {
+      id: c.id, title: c.title, done, intro: c.intro, image: c.image || "", step: done ? c.steps.length : progress.step, steps: c.steps.length,
+      task: step ? taskContent(step, { fails: progress.fails, streak: progress.streak, lockedUntil: progress.lockedUntil }, `${c.id}:${progress.step}`) : null,
+      outro: done ? c.outro : "", outroImage: done ? c.outroImage || "" : "", rows: done ? orderedRows(c) : [],
+      call: done && c.call ? { caller: c.call.caller, text: c.call.text, ring: c.call.ring || "", voice: c.call.voice || "" } : null
+    };
+  }
+  function chapterAnswer(id: unknown, number: unknown, given: unknown) {
+    const c = openChapter(id), progress = state.chapters[c.id] || (state.chapters[c.id] = { fails: 0, streak: 0, step: 0 });
+    // Ein zweites iPad, das noch beim vorigen Schritt steht, rückt nur nach.
+    if (progress.solvedAt || Number(number) !== progress.step) { return { correct: true, lockedFor: 0, chapter: chapter(c.id) }; }
+    const attempt: Progress = { fails: progress.fails, streak: progress.streak, lockedUntil: progress.lockedUntil };
+    const result = judge(attempt, c.steps[progress.step], given, `${c.title}, Schritt ${progress.step + 1}`);
+    progress.fails = attempt.fails; progress.streak = attempt.streak; progress.lockedUntil = attempt.lockedUntil;
+    if (result.correct) {
+      progress.step++; progress.lockedUntil = 0;
+      if (progress.step >= c.steps.length) { progress.solvedAt = clock(); note(`${c.title}: Kapitel geschafft`); }
+    }
+    save();
+    return { ...result, chapter: chapter(c.id) };
   }
   function answer(name: unknown, number: unknown, given: unknown) {
     const who = person(name), day = openDay(number), content = day.tasks[who];
     if (!content || content.input === "hold") { throw new AdventError(400, "Diese Aufgabe wird anders gelöst."); }
     const progress = entry(state.progress, key(day.day, who));
-    if (progress.solvedAt) { return { correct: true, lockedFor: 0, reveal: content.reveal || "", dayDone: teamDone(day) }; }
-    const result = judge(progress, content.answers, given, `${profile(who)!.name}, Türchen ${day.day}`);
+    if (progress.solvedAt) { return { correct: true, lockedFor: 0, reveal: content.reveal || "", digits: digits(content, progress), praise: praise(content, progress), counted: counted(content, progress), dayDone: teamDone(day) }; }
+    const result = judge(progress, content, given, `${profile(who)!.name}, Türchen ${day.day}`);
     if (result.correct && teamDone(day)) { note(`Türchen ${day.day}: gemeinsames Ergebnis freigeschaltet`); save(); }
-    return { ...result, reveal: result.correct ? content.reveal || "" : "", dayDone: result.correct && teamDone(day) };
+    return { ...result, reveal: result.correct ? content.reveal || "" : "", digits: digits(content, progress), praise: praise(content, progress), counted: counted(content, progress), dayDone: result.correct && teamDone(day) };
   }
   /** Die gemeinsame Frage darf an jedem Tablet beantwortet werden, sobald alle vier gelöst haben. */
   function teamAnswer(number: unknown, given: unknown) {
@@ -198,7 +399,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     if (!day.team.question || !complete(day)) { throw new AdventError(400, "Erst müssen alle vier Aufgaben gelöst sein."); }
     const progress = entry(state.team, day.day);
     if (progress.solvedAt) { return { correct: true, lockedFor: 0 }; }
-    const result = judge(progress, day.team.answers, given, `Gemeinsame Frage, Türchen ${day.day}`);
+    const result = judge(progress, { title: "", text: "", answers: day.team.answers }, given, `Gemeinsame Frage, Türchen ${day.day}`);
     if (result.correct) { note(`Türchen ${day.day}: gemeinsames Ergebnis freigeschaltet`); save(); }
     return result;
   }
@@ -256,7 +457,14 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
         if (!done) { result.letters = scramble(day.team.answers?.[0] || "", `${day.day}:team`); }
       }
     }
-    if (done) { result.hint = day.team.hint; result.explain = day.team.explain || ""; }
+    if (all && day.team.question) { result.teamInput = day.team.input || ""; if (day.team.input === "abc") { delete result.letters; } }
+    if (done) { result.hint = day.team.hint; result.explain = day.team.explain || ""; result.symbol = day.team.symbol || ""; result.note = day.team.note || ""; }
+    // Wort in Teilen über mehrere Tage: gezeigt wird nur, was schon erspielt ist.
+    if (done && day.team.series) {
+      const parts = bundle.days.filter((other) => other.team.series?.key === day.team.series!.key);
+      result.series = Array.from({ length: parts.length }, (_, at) => { const found = parts.find((other) => other.team.series!.at === at); return found && released(found) && teamDone(found) ? found.team.hint : ""; });
+      result.seriesAt = day.team.series.at;
+    }
     return result;
   }
   const cardList = () => state.chosen || state.cards.length ? state.cards : defaultCards();
@@ -292,11 +500,30 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     }
     return null;
   }
+  /** Spielhalle: Ein Spiel gehört ab dem Lösen seines Türchens allen; nach dem Kalender sind alle frei. */
+  function arcadeGames() {
+    const over = clock() >= berlinTime(bundle.until, "00:00") + 86400000, found = new Map<string, { game: string; day: number; unlocked: boolean }>();
+    for (const day of [...bundle.days].sort((a, b) => a.day - b.day)) {
+      for (const [who, t] of Object.entries(day.tasks)) {
+        if (!t.arcade) { continue; }
+        const unlocked = over || released(day) && solved(day, who), known = found.get(t.arcade.game);
+        if (!known || unlocked && !known.unlocked) { // Namen verraten erst erspielte Spiele.
+        found.set(t.arcade.game, { game: unlocked ? t.arcade.game : "", day: day.day, unlocked }); }
+      }
+    }
+    for (const c of chapters()) {
+      if (!c.game) { continue; }
+      const unlocked = over || chapterDone(c);
+      found.set(c.game, { game: unlocked ? c.game : "", day: c.day, unlocked });
+    }
+    return [...found.values()];
+  }
   function publicState(tablet: string) {
     const now = clock(), days = [...bundle.days].sort((a, b) => a.day - b.day);
     return {
       enabled: now < berlinTime(bundle.until, "00:00") + 86400000, now, card: hasCard(tablet),
       profiles: bundle.profiles.map((p) => ({ id: p.id, name: p.name })),
+      players: bundle.players || bundle.profiles.map((p) => p.name),
       days: days.filter(released).map(summary),
       next: nextDoor(days),
       popup: popupFor(tablet), hold: holdState(tablet),
@@ -304,16 +531,30 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
       teamOpen: days.some((day) => released(day) && Object.keys(day.tasks).some((who) => day.tasks[who].input === "hold" && !solved(day, who))),
       sounds: { success: !!bundle.assets.successSound, popup: !!bundle.assets.popupSound, door: !!bundle.assets.doorSound, team: !!bundle.assets.teamSound },
       // Alle Türchen für die Hinweis-Seite; ein Hinweis steht erst drin, wenn der Tag geschafft ist.
-      hints: days.map((day) => ({ day: day.day, hint: released(day) && teamDone(day) ? day.team.hint : "" }))
+      hints: days.map((day) => ({ day: day.day, hint: released(day) && teamDone(day) ? day.team.hint : "", symbol: released(day) && teamDone(day) ? day.team.symbol || "" : "" })),
+      chapters: chapters().map(chapterSummary),
+      games: arcadeGames()
     };
   }
+  const uses = (t: AdventTask, name: string) => (t.shadows || []).some((slot) => slot.image === name) || (t.images || []).includes(name) || (t.emoji || []).includes(`@${name}`) || t.puzzle?.image === name ||
+    t.lens?.image === name || (t.flash?.images || []).includes(name) || (t.keys || []).some((entry) => entry.sound === name) ||
+    (t.items || []).some((item) => item.image === name || item.sound === name || (item.icons || []).includes(name)) || (t.grid || []).some((row) => row.includes(name));
   /** Bild und Töne der Karte sind immer abrufbar, Medien einer Aufgabe erst nach der Freischaltung. */
   function asset(name: string) {
     const base = name.replace(/_lang$/, "");
     const open = ["card", "popupSound", "doorSound", "successSound", "teamSound"].includes(name) ||
-      bundle.days.some((day) => released(day) && Object.values(day.tasks).some((t) => (t.images || []).includes(name) || (t.audio || []).includes(base) || (t.emoji || []).includes(`@${name}`)));
+      bundle.days.some((day) => released(day) && (Object.values(day.tasks).some((t) => uses(t, name) || (t.audio || []).includes(base)) || teamDone(day) && day.team.symbol === name)) ||
+      chapters().some((c) => {
+        if (clock() < chapterReleaseAt(c)) { return false; }
+        if (c.cover === name || c.coverDone === name && chapterDone(c)) { return true; }
+        if (!chapterDone(c) && (missingDays(c).length || waitingChapter(c))) { return false; }
+        const done = chapterDone(c), reached = state.chapters[c.id]?.step || 0;
+        // Bilder späterer Schritte, Schlussbild und Anruf erst, wenn man dort ist.
+        return c.image === name || c.cover === name || c.steps.slice(0, reached + 1).some((step) => uses(step, name)) || done && (c.outroImage === name || c.call?.ring === name || c.call?.voice === name);
+      });
     if (!open || !hasMedia(name)) { return null; }
-    const found = Object.prototype.hasOwnProperty.call(bundle.assets, name) ? bundle.assets[name] : null;
+    const own = voices().includes(name) && fs.existsSync(mediaFile(name));
+    const found = !own && Object.prototype.hasOwnProperty.call(bundle.assets, name) ? bundle.assets[name] : null;
     return found ? { type: found.type, body: Buffer.from(found.data, "base64") } : { type: "audio/mpeg", body: fs.readFileSync(mediaFile(name)) };
   }
 
@@ -332,6 +573,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   function overview() {
     return {
       now: clock(), testMode, log: state.log.slice(0, 150), media: slots().map((name) => ({ name, present: hasMedia(name) })), profiles: bundle.profiles.map((p) => ({ id: p.id, name: p.name })),
+      chapters: chapters().map((c) => ({ ...chapterSummary(c), title: c.title, date: c.date, step: state.chapters[c.id]?.step || 0, steps: c.steps.length, doneAt: state.chapters[c.id]?.solvedAt || 0 })),
       days: [...bundle.days].sort((a, b) => a.day - b.day).map((day) => ({
         day: day.day, date: day.date, releaseAt: releaseAt(day), released: released(day), done: teamDone(day),
         tasks: bundle.profiles.filter((p) => day.tasks[p.id]).map((p) => {
@@ -348,7 +590,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     const url = (name: string) => bundle.assets[name] ? `data:${bundle.assets[name].type};base64,${bundle.assets[name].data}` : "";
     return {
       day: day.day, type: day.type, team: day.team,
-      tasks: bundle.profiles.filter((p) => day.tasks[p.id]).map((p) => { const t = day.tasks[p.id]; return { name: p.name, title: t.title, text: t.text, emoji: (t.emoji || []).filter((e) => !e.startsWith("@")), input: t.input || "text", answers: t.answers || [], reveal: t.reveal || "", images: [...(t.emoji || []).filter((e) => e.startsWith("@")).map((e) => e.slice(1)), ...(t.images || [])].map(url).filter(Boolean) }; })
+      tasks: bundle.profiles.filter((p) => day.tasks[p.id]).map((p) => { const t = day.tasks[p.id]; return { name: p.name, title: t.title, text: t.text, emoji: (t.emoji || []).filter((e) => !e.startsWith("@")), input: t.input || "text", answers: (t.answers || []).map((a) => readable(t, a)), reveal: t.reveal || "", images: [...(t.emoji || []).filter((e) => e.startsWith("@")).map((e) => e.slice(1)), ...(t.images || []), ...(t.items || []).map((item) => item.image || "").filter(Boolean)].map(url).filter(Boolean) }; })
     };
   }
   const cleanTargets = (targets: unknown) => Array.isArray(targets) ? targets.filter((t): t is string => typeof t === "string" && /^[\w-]{1,64}$/.test(t)).slice(0, 30) : [];
@@ -369,6 +611,13 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
         // Neuer Durchlauf: Das Popup kommt auch auf iPads wieder, die es schon einmal gezeigt haben.
         state.offset = wanted - realClock(); state.popup = null; state.dismissed = []; state.run = realClock();
       }
+    } else if (action === "chapter-open" || action === "chapter-reset" || action === "chapter-solve") {
+      const c = chapters().find((entry) => entry.id === String(body.chapter || ""));
+      if (!c) { throw new AdventError(404, "Unbekanntes Kapitel."); }
+      if (action === "chapter-open") { state.releases[c.id] = Math.min(clock(), chapterReleaseAt(c)); }
+      else if (action === "chapter-reset") { delete state.chapters[c.id]; delete state.releases[c.id]; }
+      else { state.chapters[c.id] = { fails: 0, streak: 0, step: c.steps.length, solvedAt: clock() }; }
+      note(`Verwaltung: ${c.title} ${action === "chapter-open" ? "geöffnet" : action === "chapter-reset" ? "zurückgesetzt" : "als geschafft markiert"}`);
     } else if (action === "media") {
       storeMedia(String(body.name || ""), body.data);
     } else if (!day) {
@@ -397,6 +646,6 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     return overview();
   }
 
-  return { publicState, task, answer, teamAnswer, press, holdState, asset, adminLogin, requireAdmin, overview, preview, adminAction, dismiss, hasCard, isPartner: (tablet: string) => state.partners.includes(tablet) };
+  return { publicState, task, answer, teamAnswer, chapter, chapterAnswer, press, holdState, asset, adminLogin, requireAdmin, overview, preview, adminAction, dismiss, hasCard, isPartner: (tablet: string) => state.partners.includes(tablet) };
 }
 export type Advent = ReturnType<typeof createAdvent>;

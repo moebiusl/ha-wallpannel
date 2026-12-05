@@ -1,3 +1,20 @@
+## 1.25.0
+
+### Adventskalender
+- Neue Türchen und viele neue Arten von Rätseln und Spielen
+- „Eure Weihnachtsreise“ mit Kapiteln, Fundstücken und kleinen Überraschungen
+- Während Animationen laufen, sind die Knöpfe kurz gesperrt; „Zurück“ steht oben links
+- Webportal erweitert
+
+### Neue App „Games“
+- Spiele erscheinen unter Apps → Games, sobald sie im Adventskalender geschafft wurden
+- Bestenliste mit Siegertreppchen; vor dem Spiel den Namen wählen oder als Gast mitspielen
+- Brettspiele zu zweit an einem iPad oder an zwei iPads
+
+### iPads
+- „Alle iPads neu laden“ wirkt schneller: auch am Fenster „Neue Version“ und auf unbenutzten iPads
+- Die rote 1 erscheint nur noch, wenn das iPad eine neue Oberfläche laden kann
+
 ## 1.24.0
 
 ### Adventskalender: Teamknopf

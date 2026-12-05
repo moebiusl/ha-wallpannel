@@ -13,7 +13,7 @@ function blocked(target,stop){
     if(node.nodeType!==1){continue;}
     var name=String(node.tagName).toUpperCase(),cls=node.getAttribute('class')||'';
     if(name==='INPUT'||name==='SELECT'||name==='TEXTAREA'){return true;}
-    if(node.hasAttribute('data-power-fader')||node.hasAttribute('data-thermostat')||node.hasAttribute('data-color-wheel')){return true;}
+    if(node.hasAttribute('data-advent-wipe')||node.hasAttribute('data-advent-card')||node.hasAttribute('data-power-fader')||node.hasAttribute('data-thermostat')||node.hasAttribute('data-color-wheel')){return true;}
     if(/(^| )(slide-confirm|home-radar)( |$)/.test(cls)){return true;}
     if(node.scrollWidth>node.clientWidth+4&&node.clientWidth>0&&root.getComputedStyle&&/auto|scroll/.test(root.getComputedStyle(node).overflowX)){return true;}
   }

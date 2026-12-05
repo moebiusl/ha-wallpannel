@@ -58,6 +58,10 @@ function dayCard(day){
   else{html+=btn('open','Still öffnen',day.day)+btn('ring','Öffnen mit Popup und Ton',day.day,'main')+'<input id="time'+day.day+'" maxlength="5" value="'+clock(day.releaseAt)+'" aria-label="Uhrzeit">'+btn('time','Uhrzeit speichern',day.day);}
   return html+btn('preview',previews[day.day]?'Aufgaben verbergen':'Aufgaben ansehen (verrät Lösungen)',day.day)+preview(day.day)+'</section>';
 }
+function chapterCard(c){
+  return '<section class="card"><h3>'+esc(c.title)+'<span class="tag">'+(c.done?'geschafft':c.released?'offen':'zu')+'</span></h3><small>'+(c.released?'offen seit ':'öffnet ')+label(c.releaseAt)+' '+clock(c.releaseAt)+' Uhr · Schritt '+c.step+' von '+c.steps+(c.missing&&c.missing.length?' · es fehlen Türchen '+c.missing.join(', '):'')+'</small><br>'+(c.released?'':btn('chapter-open','Jetzt öffnen',c.id,'main'))+(c.done?'':btn('chapter-solve','Als geschafft',c.id))+btn('chapter-reset','Zurücksetzen',c.id)+'</section>';
+}
+function chapterList(){var list=data.chapters||[],html=list.length?'<h2>Story-Kapitel</h2>':'';for(var i=0;i<list.length;i++){html+=chapterCard(list[i]);}return html;}
 function dayOn(iso){for(var i=0;i<data.days.length;i++){if(data.days[i].date===iso){return data.days[i];}}return null;}
 function block(title,iso){var day=dayOn(iso),n=Number(iso.slice(8));return '<h2>'+title+'</h2>'+(day?dayCard(day):'<section class="card"><small>'+(iso.slice(5,7)==='12'&&n>=3&&n<=24?'Für den '+n+'.12. gibt es noch keine Aufgaben.':'Kein Türchen.')+'</small></section>');}
 function render(){
@@ -70,6 +74,7 @@ function render(){
   if(data.testMode){html+='<h2>Testen</h2><section class="card"><small>Nur in der Testumgebung: Uhr verstellen und alles von vorn.</small><br><input id="testDate" value="'+today+'" aria-label="Datum"><input id="testTime" value="'+clock(data.now)+'" aria-label="Uhrzeit">'+btn('test-time','Uhr stellen','set','main')+btn('test-jump','Kurz vor 18:30 am 3.12.','2026-12-03T18:29')+btn('test-jump','4.12. früh','2026-12-04T07:00')+btn('test-jump','Alle drei Tage offen','2026-12-05T08:00')+btn('test-reset','Alles zurücksetzen','all')+'<br><a style="color:#f6d391" href="panel/">Wallpanel öffnen</a></section>';}
   html+=block('Heute',today)+block('Morgen',tomorrow);
   for(i=0;i<data.days.length;i++){var d=data.days[i];if(d.date>tomorrow){rest+=dayCard(d);}else if(d.date<today){past=dayCard(d)+past;}}
+  html+=chapterList();
   html+=(rest?'<h2>Danach</h2>'+rest:'')+(past?'<h2>Früher</h2>'+past:'');
   if(data.media&&data.media.length){var open=0,list='';for(i=0;i<data.media.length;i++){if(!data.media[i].present){open++;}list+='<li><small>'+esc(data.media[i].name)+'.mp3 · '+(data.media[i].present?'✓ da':'fehlt')+'</small></li>';}
     html+='<h2>Hörproben</h2><section class="card"><small>'+(open?open+' Dateien fehlen. Alle zusammen auswählen:':'Alle da. Zum Ersetzen neu auswählen:')+'</small><br><input id="files" type="file" multiple accept=".mp3,audio/mpeg" aria-label="Hörproben"><ul>'+list+'</ul></section>';}
@@ -83,7 +88,8 @@ function click(event){
   var what=node.getAttribute('data-do'),id=node.getAttribute('data-id'),parts=id.split(':'),body={token:token,day:Number(parts[0]),profile:parts[1]||''};
   if(what==='refresh'){load();return;}
   if(what==='preview'){if(previews[id]){delete previews[id];render();}else{post('preview',{token:token,day:Number(id)},function(d){previews[id]=d;render();});}return;}
-  if(what==='open'||what==='ring'||what==='reset'||what==='solve'||what==='test-reset'){if(sure!==what+'|'+id){sure=what+'|'+id;render();return;}sure='';}
+  if(what.indexOf('chapter-')===0){body.chapter=id;}
+  if(what==='chapter-open'||what==='chapter-reset'||what==='chapter-solve'||what==='open'||what==='ring'||what==='reset'||what==='solve'||what==='test-reset'){if(sure!==what+'|'+id){sure=what+'|'+id;render();return;}sure='';}
   if(what==='time'){body.time=el('time'+id).value;}
   if(what==='ring'){what='open';body.popup=true;}
   if(what==='card'||what==='partner'){body.tablet=parts[0];body.on=parts[1]==='1';}

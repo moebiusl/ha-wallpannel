@@ -28,6 +28,7 @@
     pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
     next: '<path d="m5 5 10 7L5 19Z" fill="currentColor" stroke="none"/><path d="M19 5v14" stroke-width="2"/>',
     previous: '<path d="m19 5-10 7 10 7Z" fill="currentColor" stroke="none"/><path d="M5 5v14" stroke-width="2"/>',
+    games: '<path d="M7 8h10a5 5 0 0 1 4 8l-2 2-3-3H8l-3 3-2-2a5 5 0 0 1 4-8ZM8 10v4M6 12h4M15 11h.1M18 13h.1"/>',
     advent: '<path d="M12 3l5 6h-3l5 6h-5v0l4 4H6l4-4H5l5-6H7ZM12 19v3"/>',
     shuffle: '<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c1.800 0 3.200-1.300 4.500-3M13.500 10c1.300-1.700 2.700-3 4.500-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
     repeat: '<path d="M4 12v-2a3 3 0 0 1 3-3h13M17 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H4M7 20l-3-3 3-3"/>',
@@ -329,12 +330,12 @@
   var lastContentHTML='',lastContentView='';
   function setMarkup(node,html){if(node && node.getAttribute('data-markup')!==html){node.innerHTML=html;node.setAttribute('data-markup',html);}}
   function retainPart(holder,old,selector,key){var next=holder.querySelector(selector);if(old&&next&&old.getAttribute(key)!==null&&old.getAttribute(key)===next.getAttribute(key)){next.parentNode.replaceChild(old,next);}}
-  function appsView(){return '<div id="appsUpdate" class="apps-update"'+(state.updateAvailable?'':' style="display:none"')+'><span><strong>Neue Version verfügbar</strong><small>Das Wallpanel wurde aktualisiert. Neu laden, um sie zu nutzen.</small></span><button type="button" class="button primary" data-action="reload-fresh">Jetzt neu laden</button></div><div class="apps-grid"><button type="button" id="settingsNav" class="apps-tile app-settings" data-action="settings-request" aria-label="Tablet-Einstellungen"><span class="app-tile-content"><span class="apps-emblem">'+icon('settings')+'</span><strong>Einstellungen</strong></span></button><button type="button" class="apps-tile app-inbox" data-action="'+(runtime?'inbox-open':'house-status')+'"><span class="app-tile-content"><span class="apps-emblem">'+icon('shield')+'</span><strong>Posteingang</strong></span></button>' + (runtime ? '<button type="button" class="apps-tile app-house" data-action="house-open"><span class="app-tile-content"><span class="apps-emblem">'+icon('home')+'</span><strong>Hausübersicht</strong></span></button>' : '') + '<button type="button" class="apps-tile app-security" data-view="security"><span class="app-tile-content"><span class="apps-emblem">'+icon('shield')+'</span><strong>Sicherheit</strong></span></button><button type="button" class="apps-tile app-energy" data-view="energy"><span class="app-tile-content"><span class="apps-emblem">'+icon('energy')+'</span><strong>Energie</strong></span></button>' + (model.tablets[0].timer ? '<button type="button" class="apps-tile app-timer" data-view="timer"><span class="app-tile-content"><span class="apps-emblem">'+icon('timer')+'</span><strong>Verbrauchs-Timer</strong></span></button>' : '') + (runtime && runtime.adventOn && runtime.adventOn() ? '<button type="button" class="apps-tile app-advent" data-view="advent"><span class="app-tile-content"><span class="apps-emblem">'+icon('advent')+'</span><strong>Adventskalender</strong></span></button>' : '') + '</div>';}
+  function appsView(){return '<div id="appsUpdate" class="apps-update"'+(state.updateAvailable?'':' style="display:none"')+'><span><strong>Neue Version verfügbar</strong><small>Das Wallpanel wurde aktualisiert. Neu laden, um sie zu nutzen.</small></span><button type="button" class="button primary" data-action="reload-fresh">Jetzt neu laden</button></div><div class="apps-grid"><button type="button" id="settingsNav" class="apps-tile app-settings" data-action="settings-request" aria-label="Tablet-Einstellungen"><span class="app-tile-content"><span class="apps-emblem">'+icon('settings')+'</span><strong>Einstellungen</strong></span></button><button type="button" class="apps-tile app-inbox" data-action="'+(runtime?'inbox-open':'house-status')+'"><span class="app-tile-content"><span class="apps-emblem">'+icon('shield')+'</span><strong>Posteingang</strong></span></button>' + (runtime ? '<button type="button" class="apps-tile app-house" data-action="house-open"><span class="app-tile-content"><span class="apps-emblem">'+icon('home')+'</span><strong>Hausübersicht</strong></span></button>' : '') + '<button type="button" class="apps-tile app-security" data-view="security"><span class="app-tile-content"><span class="apps-emblem">'+icon('shield')+'</span><strong>Sicherheit</strong></span></button><button type="button" class="apps-tile app-energy" data-view="energy"><span class="app-tile-content"><span class="apps-emblem">'+icon('energy')+'</span><strong>Energie</strong></span></button>' + (model.tablets[0].timer ? '<button type="button" class="apps-tile app-timer" data-view="timer"><span class="app-tile-content"><span class="apps-emblem">'+icon('timer')+'</span><strong>Verbrauchs-Timer</strong></span></button>' : '') + (runtime && runtime.adventOn && runtime.adventOn() ? '<button type="button" class="apps-tile app-advent" data-view="advent"><span class="app-tile-content"><span class="apps-emblem">'+icon('advent')+'</span><strong>Adventskalender</strong></span></button>' : '') + (runtime && runtime.arcadeOn && runtime.arcadeOn() ? '<button type="button" class="apps-tile app-arcade" data-view="games"><span class="app-tile-content"><span class="apps-emblem">'+icon('games')+'</span><strong>Games</strong></span></button>' : '') + '</div>';}
 
   function render() {
     var room = currentRoom(); var d = new Date(); var day = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()];
     var month = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
-    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', advent: 'Adventskalender', outside: 'Wetter' };
+    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', advent: 'Adventskalender', outside: 'Wetter', games: 'Games' };
     var eyebrow = { home: day + ', ' + d.getDate() + '. ' + month, room: 'Deine Räume', scenes: 'Szenen', cameras: 'Kameras', weather: 'Wetter', settings: 'Verwaltung' };
     var adminMode=!!(runtime&&runtime.adminMode);if(adminMode){var adminTabs=adminTabList();title.settings='iPads';for(var at=0;at<adminTabs.length;at++){if(adminTabs[at][0]===state.settingsTab){title.settings=adminTabs[at][1];}}}var bodyClass=(model.tablets[0].large ? 'large-type ' : '') + (runtime && runtime.lowPower ? 'legacy-ipad ' : '') + (adminMode ? 'admin-mode' : assignedRooms(model.tablets[0]).length > 2 ? 'many-rooms' : '');bodyClass=bodyClass+(state.view==='advent'?' advent-full':'');bodyClass=bodyClass.replace(/^\s+|\s+$/g,'');if(document.body.className!==bodyClass){document.body.className=bodyClass;}
     if(byId('pageTitle').textContent!==title[state.view]){byId('pageTitle').textContent=title[state.view];}if(byId('pageEyebrow').textContent!==eyebrow[state.view]){byId('pageEyebrow').textContent=eyebrow[state.view];}
@@ -349,7 +350,7 @@
     for (var ai = 0; ai < rooms.length; ai++) { if (state.view === 'room' && state.roomId === rooms[ai].id) { activeAssigned = true; } }
     if (state.view === 'room' && !activeAssigned && room) { nav += '<span class="nav-item active current-page" aria-current="page">' + esc(room.name) + '</span>'; }
     nav += '</span><button type="button" class="nav-item all-rooms" data-action="rooms" aria-label="Alle Räume">' + icon('rooms') + '<span>Räume</span></button>';
-    nav += '<button type="button" id="appsNav" aria-label="Apps" class="nav-item apps-nav' + (state.view === 'apps' ? ' active' : '') + '" data-view="apps">' + icon('apps') + '<span>Apps</span></button>';
+    nav += '<button type="button" id="appsNav" aria-label="Apps" class="nav-item apps-nav' + (state.view === 'apps' || state.view === 'games' ? ' active' : '') + '" data-view="apps">' + icon('apps') + '<span>Apps</span></button>';
     if (state.view === 'settings' || state.view === 'cameras' || state.view === 'scenes' || state.view === 'security' || state.view === 'energy' || state.view === 'timer') { nav += '<span class="nav-item active current-page" aria-current="page">' + (state.view === 'settings' ? 'Einstellungen' : state.view === 'cameras' ? 'Kameras' : state.view === 'security' ? 'Sicherheit' : state.view === 'energy' ? 'Energie' : state.view === 'timer' ? 'Verbrauchs-Timer' : state.view === 'advent' ? 'Advent' : 'Szenen') + '</span>'; }
     setMarkup(byId('mainNav'),nav);showActiveRoom();
     setMarkup(byId('announceIcon'),icon('announce')); setMarkup(byId('assistIcon'),icon('mic'));
@@ -364,15 +365,20 @@
       retainPart(holder,oldArt,'.music-artwork-background','data-artwork');
       retainPart(holder,content.querySelector('.home-radar'),'.home-radar','data-render-key');retainPart(holder,content.querySelector('.outside-radar-map'),'.outside-radar-map','data-render-key');
       var pictures=content.querySelectorAll('.security-camera');for(var ci=0;ci<pictures.length;ci++){var fresh=holder.querySelectorAll('.security-camera');for(var cj=0;cj<fresh.length;cj++){if(pictures[ci].getAttribute('data-camera-key')===fresh[cj].getAttribute('data-camera-key')){fresh[cj].parentNode.replaceChild(pictures[ci],fresh[cj]);break;}}}
-      while(content.firstChild){content.removeChild(content.firstChild);}
-      while(holder.firstChild){content.appendChild(holder.firstChild);}
+      /* Beim Memory wird nur geändert, was sich ändert: Die Seite baut sich beim Umdrehen nicht neu auf. */
+      var inPlace=state.view===lastContentView&&(state.view==='advent'&&content.querySelector('.advent-memory')&&holder.querySelector('.advent-memory')||state.view==='games'&&content.querySelector('.games-page')&&holder.querySelector('.games-page'));
+      if(inPlace){morph(content,holder);}
+      else{while(content.firstChild){content.removeChild(content.firstChild);}
+      while(holder.firstChild){content.appendChild(holder.firstChild);}}
       content.scrollTop=scrollTop;lastContentHTML=html;lastContentView=state.view;
     }
 
+    /* Auf der Games-Seite scrollt nur die Liste, nie die ganze Seite. */
+    content.style.overflow=state.view==='games'?'hidden':'';if(state.view==='games'){content.scrollTop=0;}
     if(runtime){runtime.afterRender();}
     updateClock();
   }
-  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'advent', 'outside'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
+  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
   var modalBackground=null,modalTouch=null;
   function lockModalBackground(){
     if(modalBackground){return;}
@@ -626,10 +632,25 @@
   function swipeShow(index) { var page = swipePages()[index]; if (!page) { return; } if (page.view === 'room') { state.roomId = page.room; } go(page.view); byId('content').scrollTop = 0; }
   if (window.WallpanelSwipe) { window.WallpanelSwipe.attach(byId('content'), { pages: swipePages, index: swipeIndex, show: swipeShow, allowed: function () { return !state.dialog && !(runtime && runtime.adminMode) && swipeIndex() >= 0; } }); }
   window.WallpanelMockup = { model: model, state: state, visibleRooms: visibleRooms, visibleCameras: visibleCameras, render: render, go: go, closeDialog: closeDialog, receiveAnnouncement: receiveAnnouncement, receiveDoorbell: receiveDoorbell, homeCamera:homeCamera,homeRoomButtons:homeRoomButtons, climateCard:climateCard, lightTile:lightTile, playMode:playMode, playModeState:playModeState, tabletFields:tabletFields, settingsView:settingsView, openDialog:openDialog, openMusic:openMusic, openCamera:openCamera, openSettingsPin:openSettingsPin,openLight:openLight, updatePin:updatePin, toast:toast, esc:esc, icon:icon };
+  function scrollable(node){while(node&&node!==document.body){if(/(^| )games-(list|body)( |$)/.test(String(node.className))&&node.scrollHeight>node.clientHeight+1){return node;}node=node.parentNode;}return null;}
+  document.addEventListener('touchstart',function(e){if(state.view!=='games'){return;}var box=scrollable(e.target);if(!box){return;}if(box.scrollTop<=0){box.scrollTop=1;}else if(box.scrollTop+box.clientHeight>=box.scrollHeight){box.scrollTop-=1;}},false);
+  document.addEventListener('touchmove',function(e){if(state.view==='games'&&!state.dialog&&!scrollable(e.target)&&!/arcade/.test(String(e.target.className))){e.preventDefault();}},{passive:false});
+  function morph(target,source){
+    var old=Array.prototype.slice.call(target.childNodes),fresh=Array.prototype.slice.call(source.childNodes),i,k;
+    for(i=0;i<Math.max(old.length,fresh.length);i++){
+      var a=old[i],b=fresh[i];
+      if(!b){target.removeChild(a);continue;}if(!a){target.appendChild(b);continue;}
+      if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){target.replaceChild(b,a);continue;}
+      if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue){a.nodeValue=b.nodeValue;}continue;}
+      for(k=a.attributes.length-1;k>=0;k--){if(!b.hasAttribute(a.attributes[k].name)){a.removeAttribute(a.attributes[k].name);}}
+      for(k=0;k<b.attributes.length;k++){if(a.getAttribute(b.attributes[k].name)!==b.attributes[k].value){a.setAttribute(b.attributes[k].name,b.attributes[k].value);}}
+      morph(a,b);
+    }
+  }
   var initialHash=window.location.hash;
   if(runtime&&!initialHash){try{initialHash=window.sessionStorage.getItem('haWallpanel.panel.location') || '';}catch(_e){}}
   var route=window.WallpanelNavigation?window.WallpanelNavigation.parse(initialHash):{view:initialHash.replace('#','') || 'home',roomId:''};
-  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','advent','outside'].indexOf(route.view)!==-1){state.view=route.view;}
+  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','advent','outside','games'].indexOf(route.view)!==-1){state.view=route.view;}
   if(route.roomId){state.roomId=route.roomId;}
   var requestedWeather=state.view==='weather';if(requestedWeather){state.view='home';}
   var requestedSettings=state.view==='settings';if(requestedSettings){state.view='apps';}

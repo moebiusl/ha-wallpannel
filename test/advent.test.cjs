@@ -261,3 +261,197 @@ test('Der Teamknopf sagt deutlich, dass ein zweites iPad mitdrücken muss',()=>{
  const code=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/panel/advent.js'),'utf8');
  assert.match(code,/auf einem anderen iPad mitdrücken/);assert.match(code,/Der zweite Knopf fehlt noch/);
 });
+
+const taps={...bundle,days:[{day:6,date:'2026-12-06',release:'00:00',type:'reveal',team:{hint:'geheim-d'},tasks:{
+  kind1:task('',{input:'pick',answers:['a,c'],items:[{id:'a',label:'Eins',image:'sym'},{id:'b',label:'Zwei'},{id:'c',label:'Drei'}]}),
+  kind2:task('8',{input:'words',answers:['w1','w2'],items:[{id:'w0',label:'a'},{id:'w1',label:'b'},{id:'w2',label:'b'}]}),
+  kind3:task('',{input:'sort',answers:['q,p'],items:[{id:'p',label:'Blau'},{id:'q',label:'Gelb'}]}),
+  eltern:task('5')}}],assets:{teil0:{type:'image/png',data:'AA=='},teil1:{type:'image/png',data:'AA=='},teil2:{type:'image/png',data:'AA=='},teil3:{type:'image/png',data:'AA=='},sym:{type:'image/svg+xml',data:'AA=='}}};
+test('Antipp-Rätsel: Auswahl ohne, Reihenfolge mit Rangfolge',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));let now=berlinTime('2026-12-05','23:59');
+ const c=createAdvent(taps,path.join(dir,'s.json'),'geheim',()=>now);assert.equal(c.asset('sym'),null);
+ now=berlinTime('2026-12-06','00:01');
+ const shown=c.task('kind1',6,'t');assert.equal(shown.wanted,2);assert.doesNotMatch(JSON.stringify(shown),/answers|a,c/);assert(c.asset('sym'));
+ assert.equal(c.answer('kind1',6,'a').correct,false);assert.equal(c.answer('kind1',6,'c,a').correct,true);
+ assert.equal(c.answer('kind2',6,'w0').correct,false);assert.equal(c.answer('kind2',6,'w2').correct,true);
+ assert.equal(c.answer('kind3',6,'p,q').correct,false);assert.equal(c.answer('kind3',6,'q,p').correct,true);
+ assert.doesNotMatch(JSON.stringify(c.publicState('t')),/geheim-d/);assert.equal(c.answer('eltern',6,'5').dayDone,true);
+ assert.equal(c.publicState('t').days[0].hint,'geheim-d');assert.match(JSON.stringify(c.overview().log),/Blau, Gelb/);
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+const spiele={...bundle,days:[{day:7,date:'2026-12-07',release:'00:00',type:'reveal',team:{question:'?',answers:['Ende'],input:'abc',hint:'geheim-e',symbol:'sym'},tasks:{
+  kind1:task('',{input:'puzzle',answers:['0,1,2,3'],puzzle:{image:'teil',rows:2,cols:2,shuffle:[3,2,1,0]}}),
+  kind2:task('',{input:'memory',answers:['a+c,b+d'],items:[]}),
+  kind3:task('',{input:'abc',answers:['Eis']}),
+  eltern:task('',{input:'nonogram',answers:['0110'],nonogram:{rows:[[1],[1]],cols:[[1],[1]]}})}}],
+ chapters:[{id:'k1',day:7,date:'2026-12-07',release:'18:00',title:'Eins',requires:[7],intro:'i',outro:'geheim-schluss',outroImage:'ende',call:{caller:'wer',text:'geheim-anruf',ring:'ring',voice:'stimme'},
+   steps:[{title:'a',text:'f1',input:'number',answers:['12']},{title:'b',text:'f2',input:'words',answers:['x1'],items:[{id:'x1',label:'X',image:'spaet'}]}]},
+  {id:'k2',day:7,date:'2026-12-07',release:'18:00',title:'Zwei',requires:[],intro:'i',outro:'o',steps:[{title:'a',text:'f',input:'number',answers:['1']}]}],
+ assets:Object.fromEntries(['card','sym','teil','spaet','ende','ring','stimme'].map(n=>[n,{type:'image/png',data:'AA=='}]))};
+test('Kleine Spiele werden auf dem Server geprüft; Kapitel öffnen erst zur Uhrzeit, mit allen Tagen und der Reihe nach',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));let now=berlinTime('2026-12-07','08:00');
+ const c=createAdvent(spiele,path.join(dir,'s.json'),'geheim',()=>now);
+ assert.deepEqual(c.task('kind3',7,'t').letters,[]);
+ assert.equal(c.answer('kind1',7,'3,2,1,0').correct,false);assert.equal(c.answer('kind1',7,'0,1,2,3').correct,true);
+ assert.equal(c.answer('kind2',7,'d+b,c+a').correct,true);assert.equal(c.answer('kind3',7,'EIS').correct,true);
+ assert.equal(c.answer('eltern',7,'0100').correct,false);assert.equal(c.answer('eltern',7,'0110').correct,true);
+ const day=c.publicState('t').days[0];assert.equal(day.teamInput,'abc');assert.equal(day.letters,undefined);assert.equal(c.asset('sym'),null);
+ assert.throws(()=>c.chapter('k1'),/noch zu/);assert.equal(c.publicState('t').chapters[0].title,'');
+ now=berlinTime('2026-12-07','18:00');
+ assert.deepEqual(c.publicState('t').chapters[0].missing,[7]);assert.throws(()=>c.chapter('k1'),/fehlt/);
+ assert.equal(c.teamAnswer(7,'ende').correct,true);assert(c.asset('sym'));assert.equal(c.publicState('t').hints[0].symbol,'sym');
+ assert.throws(()=>c.chapter('k2'),/fehlt/);
+ const first=c.chapter('k1');assert.doesNotMatch(JSON.stringify(first),/geheim|"12"|answers/);assert.equal(c.asset('spaet'),null);assert.equal(c.asset('stimme'),null);
+ assert.equal(c.chapterAnswer('k1',0,'13').correct,false);assert.equal(c.chapterAnswer('k1',0,'12').chapter.step,1);assert(c.asset('spaet'));
+ assert.equal(c.chapterAnswer('k1',0,'12').chapter.step,1,'ein zweites iPad springt nicht weiter');assert.equal(c.asset('ende'),null);
+ const end=c.chapterAnswer('k1',1,'x1').chapter;assert.equal(end.done,true);assert.equal(end.call.text,'geheim-anruf');assert(c.asset('stimme'));assert(c.asset('ende'));
+ assert.equal(c.publicState('t').chapters[1].ready,true);
+ const token=c.adminLogin('geheim');c.requireAdmin(token);c.adminAction('chapter-reset',{chapter:'k1'});assert.equal(c.publicState('t').chapters[0].done,false);assert.equal(c.asset('stimme'),null);
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Das Spielemodul ist für alte iPads geschrieben',()=>{
+ const code=fs.readFileSync(path.join(__dirname,'../public/panel/advent-games.js'),'utf8');
+ assert.doesNotMatch(code,/=>|\blet\b|\bconst\b|\.find\(|\.includes\(|\.closest\(/);
+});
+
+test('Quersummen-Animation: die Zahl kommt erst nach der richtigen Antwort',()=>{
+ const b={...bundle,days:[{day:6,date:'2026-12-06',release:'00:00',type:'reveal',team:{hint:'h',note:'n'},tasks:four(()=>task('',{input:'number',answers:['1234'],digitSum:true}))}]};
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));b.days[0].tasks.kind1.praise='erklaert';const c=createAdvent(b,path.join(dir,'s.json'),'p',()=>berlinTime('2026-12-06','10:00'));
+ assert.equal(c.task('kind1',6,'t').praise,'');assert.equal(c.task('kind1',6,'t').digits,'');assert.equal(c.answer('kind1',6,'9').digits,'');const done=c.answer('kind1',6,'1234');assert.equal(done.digits,'1234');assert.equal(done.praise,'erklaert');
+ for(const w of ['kind2','kind3','eltern']){c.answer(w,6,'1234');}assert.equal(c.publicState('t').days[0].note,'n');fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Fundkarten ins Schloss: nur die richtigen in der richtigen Reihenfolge; Wischen meldet sich mit „frei“',()=>{
+ const b={...bundle,days:[],chapters:[{id:'k',day:6,date:'2026-12-06',release:'00:00',title:'T',requires:[],intro:'i',outro:'o',
+  steps:[{title:'a',text:'f',input:'wipe',answers:['frei'],items:[{id:'s',label:'',image:'card'}]},{title:'b',text:'f',input:'lock',answers:['x,y'],items:[{id:'x',label:'1',note:'3.12.'},{id:'y',label:'2'},{id:'z',label:'3'}]}]}]};
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));const c=createAdvent(b,path.join(dir,'s.json'),'p',()=>berlinTime('2026-12-06','10:00'));
+ assert.equal(c.chapterAnswer('k',0,'frei').correct,true);const view=c.chapter('k').task;assert.equal(view.wanted,2);assert.equal(view.items[0].note,'3.12.');assert.doesNotMatch(JSON.stringify(view),/x,y/);
+ assert.equal(c.chapterAnswer('k',1,'y,x').correct,false);assert.equal(c.chapterAnswer('k',1,'x,y').chapter.done,true);fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Schattenplätze: Lücken bleiben leer, die Ordnung erscheint erst nach dem Kapitel',()=>{
+ const step={title:'a',text:'f',input:'match',answers:['x,y'],items:[{id:'y',label:'2'},{id:'x',label:'1'}],shadows:[{image:'card',want:'x'},{image:'card'},{image:'card',want:'y'}]};
+ const b={...bundle,days:[],chapters:[{id:'k',day:13,date:'2026-12-13',release:'00:00',title:'T',requires:[],intro:'i',outro:'o',steps:[step]}]};
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));const c=createAdvent(b,path.join(dir,'s.json'),'p',()=>berlinTime('2026-12-13','10:00'));
+ assert.deepEqual(c.chapter('k').rows,[]);assert.equal(c.chapterAnswer('k',0,'y,x').correct,false);
+ assert.deepEqual(c.chapterAnswer('k',0,'x,y').chapter.rows.map(r=>r.label),['1','','2']);fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Neue Bretter: Leitung, Wichtel-Weg, Wortpaare und Symbolcode prüft der Server',()=>{
+ const {circuitLit,mazeSolved,codeFeedback}=require('../src/advent');
+ const circuit={cols:2,tiles:[{shape:'straight',rotation:1},{shape:'corner',rotation:0},{shape:'corner',rotation:0},{shape:'straight',rotation:0}]};
+ assert.equal(circuitLit({cols:2,tiles:circuit.tiles.slice(0,2)},[0,0]),false);
+ assert.equal(circuitLit({cols:2,tiles:[{shape:'straight',rotation:0},{shape:'straight',rotation:0}]},[0,0]),true);
+ assert.equal(circuitLit({cols:2,tiles:[{shape:'straight',rotation:0},{shape:'straight',rotation:0}]},[1,0]),false);
+ const maze=['S.#','#..','##Z'];
+ assert.equal(mazeSolved(maze,'RDRD'),true);assert.equal(mazeSolved(maze,'RR'),false);assert.equal(mazeSolved(maze,'RDR'),false);assert.equal(mazeSolved(maze,'XX'),false);
+ assert.deepEqual(codeFeedback({answers:['a,b,c']},'a,c,d'),{symbols:2,places:1});
+ assert.deepEqual(codeFeedback({answers:['a,b,c']},'a,a,a'),{symbols:0,places:0});
+ const days=[{day:3,date:'2026-12-03',release:'00:00',type:'reveal',team:{hint:'x'},tasks:{
+  kind1:task('',{input:'pairs',answers:['a+b,c+d']}),kind2:task('',{input:'code',answers:['a,b,c']}),
+  kind3:task('',{input:'maze',maze,answers:undefined}),eltern:task('',{input:'spots',answers:['p,q'],spots:[{id:'p',x:1,y:1,r:3},{id:'q',x:9,y:9,r:3}]})}}];
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));const c=createAdvent({...bundle,days},path.join(dir,'state.json'),'geheim',()=>berlinTime('2026-12-03','10:00'));
+ assert.equal(c.answer('kind1',3,'b+a,c+d').correct,false);assert.equal(c.answer('kind1',3,'c+d,a+b').correct,true);
+ for(let i=0;i<5;i++){const wrong=c.answer('kind2',3,'a,c,d');assert.equal(wrong.lockedFor,0);assert.deepEqual(wrong.feedback,{symbols:2,places:1});}
+ assert.equal(c.answer('kind2',3,'a,b,c').correct,true);
+ assert.equal(c.answer('kind3',3,'RDRD').correct,true);assert.equal(c.answer('eltern',3,'q,p').correct,true);
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Bretter und Panel sind für alte iPads geschrieben und werden geladen',()=>{
+ for(const file of ['advent-boards.js','advent-games.js','advent-arcade.js']){const code=fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8');assert.doesNotMatch(code,/=>|\bconst\b|\blet\b|\.find\(|\.includes\(|\.closest\(|\.replaceAll\(|`/);}
+ assert.match(fs.readFileSync(path.join(__dirname,'../public/panel/index.html'),'utf8'),/"advent-boards\.js","advent-games\.js", "advent-arcade\.js", "advent\.js"/);
+});
+
+test('Spielhalle: Spielregeln, leichteres Ziel nach drei Runden und ein lösbares Schiebe-Level',()=>{
+ const arcade=require('../public/panel/advent-arcade.js');
+ assert.deepEqual(arcade.slide([2,2,2,0]),[4,2,0,0]);assert.equal(arcade.line([1,1,1,0,0,0,0,0,0],3,3,3),1);assert.equal(arcade.line([1,0,0,2,0,0,0,0,1],3,3,3),0);
+ assert.equal(arcade.relaxed('flyer',6,2),6);assert.equal(arcade.relaxed('flyer',6,3),4);assert.equal(arcade.relaxed('merge',128,3),64);assert.equal(arcade.relaxed('four',1,9),1);
+ const key=s=>s.me+'|'+s.boxes.map(String).sort();const seen=new Set();let queue=[arcade.sokobanStart()],solved=false;
+ while(queue.length&&!solved){const s=queue.shift();for(const [r,c] of [[0,1],[0,-1],[1,0],[-1,0]]){const n={walls:s.walls,goals:s.goals,me:s.me.slice(),boxes:s.boxes.map(b=>b.slice())};if(!arcade.sokobanMove(n,r,c)||seen.has(key(n)))continue;seen.add(key(n));if(arcade.sokobanDone(n)){solved=true;break;}queue.push(n);}}
+ assert.ok(solved);
+});
+
+test('Spielhalle: ein Spiel wird erst durch sein Türchen frei, nach dem Kalender sind alle frei',()=>{
+ const days=[{day:3,date:'2026-12-03',release:'00:00',type:'reveal',team:{hint:'x'},tasks:{kind1:task('',{input:'arcade',answers:['geschafft'],arcade:{game:'flyer',goal:6}})}},
+  {day:9,date:'2026-12-09',release:'00:00',type:'reveal',team:{hint:'y'},tasks:{kind1:task('',{input:'arcade',answers:['geschafft'],arcade:{game:'snake',goal:8}})}}];
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));let now=berlinTime('2026-12-03','10:00');const c=createAdvent({...bundle,days},path.join(dir,'state.json'),'geheim',()=>now);
+ assert.deepEqual(c.publicState('x').games,[{game:'',day:3,unlocked:false},{game:'',day:9,unlocked:false}]);
+ assert.equal(c.answer('kind1',3,'6').correct,false);assert.equal(c.answer('kind1',3,'geschafft').correct,true);
+ assert.equal(c.publicState('x').games[0].unlocked,true);
+ now=berlinTime('2027-01-05','10:00');assert.ok(c.publicState('x').games.every(g=>g.unlocked&&g.game));
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Spielhalle: jedes Spiel läuft mit wahllosen Eingaben ohne Fehler',()=>{
+ const arcade=require('../public/panel/advent-arcade.js');
+ const paint=new Proxy({},{get:(t,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true;}});
+ let seed=7;const real=Math.random;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ try{for(const name of Object.keys(arcade.info)){assert.ok(arcade.games[name],name);
+  for(let round=0;round<3;round++){let over=false,score=0;const game=arcade.games[name]({easy:round===2,local:round===1,shared:{},score:v=>{score=v;},lose:()=>{over=true;}});
+   for(let i=0;i<3000&&!over;i++){game.step(0.033);if(i%7===0){const x=Math.random()*640,y=Math.random()*420;if(game.tap)game.tap(x,y);if(game.drag)game.drag(x,y);if(game.swipe)game.swipe(['left','right','up','down'][i%4]);}if(i%50===0)game.draw(paint);}
+   game.draw(paint);assert.ok(Number.isFinite(score),name);}
+ }}finally{Math.random=real;}
+});
+
+test('Brief: erst ein Wisch quer durch den Umschlag schneidet ihn auf',()=>{
+ const {crosses}=require('../public/panel/advent-arcade.js'),box={x:100,y:100,w:400,h:250};
+ assert.equal(crosses([{x:50,y:200},{x:180,y:210}],box),false);assert.equal(crosses([{x:80,y:40},{x:560,y:40}],box),false);
+ assert.equal(crosses([{x:90,y:200},{x:130,y:205},{x:300,y:220},{x:420,y:230}],box),true);assert.equal(crosses([],box),false);
+});
+
+test('Weihnachts-Ninja: ein Wisch durch ein Geschenk zählt, ein bloßer Tipp nicht',()=>{
+ const arcade=require('../public/panel/advent-arcade.js');const real=Math.random;Math.random=()=>0.5;
+ try{let score=0;const game=arcade.games.ninja({easy:false,shared:{},score:v=>{score=v;},lose:()=>{}});
+  for(let i=0;i<30;i++)game.step(0.033);game.tap(320,210);assert.equal(score,0);
+  for(let y=60;y<=440&&!score;y+=20){game.tap(0,y);game.drag(640,y);}assert.ok(score>=1);
+ }finally{Math.random=real;}
+});
+
+test('Im Panel überschreibt keine Funktion eine andere gleichen Namens im selben Bereich',()=>{
+ const ts=require('typescript'),found=[];
+ for(const file of fs.readdirSync(path.join(__dirname,'../public/panel')).filter(name=>name.endsWith('.js'))){
+  const source=ts.createSourceFile(file,fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8'),ts.ScriptTarget.ES5,true,ts.ScriptKind.JS);
+  const visit=node=>{if(node.statements){const names=node.statements.filter(ts.isFunctionDeclaration).map(f=>f.name&&f.name.text);for(const name of new Set(names.filter((n,i)=>names.indexOf(n)!==i)))found.push(file+': '+name);}ts.forEachChild(node,visit);};visit(source);
+ }
+ assert.deepEqual(found,[]);
+});
+
+test('Zwei iPads: die gewählten Namen stehen bei beiden, ohne Markup',()=>{
+ const {createMatches}=require('../src/arcade-match');const m=createMatches(()=>1000);
+ const made=m.create('four','a','b','Küche','<i>Anna</i>');assert.deepEqual(made.names,['iAnna/i','']);
+ assert.equal(m.invitation('b').from,'iAnna/i (Küche)');
+ assert.deepEqual(m.join(made.id,'b','Ben').names,['iAnna/i','Ben']);assert.deepEqual(m.state(made.id,'a').names,['iAnna/i','Ben']);
+});
+
+test('Bestenliste: bestes Ergebnis je Name, Top 3, nur gültige Eingaben',()=>{
+ const {createScores}=require('../src/arcade-scores');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scores-')),file=path.join(dir,'s.json');const s=createScores(file);
+ s.add('snake','Anna',4);s.add('snake','anna',2);s.add('snake','Ben',9);s.add('snake','<b>Cleo</b>',1);s.add('snake','Dora',7);
+ assert.deepEqual(s.top('snake'),[{name:'Ben',score:9},{name:'Dora',score:7},{name:'Anna',score:4}]);
+ assert.deepEqual(createScores(file).all(),{snake:s.top('snake')});
+ for(const bad of [['four','A',1],['__proto__','A',1],['snake','  ',1],['snake','A',0],['snake','A',1.5],['snake','A','9'],['snake','A',1e9]])assert.throws(()=>s.add(...bad));
+ assert.ok(!JSON.stringify(createScores(file).all()).includes('<'));
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Zwei iPads: nur wer dran ist, darf legen; Steine fallen nach unten; Fremde sehen nichts',()=>{
+ const {createMatches}=require('../src/arcade-match');let now=1000;const m=createMatches(()=>now);
+ assert.throws(()=>m.create('four','a','a','A'),/anderes iPad/);assert.throws(()=>m.create('snake','a','b','A'),/anderes iPad/);
+ const id=m.create('four','a','b','Küche').id;assert.deepEqual(m.invitation('b'),{id,game:'four',from:'Küche'});assert.equal(m.invitation('c'),null);assert.throws(()=>m.state(id,'c'),/nicht mehr/);
+ assert.equal(m.move(id,'a',35).cells[35],0,'vor dem Beitritt');m.join(id,'b');assert.equal(m.invitation('b'),null);
+ assert.equal(m.move(id,'a',0).cells[0],0,'schwebend');assert.equal(m.move(id,'b',35).cells[35],0,'nicht dran');assert.equal(m.move(id,'a',35).turn,2);
+ for(const [who,at] of [['b',36],['a',28],['b',37],['a',21],['b',38],['a',14]])m.move(id,who,at);
+ const end=m.state(id,'b');assert.equal(end.winner,1);assert.equal(end.over,true);assert.equal(end.me,2);
+ now+=11*60000;assert.throws(()=>m.state(id,'a'),/nicht mehr/);
+});
+
+test('Zwei iPads: das Brett folgt dem Server und meldet nur eigene Züge',()=>{
+ const arcade=require('../public/panel/advent-arcade.js');
+ let match={me:2,turn:1,cells:Array(42).fill(0),winner:0,over:false},sent=[],score=0;
+ const game=arcade.games.four({net:{me:2,state:()=>match,move:at=>sent.push(at)},local:false,easy:false,shared:{},score:v=>{score=v;},lose(){}});
+ game.step(0.1);game.tap(320,100);assert.deepEqual(sent,[]);
+ match={...match,turn:2,cells:match.cells.map((v,i)=>i===38?1:0)};game.step(0.1);game.tap(320,100);assert.deepEqual(sent,[31]);
+ match={...match,over:true,winner:1};for(let i=0;i<30;i++)game.step(0.1);assert.equal(score,1);
+});

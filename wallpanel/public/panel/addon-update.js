@@ -1,4 +1,4 @@
-/* Add-on-Update im Panel: Hinweis (rote 1), Installation per Knopf, Fortschritt und danach „Alle iPads neu laden“. ES5. */
+/* Add-on-Update im Panel: Hinweis in den Einstellungen, Installation per Knopf, Fortschritt und danach „Alle iPads neu laden“. ES5. */
 (function(){'use strict';
 window.createWallpanelAddonUpdate=function(ctx){
   var ui=ctx.ui,esc=ui.esc,data=null,busy=false,offline=false,mine=false,posting=false,timer=null,KEY='wallpanelAddonInstall';

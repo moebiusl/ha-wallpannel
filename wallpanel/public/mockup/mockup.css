@@ -1843,6 +1843,203 @@ body.advent-full .content { top: 0; right: 0; bottom: 0; left: 0; padding: 0; ba
 .advent-hints strong { color: #f6d391; font-size: 24px; line-height: 30px; }
 .advent-hints strong.is-long { font-size: 15px; }
 .advent-hold { display: block; width: 190px; height: 190px; margin: 12px auto; border: 6px solid #f0cc88; border-radius: 95px; background: #8f2f2f; color: #fff; font: inherit; font-size: 26px; font-weight: 600; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Antipp-Rätsel */
+.advent-items, .advent-order { margin: 6px auto; text-align: center; }
+.advent-item, .advent-slot { display: inline-block; vertical-align: middle; min-width: 112px; min-height: 64px; margin: 5px; }
+.advent-button.advent-item { padding: 8px 12px; border: 3px solid rgba(240,204,136,.35); }
+.advent-item img { display: block; width: 66px; height: 66px; margin: 0 auto 4px; }
+.advent-item b { display: block; font-size: 17px; font-weight: 600; }
+.advent-button.advent-item.is-picked { border-color: #f0cc88; background: #2e6b49; }
+.advent-button.advent-item.is-used { opacity: .25; }
+.advent-slot { min-height: 100px; line-height: 100px; border: 3px dashed rgba(240,204,136,.45); border-radius: 14px; color: #f0cc88; font-size: 26px; }
+.advent-items.is-words { max-width: 760px; line-height: 1.2; }
+.advent-items.is-words .advent-item { min-width: 0; min-height: 52px; margin: 4px; }
+.advent-items.is-words .advent-item b { font-size: 22px; }
+.advent-popup-card.is-result .advent-popup-hint.is-long { font-size: 44px; }
+.advent-images.is-wide img { width: 100%; max-width: 620px; height: auto; }
+@media (max-width: 680px) { .advent-item, .advent-slot { min-width: 68px; } .advent-item img { width: 40px; height: 40px; } .advent-item b { font-size: 13px; } }
+/* Spiele, Hütte und Story */
+.advent-symbols { margin: 6px auto; text-align: center; }
+.advent-symbols div { margin: 2px 0; }
+.advent-symbols img { display: inline-block; width: 58px; height: 58px; margin: 0 7px; vertical-align: middle; }
+.advent-row { display: block; white-space: nowrap; }
+.advent-item .advent-row img { display: inline-block; width: 42px; height: 42px; margin: 0 3px; vertical-align: middle; }
+.advent-items.is-rows .advent-item { display: block; margin: 6px auto; min-height: 56px; padding: 5px 14px; }
+.advent-items.is-rows .advent-item .advent-row, .advent-items.is-rows .advent-item b { display: inline-block; vertical-align: middle; }
+.advent-items.is-rows .advent-item b { width: 34px; font-size: 22px; }
+.advent-items.is-scenes .advent-item { width: 30%; padding: 5px; }
+.advent-items.is-scenes .advent-item img { width: 100%; height: auto; margin: 0; border-radius: 9px; }
+.advent-entry.is-word { max-width: 460px; margin: 6px auto; letter-spacing: 3px; }
+.advent-abc { margin: 4px auto; text-align: center; }
+.advent-abc .advent-button.advent-letter { display: inline-block; width: 62px; min-width: 62px; min-height: 54px; margin: 3px; padding: 0; font-size: 24px; }
+.advent-puzzle { max-width: 100%; margin: 8px auto; font-size: 0; line-height: 0; }
+.advent-puzzle .advent-button.advent-tile { display: inline-block; vertical-align: top; width: 150px; min-width: 0; height: 113px; margin: 0; padding: 0; border: 2px solid #0b2a1d; border-radius: 4px; background-repeat: no-repeat; background-color: #123b29; }
+.advent-puzzle .advent-button.advent-tile.is-right { border-color: #8fd3a5; }
+.advent-puzzle .advent-button.advent-tile.is-held { border: 5px solid #f6d391; }
+.advent-tile i { display: block; width: 26px; height: 26px; margin: 4px 0 0 4px; border-radius: 13px; background: #2e9c5a; color: #fff; font-size: 15px; font-style: normal; line-height: 26px; text-align: center; }
+.advent-memory, .advent-sequence { margin: 8px auto; text-align: center; }
+.advent-memory .advent-item { width: 130px; height: 120px; }
+.advent-card-back em { display: block; color: #f0cc88; font-size: 46px; font-style: normal; }
+.advent-button.advent-item.is-up { background: #2e6b49; }
+.advent-button.advent-item.is-found { border-color: #8fd3a5; opacity: .8; }
+.advent-sequence .advent-pad { width: 150px; height: 130px; }
+.advent-sequence .advent-button.advent-pad { opacity: 1; }
+.advent-button.advent-pad.pad-0 { background: #7d2f2c; } .advent-button.advent-pad.pad-1 { background: #2b4a7d; }
+.advent-button.advent-pad.pad-2 { background: #256040; } .advent-button.advent-pad.pad-3 { background: #7c6322; }
+.advent-button.advent-pad.is-lit { border-color: #fff; -webkit-box-shadow: 0 0 24px 8px #fff3c4; box-shadow: 0 0 24px 8px #fff3c4; -webkit-transform: scale(1.08); transform: scale(1.08); }
+.advent-nono { margin: 6px auto; border-collapse: collapse; }
+.advent-nono th { min-width: 34px; padding: 2px 8px; color: #f6d391; font-size: 20px; line-height: 1.15; vertical-align: bottom; }
+.advent-nono tr th[scope=row] { text-align: right; vertical-align: middle; }
+.advent-nono td { padding: 2px; }
+.advent-nono .advent-button.advent-cell { display: block; width: 58px; min-width: 58px; height: 52px; min-height: 52px; margin: 0; padding: 0; border-radius: 7px; background: #0d2d20; }
+.advent-nono .advent-button.advent-cell.is-on { background: #f0cc88; }
+.advent-symbol { display: block; width: 46px; height: 46px; margin: 2px auto; }
+.advent-inventory h3 { margin: 0 0 6px; text-align: center; }
+.advent-inventory ul { margin: 0; padding: 0; list-style: none; text-align: center; }
+.advent-inventory li { display: inline-block; vertical-align: top; min-width: 104px; margin: 5px; padding: 8px 10px; border: 1px solid rgba(240,204,136,.45); border-radius: 14px; background: #123b29; }
+.advent-inventory li strong, .advent-inventory li small { display: block; }
+.advent-inventory li strong { color: #f6d391; font-size: 19px; }
+.advent-scene { display: block; width: 100%; max-width: 480px; margin: 8px auto; border-radius: 14px; }
+.advent-intro { font-size: 19px; text-align: center; }
+/* Schattenplätze: zwei Reihen zu vier */
+.advent-shadows { margin: 4px auto; text-align: center; line-height: 0; }
+.advent-shadow { display: inline-block; position: relative; vertical-align: top; width: 96px; height: 112px; margin: 4px; border: 2px dashed rgba(240,204,136,.55); border-radius: 14px; background: rgba(0,0,0,.35); line-height: 1.2; }
+.advent-shadow img { display: block; width: 56px; height: 56px; margin: 22px auto 0; opacity: .28; }
+.advent-shadow b { display: block; position: absolute; right: 0; bottom: 6px; left: 0; color: #f6d391; font-size: 24px; }
+.advent-shadow.is-gap { border-style: dotted; opacity: .75; }
+.advent-shadow.is-over { background: rgba(246,211,145,.4); -webkit-transform: scale(1.07); transform: scale(1.07); }
+.advent-shadow.is-full { border: 0; background: none; line-height: 0; }
+.advent-shadows .advent-fund, .advent-shadows + .advent-hand .advent-button.advent-fund { width: 96px; min-width: 96px; height: 112px; margin: 0; padding: 5px 3px; line-height: 1.2; }
+.advent-shadows + .advent-hand .advent-button.advent-fund { margin: 4px; }
+.advent-shadows .advent-fund img, .advent-shadows + .advent-hand .advent-fund img { width: 50px; height: 50px; padding: 7px; margin: 2px auto 3px; opacity: 1; }
+.advent-shadows .advent-fund b { position: static; color: #173a28; font-size: 20px; }
+.advent-shadows + .advent-hand .advent-fund b { font-size: 20px; }
+.advent-shadows.is-result .advent-shadow.is-lit { border-style: solid; border-color: #f6d391; -webkit-animation: advent-lit .9s ease-out both; animation: advent-lit .9s ease-out both; }
+.advent-shadows.is-result .advent-shadow.is-lit img { margin-top: 12px; opacity: 1; }
+@-webkit-keyframes advent-lit { 0% { opacity: 0; -webkit-transform: scale(.5); } 60% { opacity: 1; -webkit-transform: scale(1.14); -webkit-box-shadow: 0 0 26px 8px #fff3c4; } 100% { opacity: 1; -webkit-transform: scale(1); -webkit-box-shadow: 0 0 10px 2px rgba(255,243,196,.5); } }
+@keyframes advent-lit { 0% { opacity: 0; transform: scale(.5); } 60% { opacity: 1; transform: scale(1.14); box-shadow: 0 0 26px 8px #fff3c4; } 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 10px 2px rgba(255,243,196,.5); } }
+@media (max-width: 680px) { .advent-shadow, .advent-shadows .advent-fund, .advent-shadows + .advent-hand .advent-button.advent-fund { width: 66px; min-width: 66px; height: 88px; margin: 2px; } .advent-shadow img { width: 36px; height: 36px; margin-top: 16px; } .advent-shadows .advent-fund { margin: 0; } }
+.advent-symbols.is-labelled div { margin: 10px 0; }
+.advent-symbols.is-labelled span { display: inline-block; margin: 0 22px; vertical-align: top; text-align: center; }
+.advent-symbols.is-labelled img { display: block; width: 72px; height: 72px; margin: 0 auto 4px; }
+.advent-symbols.is-labelled b { display: block; color: #f6d391; font-size: 24px; }
+.advent-boxes { margin: 10px auto; text-align: center; }
+.advent-word-boxes { display: inline-block; margin: 0 12px; white-space: nowrap; }
+.advent-box, .advent-button.advent-box { display: inline-block; vertical-align: top; width: 52px; min-width: 52px; height: 60px; min-height: 60px; margin: 3px; padding: 0; border: 2px dashed rgba(240,204,136,.55); border-radius: 10px; font-size: 28px; }
+.advent-button.advent-box.is-full { border: 2px solid #f0cc88; background: #2e6b49; font-weight: 700; }
+.advent-help { max-width: 560px; margin: 6px auto; padding: 10px 16px; border-radius: 14px; background: rgba(240,204,136,.16); font-size: 20px; text-align: center; }
+.advent-quiz { max-width: 560px; margin: 14px auto; text-align: center; }
+.advent-quiz .advent-button.advent-answer { display: inline-block; width: 44%; margin: 2%; min-height: 76px; font-size: 32px; font-weight: 700; }
+.advent-quiz .advent-button.advent-answer.is-picked { background: #2e6b49; }
+.advent-memory.is-big .advent-item { width: 104px; min-width: 104px; height: 92px; min-height: 92px; margin: 4px; padding: 4px; }
+.advent-memory.is-big .advent-item img { width: 46px; height: 46px; margin: 0 auto 2px; }
+.advent-memory.is-big .advent-item b { font-size: 13px; }
+.advent-memory.is-big .advent-card-back em { font-size: 36px; }
+.advent-nono tr th.is-ok { color: #8fd3a5; }
+.advent-parts.is-count .advent-part { min-width: 46px; padding-left: 4px; padding-right: 4px; }
+.advent-gap { display: inline-block; width: 18px; }
+.advent-rise { -webkit-animation: advent-rise .6s ease-out both; animation: advent-rise .6s ease-out both; }
+.advent-part u { text-decoration: none; color: #fff3c4; font-size: 1.5em; }
+.advent-join { margin: 10px auto 0; white-space: nowrap; text-align: center; }
+.advent-join .advent-part { -webkit-animation: advent-join 1.4s ease-in-out both; animation: advent-join 1.4s ease-in-out both; }
+@-webkit-keyframes advent-join { 0% { opacity: 0; -webkit-transform: translateY(-40px) scale(1.4); } 55% { opacity: 1; -webkit-transform: translateY(0) scale(1); } 100% { opacity: 1; -webkit-transform: translateY(6px) scale(.94); } }
+@keyframes advent-join { 0% { opacity: 0; transform: translateY(-40px) scale(1.4); } 55% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 1; transform: translateY(6px) scale(.94); } }
+/* Der Fund passt auch auf kleine alte iPads. */
+.advent-popup-card.is-result { max-height: 98%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: 16px; padding-bottom: 16px; }
+@media (max-height: 720px) { .advent-popup-card.is-result .advent-treasure { height: 120px; } .advent-popup-card.is-result .advent-treasure .advent-symbol { width: 96px; height: 96px; margin: -48px 0 0 -48px; } .advent-popup-card.is-result .advent-treasure-name { font-size: 28px; } }
+.advent-popup-card.is-result .advent-treasure { height: 160px; margin: 0 auto; }
+.advent-popup-card.is-result .advent-treasure-glow { width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 70px; -webkit-box-shadow: 0 0 40px 18px rgba(255,226,161,.28); box-shadow: 0 0 40px 18px rgba(255,226,161,.28); }
+.advent-popup-card.is-result .advent-treasure .advent-symbol { width: 124px; height: 124px; margin: -62px 0 0 -62px; }
+.advent-popup-card.is-result .advent-treasure-name { font-size: 34px; }
+.advent-popup-card.is-result .advent-treasure-need { margin: 4px 0; font-size: 19px; }
+@media (max-width: 680px) { .advent-box, .advent-button.advent-box { width: 28px; min-width: 28px; height: 40px; min-height: 40px; margin: 1px; font-size: 17px; } .advent-join .advent-part { min-width: 60px; } }
+.advent-praise { max-width: 640px; margin: 4px auto; font-size: 22px; line-height: 1.45; text-align: center; }
+.advent-sentence { max-width: 760px; margin: 18px auto; text-align: center; font-size: 28px; }
+.advent-line { display: block; white-space: nowrap; line-height: 56px; }
+.advent-line span { display: inline-block; }
+.advent-sentence .advent-button.advent-word { display: inline-block; width: auto; min-width: 0; min-height: 48px; margin: 0; padding: 0 4px; border: 0; border-radius: 8px; background: transparent; -webkit-box-shadow: none; box-shadow: none; color: #fff6e6; font-family: inherit; font-size: 1em; font-weight: 400; line-height: 48px; vertical-align: middle; }
+.advent-sentence .advent-button.advent-word.is-picked, .advent-sentence .advent-button.advent-word:active { background: rgba(246,211,145,.3); }
+/* Fundkarten: überall im selben Format */
+.advent-fund, .advent-inventory li.advent-fund, .advent-button.advent-fund { display: inline-block; position: relative; vertical-align: top; width: 108px; min-width: 108px; height: 132px; margin: 6px; padding: 7px 4px; border: 0; border-radius: 15px; background: #fbf4e4; color: #173a28; -webkit-box-shadow: 0 5px 12px rgba(0,0,0,.4); box-shadow: 0 5px 12px rgba(0,0,0,.4); text-align: center; line-height: 1.2; }
+.advent-fund small, .advent-inventory li.advent-fund small { display: block; height: 18px; color: #7c6a45; font-size: 13px; font-weight: 600; }
+.advent-fund img, .advent-fund .advent-symbol { display: block; width: 62px; height: 62px; margin: 3px auto 5px; padding: 9px; border-radius: 31px; background: #1d5a3c; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.advent-fund b { display: block; color: #173a28; font-size: 22px; font-weight: 700; white-space: nowrap; }
+.advent-fund b.is-long { font-size: 14px; line-height: 1.15; white-space: normal; }
+.advent-fund em { display: block; margin-top: 18px; color: #f0cc88; font-size: 40px; font-style: normal; }
+.advent-inventory li.advent-fund.is-open { border: 2px dashed rgba(240,204,136,.4); background: rgba(8,38,26,.7); -webkit-box-shadow: none; box-shadow: none; }
+.advent-inventory li.advent-fund.is-open small { color: #cdbf9f; }
+.advent-inventory.is-all li.advent-fund { width: 108px; margin: 5px; }
+/* Der Weg mit vier Sonntagen */
+.advent-path { margin: 6px auto; text-align: center; }
+.advent-station, .advent-button.advent-station { display: inline-block; vertical-align: top; width: 220px; min-height: 230px; margin: 7px; padding: 11px; border: 2px solid rgba(240,204,136,.35); border-radius: 20px; background: rgba(8,38,26,.92); color: #fff6e6; text-align: center; opacity: 1; }
+.advent-button.advent-station.is-now { border: 4px solid #f6d391; -webkit-box-shadow: 0 0 26px 5px rgba(246,211,145,.55); box-shadow: 0 0 26px 5px rgba(246,211,145,.55); }
+.advent-button.advent-station.is-done { border-color: #8fd3a5; }
+.advent-station small { display: block; color: #f6d391; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+.advent-station b { display: block; min-height: 46px; margin: 5px 0; font-size: 18px; line-height: 1.25; }
+.advent-station-pic { display: block; height: 100px; border-radius: 12px; background: #123b29 center center no-repeat; -webkit-background-size: cover; background-size: cover; font-size: 44px; line-height: 100px; }
+.advent-station-line { display: block; margin-top: 10px; color: #cdbf9f; font-size: 14px; }
+.advent-go { display: inline-block; padding: 8px 18px; border-radius: 22px; background: #f2cc88; color: #2a2013; font-size: 17px; font-weight: 700; }
+.advent-steps { margin: 4px 0; text-align: center; }
+.advent-steps span { display: inline-block; width: 30px; height: 30px; margin: 0 5px; border: 1px solid rgba(240,204,136,.45); border-radius: 15px; color: #cfc09f; line-height: 28px; }
+.advent-steps span.is-on { background: #f2cc88; color: #2a2013; font-weight: 700; }
+.advent-steps span.is-ok { background: #2e9c5a; color: #fff; }
+/* Schnee freiwischen */
+.advent-wipe { position: relative; width: 640px; max-width: 100%; margin: 6px auto; border-radius: 18px; overflow: hidden; line-height: 0; }
+.advent-wipe img { display: block; width: 100%; height: auto; }
+.advent-wipe canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; -webkit-transition: opacity 1.1s ease, -webkit-transform 1.1s ease; transition: opacity 1.1s ease, transform 1.1s ease; }
+.advent-wipe canvas.is-gone { opacity: 0; -webkit-transform: scale(1.12); transform: scale(1.12); pointer-events: none; }
+.advent-meter { max-width: 320px; height: 12px; margin: 8px auto; overflow: hidden; border-radius: 6px; background: #08261a; }
+.advent-meter span { display: block; height: 12px; background: #f0cc88; }
+/* Fundkarten ins Schloss schieben */
+.advent-lock { position: relative; width: 480px; max-width: 100%; margin: 4px auto; line-height: 0; }
+.advent-lock > img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.advent-lock-slots { position: absolute; right: 0; bottom: 8px; left: 0; text-align: center; }
+.advent-hole { display: inline-block; vertical-align: bottom; width: 108px; height: 132px; margin: 0 8px; border: 3px dashed #f6d391; border-radius: 16px; background: rgba(0,0,0,.45); color: #f6d391; font-size: 44px; line-height: 126px; text-align: center; }
+.advent-lock-slots .advent-hole + .advent-hole { margin-left: 124px; }
+.advent-hole.is-over { background: rgba(246,211,145,.45); -webkit-transform: scale(1.07); transform: scale(1.07); }
+.advent-hole.is-full { border: 0; background: none; line-height: 0; }
+.advent-hole.is-full .advent-button.advent-fund { margin: 0; }
+.advent-hand { margin: 8px auto 0; text-align: center; }
+.advent-button.advent-fund.is-used { opacity: .25; -webkit-box-shadow: none; box-shadow: none; }
+@media (max-width: 680px) { .advent-lock-slots .advent-hole + .advent-hole { margin-left: 70px; } .advent-station, .advent-button.advent-station { width: 140px; } .advent-fund, .advent-inventory li.advent-fund, .advent-button.advent-fund, .advent-inventory.is-all li.advent-fund { width: 70px; min-width: 70px; height: 96px; margin: 3px; } .advent-fund img, .advent-fund .advent-symbol { width: 40px; height: 40px; padding: 6px; } .advent-fund b { font-size: 15px; } .advent-fund b.is-long { font-size: 9px; } .advent-hole { width: 70px; height: 96px; line-height: 90px; } }
+.advent-treasure { position: relative; width: 340px; max-width: 100%; height: 250px; margin: 4px auto; }
+.advent-treasure-glow { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 110px; background: rgba(255,226,161,.16); -webkit-box-shadow: 0 0 60px 30px rgba(255,226,161,.28); box-shadow: 0 0 60px 30px rgba(255,226,161,.28); -webkit-animation: advent-glow 2.4s ease-in-out 1.2s infinite; animation: advent-glow 2.4s ease-in-out 1.2s infinite; }
+.advent-treasure .advent-symbol { position: absolute; top: 50%; left: 50%; width: 190px; height: 190px; margin: -95px 0 0 -95px; -webkit-animation: advent-find 1.5s cubic-bezier(.2,.8,.3,1.25) .2s both; animation: advent-find 1.5s cubic-bezier(.2,.8,.3,1.25) .2s both; }
+.advent-treasure i { position: absolute; color: #fff3c4; font-size: 24px; font-style: normal; opacity: 0; -webkit-animation: advent-spark 1.8s ease-in-out infinite; animation: advent-spark 1.8s ease-in-out infinite; }
+.advent-popup-card.is-result .advent-treasure-name { display: block; color: #f6d391; font-size: 44px; -webkit-animation: advent-rise .7s ease-out 1.6s both; animation: advent-rise .7s ease-out 1.6s both; }
+.advent-popup-card.is-result .advent-treasure-need { margin: 6px 0; color: #fff6e6; font-size: 23px; -webkit-animation: advent-rise .7s ease-out 2.4s both; animation: advent-rise .7s ease-out 2.4s both; }
+.advent-popup-card.is-result .advent-treasure-when { margin: 0 0 4px; color: #cdbf9f; font-size: 18px; }
+@-webkit-keyframes advent-find { 0% { opacity: 0; -webkit-transform: translateY(-160px) rotate(-220deg) scale(.3); } 60% { opacity: 1; -webkit-transform: translateY(12px) rotate(14deg) scale(1.18); } 80% { -webkit-transform: translateY(-4px) rotate(-7deg) scale(.96); } 100% { opacity: 1; -webkit-transform: translateY(0) rotate(0) scale(1); } }
+@keyframes advent-find { 0% { opacity: 0; transform: translateY(-160px) rotate(-220deg) scale(.3); } 60% { opacity: 1; transform: translateY(12px) rotate(14deg) scale(1.18); } 80% { transform: translateY(-4px) rotate(-7deg) scale(.96); } 100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); } }
+@-webkit-keyframes advent-glow { 0%, 100% { opacity: .6; -webkit-transform: scale(.92); } 50% { opacity: 1; -webkit-transform: scale(1.08); } }
+@keyframes advent-glow { 0%, 100% { opacity: .6; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+@-webkit-keyframes advent-spark { 0%, 100% { opacity: 0; -webkit-transform: scale(.4); } 50% { opacity: 1; -webkit-transform: scale(1.2); } }
+@keyframes advent-spark { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
+@-webkit-keyframes advent-rise { 0% { opacity: 0; -webkit-transform: translateY(18px); } 100% { opacity: 1; -webkit-transform: translateY(0); } }
+@keyframes advent-rise { 0% { opacity: 0; transform: translateY(18px); } 100% { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .advent-treasure-glow, .advent-treasure .advent-symbol, .advent-treasure i, .advent-treasure-name, .advent-treasure-need { -webkit-animation: none !important; animation: none !important; } .advent-treasure i { opacity: .8; } }
+.advent-next-title { margin: 10px 0 2px; color: #f6d391; font-size: 21px; font-weight: 600; text-align: center; }
+.advent-popup-card.is-result .advent-popup-note { margin: 0 0 6px; color: #fff6e6; font-size: 24px; }
+.advent-parts.is-digits .advent-part { min-width: 58px; }
+.advent-parts.is-digits .advent-part.is-total { min-width: 96px; background: #f0cc88; color: #2a2013; }
+.advent-parts.is-digits .advent-part.is-total b { font-size: 44px; }
+.advent-story .advent-scene { max-width: 290px; }
+.advent-story .advent-question { font-size: 21px; line-height: 1.4; }
+.advent-story .advent-images.is-wide img { max-width: 300px; }
+.advent-story .advent-item.advent-item { min-height: 54px; }
+.advent-story .advent-item img { width: 52px; height: 52px; }
+.advent-story .advent-items.is-scenes .advent-item img { width: 100%; height: auto; }
+.advent-story .advent-slot { min-height: 86px; line-height: 86px; }
+.advent-story .advent-call span { font-size: 34px; }
+.advent-call { max-width: 620px; margin: 12px auto; padding: 14px 18px; border: 2px solid #f0cc88; border-radius: 18px; background: #123b29; text-align: center; }
+.advent-call strong { display: block; color: #f6d391; font-size: 22px; }
+.advent-call p { font-size: 18px; line-height: 1.45; }
+.advent-call span { display: block; font-size: 52px; line-height: 1.2; }
+.advent-call.is-ringing span { -webkit-animation: advent-ring 1s ease-in-out infinite; animation: advent-ring 1s ease-in-out infinite; }
+@-webkit-keyframes advent-ring { 0%, 100% { -webkit-transform: rotate(0); } 20% { -webkit-transform: rotate(-18deg); } 40% { -webkit-transform: rotate(16deg); } 60% { -webkit-transform: rotate(-10deg); } 80% { -webkit-transform: rotate(6deg); } }
+@keyframes advent-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(16deg); } 60% { transform: rotate(-10deg); } 80% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .advent-call.is-ringing span { -webkit-animation: none; animation: none; } }
+@media (max-width: 680px) { .advent-abc .advent-button.advent-letter { width: 31px; min-width: 31px; min-height: 44px; margin: 2px 1px; font-size: 17px; } .advent-puzzle { width: 300px !important; } .advent-puzzle .advent-button.advent-tile { width: 75px; height: 56px; } .advent-memory .advent-item, .advent-sequence .advent-pad { width: 66px; height: 74px; min-width: 0; } .advent-nono .advent-button.advent-cell { width: 40px; min-width: 40px; height: 40px; min-height: 40px; } .advent-symbols img { width: 38px; height: 38px; margin: 0 3px; } }
 .advent-hold-hint { max-width: 520px; margin: 10px auto 0; padding: 12px 18px; border: 2px solid #f0cc88; border-radius: 14px; background: rgba(240,204,136,.14); font-size: 19px; line-height: 1.35; }
 .advent-hold-hint strong { display: block; color: #f0cc88; font-size: 23px; }
 .advent-hold.is-down { background: #c9483f; -webkit-transform: scale(.96); transform: scale(.96); }
@@ -2089,3 +2286,286 @@ body.advent-full .advent-home { position: fixed; }
 .outside-radar-bar { -webkit-flex: 1; flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background: #46384e; }
 .outside-radar-bar i { display: block; width: 0; height: 8px; background: #edc38e; }
 .outside-radar-time { min-width: 110px; margin-left: 12px; text-align: right; font-size: 13px; }
+/* Adventskalender: Spielbretter ab der dritten Woche */
+.advent-titles { margin: 6px auto; text-align: center; }
+.advent-title, .advent-button.advent-title { display: inline-block; vertical-align: middle; min-width: 200px; min-height: 52px; margin: 4px; padding: 0 14px; border: 2px dashed rgba(240,204,136,.55); border-radius: 14px; color: #f6d391; font-size: 20px; font-weight: 700; line-height: 48px; }
+.advent-button.advent-title.is-full { border-style: solid; background: #2e6b49; color: #fff6e6; }
+.advent-title i { color: #f6d391; font-style: normal; }
+.advent-sudoku { margin: 6px auto; border-collapse: collapse; }
+.advent-sudoku td { padding: 2px; }
+.advent-sudoku td:nth-child(2) { padding-right: 10px; }
+.advent-sudoku tr:nth-child(2) td { padding-bottom: 10px; }
+.advent-sudoku .advent-button.advent-number { display: block; width: 64px; min-width: 64px; height: 60px; min-height: 60px; margin: 0; padding: 0; border-radius: 9px; background: #0d2d20; font-size: 30px; font-weight: 700; }
+.advent-sudoku .advent-button.advent-number.is-fixed { background: #f0cc88; color: #173a28; opacity: 1; }
+.advent-sudoku .advent-button.advent-number.is-wrong { border-color: #e2574c; background: #7d2f2c; }
+.advent-circuit { margin: 10px auto; text-align: center; white-space: nowrap; }
+.advent-circuit table { display: inline-table; vertical-align: middle; border-collapse: collapse; }
+.advent-circuit td { padding: 2px; }
+.advent-circuit .advent-button.advent-wire { display: block; width: 92px; min-width: 92px; height: 92px; margin: 0; padding: 4px; border-radius: 10px; background: #0d2d20; }
+.advent-circuit .advent-button.advent-wire.is-live { background: #25503a; }
+.advent-wire svg { display: block; width: 80px; height: 80px; pointer-events: none; }
+.advent-plug, .advent-lamp { display: inline-block; vertical-align: middle; width: 54px; font-size: 38px; text-align: center; }
+.advent-plug { margin-bottom: 96px; color: #ffd66b; }
+.advent-lamp { margin-top: 96px; color: #51666d; font-size: 54px; }
+.advent-lamp.is-lit { color: #fff3a6; text-shadow: 0 0 24px #ffd66b; }
+.advent-maze { margin: 4px auto; text-align: center; }
+.advent-maze table { display: inline-table; vertical-align: top; margin-right: 18px; border-collapse: separate; border-spacing: 4px; }
+.advent-maze td { width: 62px; height: 58px; padding: 0; border-radius: 9px; background: #1d4a35; text-align: center; vertical-align: middle; }
+.advent-maze td.is-wall { background: #cfdde0; }
+.advent-maze td img { display: block; width: 48px; height: 48px; margin: 0 auto; }
+.advent-drive { display: inline-block; vertical-align: top; width: 280px; }
+.advent-route { min-height: 74px; margin: 4px auto; color: #f6d391; font-size: 28px; line-height: 34px; text-align: center; }
+.advent-route span { display: inline-block; min-width: 26px; }
+.advent-route em { font-size: 17px; font-style: normal; }
+.advent-route.is-notes span { width: 56px; border-bottom: 3px solid #f0cc88; margin: 0 4px; font-size: 32px; font-weight: 700; }
+.advent-route.is-notes { min-height: 44px; }
+.advent-arrows { position: relative; width: 216px; height: 136px; margin: 0 auto; }
+.advent-arrows .advent-button.advent-arrow { position: absolute; width: 66px; min-width: 66px; height: 62px; min-height: 62px; margin: 0; padding: 0; font-size: 30px; }
+.advent-arrow.is-U { top: 0; left: 75px; } .advent-arrow.is-L { top: 70px; left: 3px; } .advent-arrow.is-D { top: 70px; left: 75px; } .advent-arrow.is-R { top: 70px; left: 147px; }
+.advent-sky { position: relative; width: 400px; height: 400px; max-width: 100%; margin: 6px auto; border-radius: 18px; background: #0f2740; }
+.advent-sky svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.advent-sky .advent-button.advent-star { position: absolute; width: 48px; min-width: 48px; height: 48px; min-height: 48px; margin: -24px 0 0 -24px; padding: 0; border-radius: 24px; background: #547593; font-size: 20px; font-weight: 700; }
+.advent-sky .advent-button.advent-star.is-on { background: #f0cc88; color: #173a28; }
+@media (max-height: 720px) { .advent-sky { width: 340px; height: 340px; } }
+.advent-scenes { margin: 6px auto; text-align: center; font-size: 0; }
+.advent-spots { display: inline-block; position: relative; vertical-align: top; width: 100%; max-width: 640px; cursor: pointer; }
+.advent-spots img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.advent-scenes.is-two .advent-spots { width: 49%; max-width: 520px; margin: 0 .5%; }
+.advent-spot { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 4px solid #fff3a6; border-radius: 28px; color: #fff3a6; font-size: 24px; font-weight: 700; line-height: 48px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+@media (max-width: 680px) { .advent-scenes.is-two .advent-spots { display: block; width: 100%; margin: 4px 0; } }
+.advent-lens { position: relative; width: 100%; max-width: 520px; margin: 6px auto; overflow: hidden; border-radius: 14px; -webkit-user-select: none; user-select: none; }
+.advent-lens img { display: block; width: 100%; height: auto; pointer-events: none; }
+.advent-glass { position: absolute; top: 50%; left: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border: 5px solid #f0cc88; border-radius: 52px; background: rgba(255,255,255,.35); color: #173a28; font-size: 52px; font-weight: 800; line-height: 92px; text-align: center; pointer-events: none; -webkit-box-shadow: 0 6px 18px rgba(0,0,0,.45); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.advent-lens + .advent-boxes .advent-box { line-height: 56px; color: rgba(255,246,230,.45); }
+.advent-lens + .advent-boxes .advent-box.is-full { border: 2px solid #f0cc88; background: #2e6b49; color: #fff6e6; font-weight: 700; }
+.advent-flash { max-width: 520px; margin: 10px auto; text-align: center; }
+.advent-flash img { display: inline-block; width: 120px; height: 120px; margin: 10px 18px; }
+.advent-code { margin: 6px auto; text-align: center; }
+.advent-code + .advent-items .advent-item, .advent-code .advent-item, .advent-code .advent-slot { min-width: 82px; min-height: 78px; margin: 4px; }
+.advent-code .advent-slot { line-height: 74px; }
+.advent-code img, .advent-code + .advent-items img { width: 52px; height: 52px; margin: 0 auto; }
+.advent-tries { max-width: 640px; margin: 8px auto; padding: 0; list-style: none; text-align: center; }
+.advent-tries li { margin: 5px 0; padding: 5px 10px; border-radius: 12px; background: rgba(0,0,0,.3); }
+.advent-tries img { display: inline-block; width: 32px; height: 32px; margin: 0 3px; vertical-align: middle; }
+.advent-tries span { display: inline-block; margin-left: 12px; vertical-align: middle; font-size: 15px; }
+.advent-tries b { color: #f6d391; font-size: 19px; }
+.advent-piano { margin: 8px auto; text-align: center; white-space: nowrap; }
+.advent-piano .advent-button.advent-pianokey { position: relative; display: inline-block; vertical-align: top; width: 12%; max-width: 82px; min-width: 0; height: 180px; margin: 0 2px; padding: 0; border-radius: 0 0 12px 12px; background: #fffdf4; color: #173a28; }
+.advent-pianokey b { position: absolute; right: 0; bottom: 14px; left: 0; font-size: 26px; }
+.advent-piano .advent-button.advent-pianokey:active { background: #f6d391; }
+.advent-letters.is-group { display: block; margin: 4px 0; }
+.advent-popup-card.is-result .advent-birthday { margin: 6px 0; color: #f6d391; font-size: 26px; font-weight: 700; }
+.advent-task .advent-images.is-wide img { width: auto; max-width: 100%; max-height: 270px; max-height: 34vh; }
+.advent-items.is-pieces .advent-item { width: 22%; max-width: 170px; min-width: 0; margin: 4px; padding: 6px; }
+.advent-items.is-pieces .advent-item img { width: 100%; height: auto; margin: 0 0 4px; border-radius: 8px; }
+.advent-boxes.is-multi { margin: 4px auto; }
+.advent-boxes.is-multi .advent-word-boxes { display: block; }
+.advent-boxes.is-multi .advent-box { width: 40px; min-width: 40px; height: 42px; min-height: 42px; margin: 2px; font-size: 22px; }
+.advent-letters.is-group { margin: 2px 0; }
+.advent-letters.is-group .advent-button.advent-letter { width: 54px; min-width: 54px; height: 48px; min-height: 48px; margin: 2px 3px; font-size: 23px; line-height: 44px; }
+.advent-lock.is-below .advent-lock-slots { position: static; margin: 8px auto 0; -webkit-transform: none; transform: none; }
+/* Spielhalle */
+.app-arcade .apps-emblem { background: #4a2a63; color: #f5d595; }
+.advent-hall { max-width: 820px; margin: 8px auto; text-align: center; }
+.advent-cabinet, .advent-button.advent-cabinet { display: inline-block; vertical-align: top; width: 180px; min-width: 0; min-height: 96px; margin: 6px; padding: 16px 8px; border: 2px solid #e6c077; border-radius: 18px; background: #16452f; color: #fff6e6; text-align: center; }
+.advent-cabinet b, .advent-cabinet small { display: block; }
+.advent-cabinet b { font-size: 18px; line-height: 1.2; }
+.advent-cabinet small { margin-top: 8px; color: #f6d391; font-size: 15px; }
+.advent-cabinet.is-locked { border: 2px dashed rgba(240,204,136,.4); background: rgba(0,0,0,.35); opacity: .75; }
+.arcade-layer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; background: #071a12; color: #fff6e6; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.arcade-top { position: absolute; top: 0; right: 0; left: 0; height: 56px; padding: 0 80px; line-height: 56px; white-space: nowrap; overflow: hidden; }
+.arcade-top strong { margin-right: 18px; font-size: 20px; }
+.arcade-score { color: #f6d391; font-size: 19px; font-weight: 700; }
+.arcade-close { position: absolute; top: 6px; right: 10px; width: 52px; height: 46px; padding: 0; border: 1px solid #e6c077; border-radius: 12px; background: #16452f; color: #fff6e6; font-size: 22px; }
+.arcade-stage { position: absolute; top: 58px; right: 0; bottom: 0; left: 0; }
+.arcade-stage canvas { display: block; margin: 0 auto; border-radius: 16px; touch-action: none; }
+.arcade-card { position: absolute; top: 18%; right: 0; left: 0; max-width: 460px; margin: 0 auto; padding: 20px; border: 2px solid #e6c077; border-radius: 22px; background: rgba(6,32,22,.95); }
+.arcade-card h3 { margin: 0 0 8px; font-size: 28px; }
+.arcade-card p { margin: 0 0 12px; font-size: 18px; line-height: 1.45; }
+.arcade-button { display: inline-block; min-width: 150px; min-height: 52px; margin: 5px; padding: 0 18px; border: 1px solid #e6c077; border-radius: 28px; background: #16452f; color: #fff6e6; font-size: 18px; }
+.arcade-button.is-main { background: #f0cc88; color: #173a28; font-weight: 700; }
+.advent-series { margin: 6px auto; text-align: center; }
+.advent-series span { display: inline-block; min-width: 76px; margin: 3px; padding: 6px 10px; border: 2px dashed rgba(240,204,136,.55); border-radius: 12px; color: #f6d391; font-size: 24px; font-weight: 700; }
+.advent-series span.is-found { border-style: solid; background: #2e6b49; color: #fff6e6; }
+.advent-series span.is-new { border-color: #f6d391; -webkit-box-shadow: 0 0 14px 3px rgba(255,226,161,.6); box-shadow: 0 0 14px 3px rgba(255,226,161,.6); }
+.advent-memory .advent-item.is-up b:only-child { font-size: 44px; }
+/* Reise: Woche antippen zeigt ihre Fundstücke */
+.advent-path .advent-station { min-height: 262px; }
+.advent-path .advent-station.is-now { border: 4px solid #f6d391; -webkit-box-shadow: 0 0 26px 5px rgba(246,211,145,.55); box-shadow: 0 0 26px 5px rgba(246,211,145,.55); }
+.advent-path .advent-station.is-done { border-color: #8fd3a5; }
+.advent-path .advent-station.is-picked { background: #14452f; }
+.advent-button.advent-station-top { display: block; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent; -webkit-box-shadow: none; box-shadow: none; color: inherit; text-align: center; }
+.advent-station-top small, .advent-station-top b, .advent-station-top .advent-station-pic, .advent-station-top .advent-station-line { display: block; }
+.advent-button.advent-station-go { display: block; width: 100%; min-width: 0; min-height: 46px; margin: 8px 0 0; padding: 0 8px; font-size: 16px; }
+.advent-inventory li.is-spent, .advent-button.advent-fund.is-used { opacity: .35; -webkit-filter: grayscale(100%); filter: grayscale(100%); }
+.arcade-select { display: block; width: 100%; min-height: 48px; margin: 4px 0 10px; font-size: 18px; }
+/* Adventssonntage in den Fundstücken: satt hinterlegt, ohne Rahmen */
+.advent-inventory li.advent-fund.is-advent { background: #ecc98a; }
+.advent-inventory li.advent-fund.is-advent small { color: #5c3d17; }
+.advent-inventory li.advent-fund.is-advent.is-open { border: 0; background: #2f7a52; }
+.advent-inventory li.advent-fund.is-advent.is-open small, .advent-inventory li.advent-fund.is-advent.is-open em { color: #fff6e6; }
+.advent-inventory li.advent-fund.is-goal, .advent-inventory.is-all li.advent-fund.is-goal { display: block; width: auto; min-width: 0; margin: 6px 5px; border: 0; background: #a8403f; color: #fff6e6; }
+.advent-inventory li.advent-fund.is-goal small, .advent-inventory li.advent-fund.is-goal.is-open small { color: #ffe9c4; font-size: 16px; }
+.advent-inventory li.advent-fund.is-goal b, .advent-inventory li.advent-fund.is-goal em { color: #fff6e6; }
+/* Der Brief zum Aufschneiden */
+.arcade-layer.is-letter canvas { position: absolute; top: 0; left: 0; margin: 0; border-radius: 0; touch-action: none; }
+.letter-how { position: absolute; top: 22px; right: 80px; left: 80px; margin: 0; font-size: 22px; font-weight: 700; pointer-events: none; }
+.arcade-layer.is-letter .arcade-close { z-index: 2; }
+.arcade-button.letter-skip { position: absolute; right: 12px; bottom: 12px; opacity: .8; font-size: 15px; }
+.letter-sheet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; padding: 70px 20px 20px; }
+.letter-paper { max-width: 620px; margin: 0 auto; padding: 34px 36px 24px; border-radius: 16px; background: #fbf4e4; color: #2f2418; -webkit-box-shadow: 0 22px 60px rgba(0,0,0,.55); box-shadow: 0 22px 60px rgba(0,0,0,.55); -webkit-animation: letter-in .6s cubic-bezier(.2,.8,.3,1.2) both; animation: letter-in .6s cubic-bezier(.2,.8,.3,1.2) both; }
+.letter-paper strong { display: block; color: #9d2f31; font-size: 26px; }
+.letter-paper p { margin: 18px 0; font-size: 22px; line-height: 1.55; }
+.letter-paper small { display: block; margin-bottom: 12px; color: #6d5a3c; font-size: 16px; }
+@-webkit-keyframes letter-in { 0% { opacity: 0; -webkit-transform: scale(.55) rotate(-4deg); } 100% { opacity: 1; -webkit-transform: scale(1) rotate(0); } }
+@keyframes letter-in { 0% { opacity: 0; transform: scale(.55) rotate(-4deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .letter-paper { -webkit-animation: none; animation: none; } }
+/* Alle Wochenkarten gleich groß, ob mit oder ohne Knopf */
+.advent-path .advent-station { position: relative; height: 330px; min-height: 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.advent-path .advent-button.advent-station-go { position: absolute; right: 11px; bottom: 11px; left: 11px; width: auto; margin: 0; }
+/* Fenster ohne verschobene Ebene zentrieren: Sonst malen iPads die Karte während der Animation nur zum Teil. */
+.advent-popup { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-box-sizing: border-box; box-sizing: border-box; padding: 12px 14px; }
+.advent-popup .advent-popup-card { position: relative; top: auto; left: auto; margin: 0; -webkit-flex-shrink: 0; flex-shrink: 0; -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-transform: none; transform: none; }
+.advent-popup .advent-popup-card.is-result { max-height: 100%; -webkit-overflow-scrolling: auto; }
+.advent-popup .advent-popup-card { width: 512px; }
+.advent-popup .advent-popup-card.is-result, .advent-popup .advent-popup-card.is-solve { width: 800px; }
+.letter-sheet { background: rgba(7,26,18,.88); }
+/* Nikolausstiefel zum Befüllen */
+.advent-stash { margin: 4px auto; text-align: center; white-space: nowrap; }
+.advent-stash-items { display: inline-block; width: 450px; margin-right: 24px; vertical-align: middle; white-space: normal; }
+.advent-stash-items .advent-item { width: 132px; min-width: 0; height: 132px; margin: 6px; vertical-align: top; touch-action: none; position: relative; }
+.advent-stash-items .advent-item img { max-width: 78px; max-height: 78px; pointer-events: none; }
+.advent-stash-gone { display: inline-block; border: 3px dashed rgba(240,204,136,.25); border-radius: 16px; background: transparent; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.advent-boot { display: inline-block; position: relative; width: 260px; height: 300px; vertical-align: middle; }
+.advent-boot.is-over { -webkit-transform: scale(1.06); transform: scale(1.06); }
+.advent-boot-art { display: block; width: 260px; height: 300px; }
+.advent-boot-load { position: absolute; top: 0; left: 12px; width: 210px; text-align: center; white-space: nowrap; }
+.advent-boot-thing, .advent-button.advent-boot-thing { display: inline-block; width: 66px; min-width: 0; height: 66px; min-height: 0; margin: 0 2px; padding: 5px; border: 2px solid #e6c077; border-radius: 14px; background: #fbf4e4; vertical-align: top; overflow: hidden; }
+.advent-boot-thing img { max-width: 52px; max-height: 52px; }
+.advent-boot-thing b, .advent-boot-thing span { display: none; }
+@media (max-width: 680px) { .advent-stash { white-space: normal; } .advent-stash-items { width: auto; margin: 0; } .advent-stash-items .advent-item { width: 92px; height: 100px; margin: 3px; } .advent-stash-items .advent-item img { max-width: 52px; max-height: 52px; } }
+/* Zurück steht oben links, nicht unter der Aufgabe */
+.advent-page .advent-actions .advent-button.is-quiet[data-action="advent-done"] { display: none; }
+/* Während einer Animation sind die Knöpfe gesperrt */
+body.advent-playing .advent-page .advent-home, body.advent-playing .advent-page .advent-actions .advent-button, body.advent-playing .advent-popup .advent-button, body.advent-playing .dialog-advent .dialog-close, .arcade-layer.is-cutting .arcade-close { pointer-events: none; opacity: .35; }
+/* Heiligabend ist genau so breit wie sieben Fundkarten samt Abständen */
+.advent-inventory.is-all ul { max-width: 826px; margin: 0 auto; }
+.advent-inventory li.advent-fund.is-goal, .advent-inventory.is-all li.advent-fund.is-goal { width: 816px; max-width: 98%; margin: 5px auto; }
+@media (max-width: 680px) { .advent-inventory.is-all ul { max-width: 532px; } .advent-inventory li.advent-fund.is-goal, .advent-inventory.is-all li.advent-fund.is-goal { width: 526px; } }
+/* Wegweiser zu den Games nach dem Sieg */
+.arcade-card.is-win { top: 4%; max-width: 580px; }
+.arcade-button[disabled] { opacity: .35; }
+.games-guide { display: block; margin: 12px auto 2px; padding: 12px 10px; border-radius: 16px; background: #1d191f; color: #f2e9f1; text-align: center; }
+.games-guide i { display: inline-block; position: relative; font-style: normal; border: 3px solid transparent; vertical-align: top; }
+.guide-bar, .guide-tiles { display: block; white-space: nowrap; }
+.guide-bar { padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.15); }
+.guide-bar i { margin: 0 6px; padding: 7px 12px; border-radius: 12px; font-size: 16px; opacity: .55; }
+.guide-tiles { padding-top: 14px; }
+.guide-tiles i { width: 104px; margin: 0 4px; padding: 10px 0 8px; border-radius: 14px; background: #2e2832; font-size: 30px; opacity: .55; }
+.guide-tiles small { display: block; margin-top: 4px; font-size: 13px; }
+.games-guide i.guide-mark { opacity: 1; border-color: #ff5a4f; -webkit-box-shadow: 0 0 14px 3px rgba(255,90,79,.65); box-shadow: 0 0 14px 3px rgba(255,90,79,.65); -webkit-animation: guide-pulse 1.1s ease-in-out infinite; animation: guide-pulse 1.1s ease-in-out infinite; }
+.games-guide u { position: absolute; top: -13px; right: -13px; width: 24px; height: 24px; border-radius: 12px; background: #ff5a4f; color: #fff; font-size: 14px; font-weight: 700; line-height: 24px; text-decoration: none; }
+@-webkit-keyframes guide-pulse { 50% { -webkit-transform: scale(1.07); } }
+@keyframes guide-pulse { 50% { transform: scale(1.07); } }
+@media (max-width: 680px) { .guide-tiles i { width: 64px; } .guide-tiles small { font-size: 9px; } .guide-bar i { margin: 0 2px; padding: 5px 6px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .games-guide i.guide-mark { -webkit-animation: none; animation: none; } }
+.advent-inventory li.advent-fund.is-goal, .advent-inventory.is-all li.advent-fund.is-goal { max-width: -webkit-calc(100% - 10px); max-width: calc(100% - 10px); }
+/* Der neue Fund fliegt in sein Feld */
+.advent-inventory.advent-fly { position: fixed; z-index: 44; margin: 0; padding: 0; pointer-events: none; }
+.advent-fly ul { margin: 0; padding: 0; }
+.advent-inventory.advent-fly li.advent-fund, .advent-inventory.advent-fly li.advent-fund.is-goal { display: block; width: 100%; min-width: 0; max-width: none; height: 100%; margin: 0; -webkit-box-shadow: 0 0 30px 10px rgba(255,226,161,.7); box-shadow: 0 0 30px 10px rgba(255,226,161,.7); }
+.advent-fly.is-flying { -webkit-transition: -webkit-transform .9s cubic-bezier(.5,-0.1,.25,1.1); transition: transform .9s cubic-bezier(.5,-0.1,.25,1.1); }
+.advent-inventory li.advent-fund.is-landed { -webkit-animation: fund-landed .8s ease-out; animation: fund-landed .8s ease-out; }
+@-webkit-keyframes fund-landed { 0% { -webkit-transform: scale(1.18); box-shadow: 0 0 34px 14px rgba(255,226,161,.95); } 100% { -webkit-transform: scale(1); } }
+@keyframes fund-landed { 0% { transform: scale(1.18); box-shadow: 0 0 34px 14px rgba(255,226,161,.95); } 100% { transform: scale(1); } }
+/* Memory-Duell: die Farbe zeigt, wer dran ist */
+.advent-duel { margin: 4px 0; padding: 10px 8px; border: 4px solid; border-radius: 22px; text-align: center; -webkit-transition: background-color .5s, border-color .5s; transition: background-color .5s, border-color .5s; }
+.advent-duel.turn-0 { border-color: #ff8d80; background-color: #7c2b2a; }
+.advent-duel.turn-1 { border-color: #8cc4ff; background-color: #1f4a7c; }
+.advent-score span { display: inline-block; min-width: 180px; margin: 0 8px; padding: 6px 18px; border: 3px solid transparent; border-radius: 18px; background: rgba(0,0,0,.28); opacity: .6; }
+.advent-score span.is-on { border-color: #ffe2a1; background: #fbf4e4; color: #23180f; opacity: 1; }
+.advent-score b, .advent-score em { display: inline-block; vertical-align: middle; font-style: normal; }
+.advent-score b { margin-right: 14px; font-size: 24px; }
+.advent-score em { font-size: 38px; font-weight: 700; }
+.advent-turn { margin: 6px 0 2px; font-size: 24px; font-weight: 700; }
+.advent-duel.is-start { padding: 34px 14px 20px; font-size: 20px; }
+.advent-starter { margin: 0 0 10px; font-size: 52px; font-weight: 700; }
+input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid #e6c077; border-radius: 12px; background: #fbf4e4; color: #23180f; text-align: center; -webkit-user-select: text; user-select: text; }
+.arcade-card.is-who { top: 2%; max-width: 600px; max-height: 96%; overflow-y: auto; }
+.arcade-card.is-who .arcade-button { min-width: 150px; margin: 4px; }
+/* Games: eigene App */
+.games-page { position: absolute; top: 4px; right: 0; bottom: 0; left: 0; }
+.games-list { position: absolute; top: 0; bottom: 0; left: 0; width: 290px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.games-progress { margin: 0 4px 12px; }
+.games-progress b { display: block; font-size: 24px; }
+.games-progress small { display: block; margin: 2px 0 7px; opacity: .65; font-size: 13px; }
+.games-progress span { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.games-progress u { display: block; height: 7px; background: #ebc08a; }
+.games-entry, .advent-button.games-entry { display: block; position: relative; width: 100%; min-height: 70px; margin: 0 0 8px; padding: 14px 10px 12px 74px; border: 2px solid transparent; border-radius: 18px; background: rgba(255,255,255,.06); color: inherit; text-align: left; -webkit-box-shadow: none; box-shadow: none; -webkit-box-sizing: border-box; box-sizing: border-box; overflow: hidden; }
+.games-entry i { position: absolute; top: 9px; left: 11px; width: 50px; height: 50px; border-radius: 15px; background: rgba(255,255,255,.08); font-style: normal; font-size: 26px; line-height: 50px; text-align: center; }
+.games-entry b, .games-entry small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.games-entry b { font-size: 16px; line-height: 22px; }
+.games-entry small { font-size: 13px; line-height: 18px; opacity: .65; }
+.advent-button.games-entry.is-picked { border-color: #ebc08a; background: rgba(235,192,138,.16); }
+.games-entry.is-locked { opacity: .38; }
+.games-detail { position: absolute; top: 0; right: 0; bottom: 0; left: 306px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px; border: 1px solid rgba(232,213,192,.16); border-radius: 24px; background: rgba(255,255,255,.045); text-align: center; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.games-hero { padding: 10px 0; border-radius: 20px; background-image: -webkit-linear-gradient(top, rgba(0,0,0,.15), rgba(0,0,0,.55)); background-image: linear-gradient(to bottom, rgba(0,0,0,.15), rgba(0,0,0,.55)); }
+.games-hero img { display: block; width: auto; max-width: 94%; height: auto; max-height: 230px; max-height: 31vh; margin: 0 auto; border-radius: 14px; -webkit-box-shadow: 0 10px 26px rgba(0,0,0,.45); box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.games-detail h3 { margin: 12px 0 4px; font-size: 27px; }
+.games-detail h3 i { display: inline-block; width: 40px; height: 40px; margin-right: 10px; border-radius: 12px; vertical-align: -9px; font-style: normal; font-size: 22px; line-height: 40px; }
+.games-detail p.games-tags { margin: 4px 0; }
+.games-tags span { display: inline-block; margin: 0 4px; padding: 3px 12px; border-radius: 12px; background: rgba(255,255,255,.09); font-size: 13px; }
+.games-detail p.games-how { max-width: 540px; margin: 6px auto; font-size: 15px; line-height: 1.4; opacity: .82; }
+.advent-button.games-start { display: block; width: 280px; min-height: 58px; margin: 10px auto 0; border: 0; border-radius: 29px; background: #ebc08a; color: #2b2024; font-size: 20px; font-weight: 700; -webkit-box-shadow: 0 8px 22px rgba(235,192,138,.3); box-shadow: 0 8px 22px rgba(235,192,138,.3); }
+.games-none { padding-top: 90px; }
+.games-none i { font-style: normal; font-size: 64px; }
+@media (max-width: 680px) { .games-list { width: 160px; } .games-detail { left: 168px; padding: 10px 8px; } .games-entry, .advent-button.games-entry { padding-left: 46px; } .games-entry i { left: 6px; width: 32px; height: 32px; line-height: 32px; font-size: 18px; top: 18px; } .games-entry b { font-size: 13px; } .games-entry small { font-size: 11px; } .advent-button.games-start { width: 100%; } }
+/* Siegertreppchen */
+.podium { display: block; margin: 6px auto; text-align: center; white-space: nowrap; }
+.podium-place { display: inline-block; width: 112px; margin: 0 3px; vertical-align: bottom; }
+.podium-name { display: block; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
+.podium-step { display: block; margin-top: 3px; border-radius: 12px 12px 4px 4px; background: rgba(255,255,255,.1); line-height: 1.1; overflow: hidden; }
+.podium-step i, .podium-step b { display: inline-block; margin: 0 3px; font-style: normal; font-size: 18px; vertical-align: middle; }
+.podium-place.is-1 .podium-step { height: 52px; line-height: 52px; background: #a8802f; color: #fff; }
+.podium-place.is-2 .podium-step { height: 40px; line-height: 40px; }
+.podium-place.is-3 .podium-step { height: 32px; line-height: 32px; }
+.podium-place.is-me .podium-name { color: #ffe2a1; }
+.podium-place.is-me .podium-step { -webkit-box-shadow: inset 0 0 0 3px #ffe2a1; box-shadow: inset 0 0 0 3px #ffe2a1; }
+.podium.is-empty { padding: 9px; font-size: 15px; white-space: normal; opacity: .75; }
+.podium.is-empty b { margin-right: 8px; }
+/* Fenster im Spiel */
+.arcade-card { padding: 22px 22px 18px; border: 1px solid rgba(235,192,138,.55); border-radius: 28px; background: #1f1a22; background: rgba(31,26,34,.97); color: #f6eef2; -webkit-box-shadow: 0 24px 70px rgba(0,0,0,.6); box-shadow: 0 24px 70px rgba(0,0,0,.6); -webkit-animation: card-in .35s cubic-bezier(.2,.8,.3,1.2); animation: card-in .35s cubic-bezier(.2,.8,.3,1.2); }
+.arcade-badge { display: block; width: 66px; height: 66px; margin: 0 auto 8px; border-radius: 22px; font-size: 36px; line-height: 66px; }
+.arcade-badge.is-record { border-radius: 33px; -webkit-box-shadow: 0 0 34px 8px rgba(255,214,110,.45); box-shadow: 0 0 34px 8px rgba(255,214,110,.45); }
+.arcade-card h3 { margin: 0 0 6px; font-size: 28px; }
+.arcade-card p { margin: 0 0 8px; font-size: 16px; }
+.arcade-how { display: block; opacity: .82; font-size: 15px; line-height: 1.4; }
+.arcade-goal { display: inline-block; margin-top: 10px; padding: 6px 16px; border-radius: 16px; background: rgba(235,192,138,.18); color: #ffe2a1; font-weight: 700; }
+.arcade-ask { display: block; margin-top: 8px; font-size: 19px; font-weight: 700; }
+.arcade-player { display: block; font-size: 18px; font-weight: 700; }
+.arcade-result b { display: block; color: #ffe2a1; font-size: 62px; line-height: 1.05; }
+.arcade-result small { display: block; opacity: .7; font-size: 14px; }
+.arcade-card.is-record h3 { color: #ffd66b; font-size: 34px; }
+.arcade-button { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #f6eef2; font-weight: 600; }
+.arcade-button.is-main { border-color: #ebc08a; background: #ebc08a; color: #2b2024; }
+.arcade-button.is-quiet { display: block; margin: 4px auto 0; border: 0; background: transparent; opacity: .65; min-height: 44px; }
+.arcade-card.is-who { top: 2%; max-width: 600px; max-height: 96%; overflow-y: auto; }
+.arcade-card.is-who .arcade-button.is-player { width: 160px; min-width: 0; height: 62px; margin: 4px; padding: 0 8px; border-radius: 18px; text-align: left; white-space: nowrap; overflow: hidden; }
+.arcade-button.is-player i { display: inline-block; width: 40px; height: 40px; margin-right: 10px; border-radius: 20px; color: #fff; font-style: normal; font-size: 18px; line-height: 40px; text-align: center; vertical-align: middle; }
+.arcade-button.is-player span { vertical-align: middle; }
+@-webkit-keyframes card-in { 0% { opacity: 0; -webkit-transform: translateY(24px) scale(.94); } 100% { opacity: 1; -webkit-transform: none; } }
+@keyframes card-in { 0% { opacity: 0; transform: translateY(24px) scale(.94); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .arcade-card { -webkit-animation: none; animation: none; } }
+.games-detail h3 { line-height: 44px; }
+.games-detail h3 i { vertical-align: middle; position: relative; top: -2px; }
+.arcade-card .arcade-button.is-quiet, .arcade-card.is-who .arcade-button.is-quiet { display: block; margin: 4px auto 0; }
+/* Startknopf klebt unten im Spielfenster */
+.games-detail { overflow: hidden; padding: 0; }
+.games-body { position: absolute; top: 0; right: 0; bottom: 94px; left: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px 4px; }
+.games-foot { position: absolute; right: 0; bottom: 0; left: 0; height: 94px; padding: 15px 18px 0; border-top: 1px solid rgba(232,213,192,.14); background: rgba(0,0,0,.18); -webkit-box-sizing: border-box; box-sizing: border-box; }
+.advent-button.games-start { width: 100%; max-width: 420px; min-height: 62px; margin: 0 auto; font-size: 22px; letter-spacing: .02em; }
+.games-play { display: inline-block; width: 40px; height: 40px; margin-right: 12px; border-radius: 20px; background: #2b2024; vertical-align: middle; }
+.games-play u { display: block; width: 0; height: 0; margin: 11px 0 0 15px; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 15px solid #ebc08a; }
+.games-start .games-play, .games-start u { pointer-events: none; }
+@media (max-width: 680px) { .games-body { padding: 10px 8px 4px; } .games-foot { padding: 15px 8px 0; } }
+.arcade-card.is-mode .arcade-button.is-player { width: 220px; height: 76px; }
