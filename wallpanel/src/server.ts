@@ -30,6 +30,7 @@ import { createApplianceWatch, createWaterWatch, isQuiet, toCubicMetresPerHour }
 import { createDoorbellHistory } from "./doorbell-history";
 import { buildHouseOverview, parseHouseTemperature, planHouseHeating } from "./house-overview";
 import { addCosts, buildUtilityGroups, findFlowSensor, findWaterMeter, parseDailyBuckets, pickUtilitySources, UTILITY_HISTORY_DAYS, UtilitySource, DailyBucket } from "./energy-utilities";
+import { snapshot as lichtSnapshot, pruefeAenderung as lichtPruefe } from "./licht-zeiten";
 import { BOILER_TIMER, BoilerEntity, boilerCandidates, chooseBoilerEntity, lastOnFromHistory, lastOnFromState, latestTime } from "./boiler";
 import { readPanelConfig, writePanelConfig, getConfigPath } from "./panel-config";
 import { getDomain } from "./entity-filter";
@@ -1717,6 +1718,37 @@ app.post("/api/panel/usage-timer/:action", async (req: Request, res: Response) =
     res.setHeader("Cache-Control", "no-store"); res.json({ ok: true, ...(await usageSnapshot()) });
   } catch (error) { usageFail(res, error); }
   finally { usageBusy = false; }
+});
+
+/** Licht-Zeiten: Hilfswerte aus HA lesen und ändern (feste Liste, siehe licht-zeiten.ts). */
+let lichtBusy = false;
+app.get("/api/panel/licht-zeiten", async (_req: Request, res: Response) => {
+  try {
+    const map = await getStateMap();
+    res.setHeader("Cache-Control", "no-store");
+    res.json(lichtSnapshot((id) => map.get(id), Date.now()));
+  } catch (error) {
+    console.warn(`Licht-Zeiten: ${describeError(error)}`);
+    res.status(502).json({ ok: false, message: "Home Assistant ist gerade nicht erreichbar." });
+  }
+});
+app.post("/api/panel/licht-zeiten/:bereich", async (req: Request, res: Response) => {
+  if (lichtBusy) { res.status(429).json({ ok: false, message: "Einen Moment bitte." }); return; }
+  lichtBusy = true;
+  try {
+    const map = await getStateMap({ force: true });
+    const get = (id: string) => map.get(id);
+    const change = lichtPruefe(req.params.bereich, req.body?.feld, req.body?.wert, get);
+    if (typeof change === "string") { res.status(400).json({ ok: false, message: change }); return; }
+    await callService(change.domain, change.service, change.data);
+    logActivity("system", `Licht-Zeiten: ${String(req.params.bereich)} ${String(req.body?.feld)} geändert`, true);
+    res.setHeader("Cache-Control", "no-store");
+    const neu = await getStateMap({ force: true });
+    res.json({ ok: true, ...lichtSnapshot((id) => neu.get(id), Date.now()) });
+  } catch (error) {
+    console.warn(`Licht-Zeiten: ${describeError(error)}`);
+    res.status(502).json({ ok: false, message: "Die Änderung konnte nicht gespeichert werden." });
+  } finally { lichtBusy = false; }
 });
 
 app.get("/api/house-settings", async (_req: Request, res: Response) => {

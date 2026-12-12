@@ -2569,3 +2569,23 @@ input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid
 .games-start .games-play, .games-start u { pointer-events: none; }
 @media (max-width: 680px) { .games-body { padding: 10px 8px 4px; } .games-foot { padding: 15px 8px 0; } }
 .arcade-card.is-mode .arcade-button.is-player { width: 220px; height: 76px; }
+
+/* Licht-Zeiten */
+.apps-tile.app-licht { border-color: #f1d36b; background: #c99a1f; background-image: -webkit-linear-gradient(135deg,#f0cb55,#a9791a); background-image: linear-gradient(135deg,#f0cb55,#a9791a); color: #33270a; }
+.app-licht .apps-emblem { color: #33270a; background: rgba(255,255,255,.3); }
+.lz-page { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.lz-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.lz-card { -webkit-flex: 1 1 340px; flex: 1 1 340px; min-width: 0; margin: 0 12px 12px 0; }
+.lz-card.is-dauer { border-color: #e9be89; }
+.lz-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 8px; }
+.lz-head h3 { margin: 0; }
+.lz-dauer { min-height: 48px; min-width: 120px; }
+.lz-dauer[aria-pressed="true"] { background: #e9be89; color: #3d2e23; border-color: #e9be89; font-weight: 700; }
+.lz-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
+.lz-label { font-size: 16px; padding-right: 12px; }
+.lz-step { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.lz-btn { width: 56px; height: 56px; border-radius: 28px; border: 1px solid #e9be89; background: transparent; color: #e9be89; font: inherit; font-size: 28px; line-height: 1; cursor: pointer; }
+.lz-btn:disabled { opacity: .35; cursor: default; }
+.lz-value { min-width: 96px; text-align: center; font-size: 26px; }
+.lz-value small { font-size: 14px; font-weight: 400; color: #c1b3c9; }
+.lz-state { min-height: 22px; margin: 10px 0 0; color: #c1b3c9; font-size: 14px; }

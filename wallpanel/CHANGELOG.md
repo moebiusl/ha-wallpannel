@@ -1,3 +1,14 @@
+## 1.26.0
+
+### Neue App „Licht-Zeiten“
+- Unter Apps: wie lange das Hof- und Kellerlicht nach Tor/Tür zu noch an bleibt, mit + und −
+- Hof: Das Licht bleibt an, solange Tor oder Tür offen sind
+- „Dauer“-Schalter für Hof und Keller: das Licht bleibt an, bis du ihn wieder ausschaltest
+- Die Werte liegen in Home Assistant; die Automationen dort lesen sie
+
+### Startseite
+- Laufende Timer (Hoflicht, Boiler, Hoftor) und eingeschaltete Dauer-Schalter erscheinen unter „Status & Hinweise“
+
 ## 1.25.0
 
 ### Adventskalender
