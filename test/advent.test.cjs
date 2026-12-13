@@ -361,17 +361,20 @@ test('Neue Bretter: Leitung, Wichtel-Weg, Wortpaare und Symbolcode prüft der Se
 });
 
 test('Bretter und Panel sind für alte iPads geschrieben und werden geladen',()=>{
- for(const file of ['advent-boards.js','advent-games.js','advent-arcade.js']){const code=fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8');assert.doesNotMatch(code,/=>|\bconst\b|\blet\b|\.find\(|\.includes\(|\.closest\(|\.replaceAll\(|`/);}
- assert.match(fs.readFileSync(path.join(__dirname,'../public/panel/index.html'),'utf8'),/"advent-boards\.js","advent-games\.js", "advent-arcade\.js", "advent\.js"/);
+ for(const file of ['advent-boards.js','advent-games.js','advent-arcade.js','advent-finale.js']){const code=fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8');assert.doesNotMatch(code,/=>|\bconst\b|\blet\b|\.find\(|\.includes\(|\.closest\(|\.replaceAll\(|`/);}
+ assert.match(fs.readFileSync(path.join(__dirname,'../public/panel/index.html'),'utf8'),/"advent-boards\.js","advent-games\.js", "advent-arcade\.js", "advent-finale\.js", "advent\.js"/);
 });
 
 test('Spielhalle: Spielregeln, leichteres Ziel nach drei Runden und ein lösbares Schiebe-Level',()=>{
  const arcade=require('../public/panel/advent-arcade.js');
  assert.deepEqual(arcade.slide([2,2,2,0]),[4,2,0,0]);assert.equal(arcade.line([1,1,1,0,0,0,0,0,0],3,3,3),1);assert.equal(arcade.line([1,0,0,2,0,0,0,0,1],3,3,3),0);
  assert.equal(arcade.relaxed('flyer',6,2),6);assert.equal(arcade.relaxed('flyer',6,3),4);assert.equal(arcade.relaxed('merge',128,3),64);assert.equal(arcade.relaxed('four',1,9),1);
- const key=s=>s.me+'|'+s.boxes.map(String).sort();const seen=new Set();let queue=[arcade.sokobanStart()],solved=false;
+ assert.ok(arcade.levels>=5);
+ for(let level=0;level<arcade.levels;level++){
+ const key=s=>s.me+'|'+s.boxes.map(String).sort();const seen=new Set();let queue=[arcade.sokobanStart(level)],solved=false;
  while(queue.length&&!solved){const s=queue.shift();for(const [r,c] of [[0,1],[0,-1],[1,0],[-1,0]]){const n={walls:s.walls,goals:s.goals,me:s.me.slice(),boxes:s.boxes.map(b=>b.slice())};if(!arcade.sokobanMove(n,r,c)||seen.has(key(n)))continue;seen.add(key(n));if(arcade.sokobanDone(n)){solved=true;break;}queue.push(n);}}
- assert.ok(solved);
+ assert.ok(solved,'Level '+level+' lösbar');
+ }
 });
 
 test('Spielhalle: ein Spiel wird erst durch sein Türchen frei, nach dem Kalender sind alle frei',()=>{
@@ -454,4 +457,80 @@ test('Zwei iPads: das Brett folgt dem Server und meldet nur eigene Züge',()=>{
  game.step(0.1);game.tap(320,100);assert.deepEqual(sent,[]);
  match={...match,turn:2,cells:match.cells.map((v,i)=>i===38?1:0)};game.step(0.1);game.tap(320,100);assert.deepEqual(sent,[31]);
  match={...match,over:true,winner:1};for(let i=0;i<30;i++)game.step(0.1);assert.equal(score,1);
+});
+
+test('Wichtel-Weg in den Games: immer neue, lösbare Labyrinthe und Spielablauf per Tippen',()=>{
+ const arcade=require('../public/panel/advent-arcade.js');
+ const realRandom=Math.random,seeded=n=>{let s=n;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647;};};
+ try{
+  const seen=new Set();
+  for(let n=1;n<=20;n++){seeded(n*977);const g=arcade.mazeMake();const len=arcade.mazeLength(g,g.length,g[0].length);assert.ok(len>=10&&len<=60,'Länge '+len);seen.add(g.map(r=>r.join('')).join('/'));}
+  assert.ok(seen.size>=15,'Labyrinthe unterscheiden sich');
+  // Dasselbe Labyrinth zweimal erzeugen: einmal zum Planen des Wegs, einmal im Spiel.
+  seeded(4242);const g=arcade.mazeMake();
+  const R=g.length,C=g[0].length,prev={},queue=[[1,1]];prev['1,1']='';
+  for(let i=0;i<queue.length;i++){const [r,c]=queue[i];for(const [d,dr,dc] of [['U',-1,0],['D',1,0],['L',0,-1],['R',0,1]]){const k=(r+dr)+','+(c+dc);if(!g[r+dr][c+dc]&&prev[k]===undefined){prev[k]=prev[r+','+c]+d;queue.push([r+dr,c+dc]);}}}
+  const way=prev[(R-2)+','+(C-2)],pads={U:[555,92],L:[503,148],R:[607,148],D:[555,204]};
+  let scored=0;const api={easy:false,free:true,shared:{},score:()=>{scored++;},lose:()=>{}};
+  seeded(4242);const run=arcade.games.labyrinth(api);
+  run.tap(599,284);for(let i=0;i<10;i++){run.step(0.2);}assert.equal(scored,0,'ohne Schritte kein Start');
+  run.tap(pads.U[0],pads.U[1]);run.tap(599,284);for(let i=0;i<10;i++){run.step(0.2);}assert.equal(scored,0,'Wand oder falsches Ziel gewinnt nicht');
+  run.tap(523,284);
+  for(const m of way){run.tap(pads[m][0],pads[m][1]);}
+  run.tap(599,284);for(let i=0;i<way.length+5;i++){run.step(0.2);}
+  assert.equal(scored,1,'richtiger Weg gewinnt');
+ }finally{Math.random=realRandom;}
+});
+
+const finale={date:'2026-12-24',release:'00:00',
+ columns:{kind1:{nord:'50',ost:'12'},kind2:{nord:'57',ost:'61'},kind3:{nord:'41',ost:'38'},eltern:{nord:'82',ost:'66'}},
+ symbols:{nord:['a','b','c','d'],ost:['e','f','g','h']},clues:[{symbol:'a',label:'A'}],message:['Hallo'],
+ result:{lat:'50,574182',lon:'12,613866',pin:{lat:50.57411,lon:12.61388}},
+ stages:[{asset:'k1',zoom:4,x:0.5,y:0.5},{asset:'k2',zoom:6,x:0.5,y:0.5}],film:'film',poster:'poster',
+ voucher:{title:'GUTSCHEIN',subtitle:'s',text:'t',valid:'v'}};
+const fbundle={...bundle,days:[bundle.days[1]],finale,assets:{...bundle.assets,a:{type:'image/svg+xml',data:'AA=='},k1:{type:'image/jpeg',data:'AA=='},film:{type:'video/mp4',data:'AA=='},poster:{type:'image/jpeg',data:'AA=='}}};
+function fsetup(at){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));let now=at,real=at;
+ const calendar=createAdvent(fbundle,path.join(dir,'state.json'),'geheim',()=>real);
+ return {calendar,dir,set:v=>{real=v;},done:()=>fs.rmSync(dir,{recursive:true,force:true})};
+}
+test('Finale: vor 00:00 zu, danach Spalten nur mit den richtigen Zahlen, Ziel erst nach dem gemeinsamen Lesen',()=>{
+ const s=fsetup(berlinTime('2026-12-23','12:00'));
+ assert.equal(s.calendar.finaleView().released,false);assert.equal(s.calendar.finaleView().people,undefined);
+ assert.equal(s.calendar.publicState('').next.day,24);
+ assert.throws(()=>s.calendar.finaleColumn('kind1','50','12'),/noch zu/);
+ s.set(berlinTime('2026-12-24','00:00'));
+ let view=s.calendar.finaleView();assert.equal(view.released,true);assert.equal(view.result,undefined);assert.equal(view.stages.length,1);
+ assert.ok(s.calendar.asset('k1'));assert.equal(s.calendar.asset('k2'),null);assert.equal(s.calendar.asset('film'),null);assert.ok(s.calendar.asset('a'));
+ assert.throws(()=>s.calendar.finaleColumn('kind1','57','12'),/passt noch nicht/);
+ assert.throws(()=>s.calendar.finalePress('t1',4),/Erst müssen alle/);
+ ['kind1','kind2','kind3'].forEach(id=>s.calendar.finaleColumn(id,finale.columns[id].nord,finale.columns[id].ost));
+ assert.equal(s.calendar.finaleView().all,false);
+ view=s.calendar.finaleColumn('eltern','82','66');assert.equal(view.all,true);assert.equal(view.read,0);
+ s.done();
+});
+test('Finale: gemeinsam halten zählt Finger aller iPads und bricht beim Loslassen ab',()=>{
+ const s=fsetup(berlinTime('2026-12-24','00:00'));
+ ['kind1','kind2','kind3','eltern'].forEach(id=>s.calendar.finaleColumn(id,finale.columns[id].nord,finale.columns[id].ost));
+ const t0=berlinTime('2026-12-24','00:00');
+ let view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,2);assert.equal(view.hold.heldMs,0);
+ s.set(t0+1000);view=s.calendar.finalePress('b',2);assert.equal(view.hold.have,4);
+ s.set(t0+2000);view=s.calendar.finalePress('a',0);assert.equal(view.hold.have,2);assert.equal(view.read,0);
+ s.set(t0+2500);view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,4);
+ s.set(t0+5200);view=s.calendar.finalePress('a',2);view=s.calendar.finalePress('b',2);assert.equal(view.read,0,'Die Zeit zählt erst ab dem Moment, an dem wieder alle halten');
+ s.set(t0+5600);view=s.calendar.finalePress('b',3);view=s.calendar.finalePress('a',3);
+ s.set(t0+8200);view=s.calendar.finalePress('a',4);assert.ok(view.read>0,'nach drei Sekunden gemeinsam gelesen');
+ assert.equal(view.result.lat,'50,574182');assert.equal(view.stages.length,2);assert.ok(s.calendar.asset('k1'));assert.ok(s.calendar.asset('film'));
+ s.done();
+});
+test('Finale: Verwaltung kann öffnen, Uhrzeit ändern, Zeile für den Gutschein setzen und zurücksetzen',()=>{
+ const s=fsetup(berlinTime('2026-12-23','12:00'));const token=admin(s.calendar);
+ s.calendar.requireAdmin(token);
+ let view=s.calendar.adminAction('finale-open',{});assert.equal(view.finale.released,true);
+ view=s.calendar.adminAction('finale-time',{time:'17:00'});assert.equal(view.finale.released,false);
+ assert.throws(()=>s.calendar.adminAction('finale-time',{time:'25:00'}),/HH:MM/);
+ s.calendar.adminAction('finale-open',{});s.calendar.adminAction('finale-read',{});
+ view=s.calendar.adminAction('finale-note',{note:'Im Mai 2027 <b>'});assert.equal(s.calendar.finaleView().voucher.note,'Im Mai 2027 b');
+ view=s.calendar.adminAction('finale-reset',{});assert.equal(view.finale.released,false);
+ s.done();
 });

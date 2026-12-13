@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { encryptBundle } = require("../src/advent");
 const root = path.join(__dirname, ".."), source = path.join(root, "private/advent"), keyFile = path.join(source, "key.txt");
-const TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".mp3": "audio/mpeg" };
+const TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".mp4": "video/mp4" };
 const content = JSON.parse(fs.readFileSync(path.join(source, "content.json"), "utf8"));
 if (!fs.existsSync(keyFile)) {
   const letters = "abcdefghjkmnpqrstuvwxyz23456789";
