@@ -64,12 +64,24 @@ function chapterCard(c){
 function chapterList(){var list=data.chapters||[],html=list.length?'<h2>Story-Kapitel</h2>':'';for(var i=0;i<list.length;i++){html+=chapterCard(list[i]);}return html;}
 function dayOn(iso){for(var i=0;i<data.days.length;i++){if(data.days[i].date===iso){return data.days[i];}}return null;}
 function block(title,iso){var day=dayOn(iso),n=Number(iso.slice(8));return '<h2>'+title+'</h2>'+(day?dayCard(day):'<section class="card"><small>'+(iso.slice(5,7)==='12'&&n>=3&&n<=24?'Für den '+n+'.12. gibt es noch keine Aufgaben.':'Kein Türchen.')+'</small></section>');}
+function finaleCard(){
+  var f=data.finale;if(!f){return '';}
+  var html='<h2>Finale (Türchen 24)</h2><section class="card"><h3>'+(f.read?'Gelesen':f.released?'Offen':'Noch zu')+'<span class="tag">'+(f.released?'offen seit ':'öffnet ')+label(f.releaseAt)+' '+clock(f.releaseAt)+' Uhr</span></h3>',i;
+  if(f.released){
+    html+='<small>Spalten eingesetzt: ';for(i=0;i<f.people.length;i++){html+=esc(f.people[i].name)+(f.people[i].done?' ✓ ':' – ');}html+='</small><br>';
+    for(i=0;i<f.people.length;i++){if(!f.people[i].done){html+=btn('finale-solve','Spalte '+esc(f.people[i].name)+' einsetzen','x:'+f.people[i].id);}}
+    html+=(f.all&&!f.read?btn('finale-read','Als gemeinsam gelesen markieren','x'):'');
+  }else{html+=btn('finale-open','Jetzt öffnen','x','main')+'<br><input id="fintime" value="'+clock(f.releaseAt)+'" aria-label="Uhrzeit">'+btn('finale-time','Uhrzeit ändern','x');}
+  html+='<br><small>Zeile unter dem Gutschein (z. B. das Datum, wenn es feststeht):</small><br><input id="finnote" value="'+esc(f.note||'')+'" maxlength="80" aria-label="Zeile unter dem Gutschein">'+btn('finale-note','Speichern','x')+'<br>'+btn('finale-reset','Finale zurücksetzen','x');
+  return html+'</section>';
+}
 function render(){
   el('login').className=token?'card hidden':'card';
   if(!token||!data){el('content').innerHTML='';el('now').textContent='';return;}
   el('now').textContent=label(data.now)+' '+clock(data.now)+' Uhr'+(data.testMode?' · Testmodus':'');
   var today=date(data.now),tomorrow=date(data.now+86400000),html='<button type="button" data-do="refresh" data-id="">Aktualisieren</button>',i,rest='',past='';
   var pads=data.tablets||[],on=0,partners=0,padList='';for(i=0;i<pads.length;i++){var pad=pads[i];if(pad.card){on++;}if(pad.partner){partners++;}padList+='<li><strong>'+esc(pad.name)+'</strong> <small>'+(pad.online?'online':'offline')+(pad.online&&pad.sound?(pad.sound==='ready'?' · 🔔 Ton bereit':pad.sound==='disabled'?' · Ton ausgeschaltet':' · ⚠️ Ton noch nicht angetippt'):'')+'</small><br>'+(pad.tile?'<small>✓ Kalender als Kachel gewählt (am iPad unter „Dieses Tablet“ ändern)</small><br>':btn('card',pad.card?'✓ Kalender an':'Kalender einschalten',pad.id+':'+(pad.card?'0':'1'),pad.card?'main':''))+btn('partner',pad.partner?'✓ Zweiter Knopf mit Ton':'Zweiter Knopf hier',pad.id+':'+(pad.partner?'0':'1'),pad.partner?'main':'')+'</li>';}
+  html+=finaleCard();
   html+='<h2>Wo ist der Kalender?</h2><section class="card"><small>'+(on?'Karte und Popup mit Ton nur auf den eingeschalteten iPads.':'Noch auf keinem iPad: Es erscheint nichts und nichts klingelt.')+'</small><br><small>'+(partners?'Der zweite Knopf der Teamaufgabe erscheint mit Ton auf den ausgewählten iPads.':'Zweiter Knopf: ohne Auswahl erscheint er still auf allen anderen iPads.')+'</small><ul>'+padList+'</ul></section>';
   if(data.testMode){html+='<h2>Testen</h2><section class="card"><small>Nur in der Testumgebung: Uhr verstellen und alles von vorn.</small><br><input id="testDate" value="'+today+'" aria-label="Datum"><input id="testTime" value="'+clock(data.now)+'" aria-label="Uhrzeit">'+btn('test-time','Uhr stellen','set','main')+btn('test-jump','Kurz vor 18:30 am 3.12.','2026-12-03T18:29')+btn('test-jump','4.12. früh','2026-12-04T07:00')+btn('test-jump','Alle drei Tage offen','2026-12-05T08:00')+btn('test-reset','Alles zurücksetzen','all')+'<br><a style="color:#f6d391" href="panel/">Wallpanel öffnen</a></section>';}
   html+=block('Heute',today)+block('Morgen',tomorrow);
@@ -89,8 +101,10 @@ function click(event){
   if(what==='refresh'){load();return;}
   if(what==='preview'){if(previews[id]){delete previews[id];render();}else{post('preview',{token:token,day:Number(id)},function(d){previews[id]=d;render();});}return;}
   if(what.indexOf('chapter-')===0){body.chapter=id;}
-  if(what==='chapter-open'||what==='chapter-reset'||what==='chapter-solve'||what==='open'||what==='ring'||what==='reset'||what==='solve'||what==='test-reset'){if(sure!==what+'|'+id){sure=what+'|'+id;render();return;}sure='';}
+  if(what==='finale-reset'||what==='chapter-open'||what==='chapter-reset'||what==='chapter-solve'||what==='open'||what==='ring'||what==='reset'||what==='solve'||what==='test-reset'){if(sure!==what+'|'+id){sure=what+'|'+id;render();return;}sure='';}
   if(what==='time'){body.time=el('time'+id).value;}
+  if(what==='finale-time'){body.time=el('fintime').value;}
+  if(what==='finale-note'){body.note=el('finnote').value;}
   if(what==='ring'){what='open';body.popup=true;}
   if(what==='card'||what==='partner'){body.tablet=parts[0];body.on=parts[1]==='1';}
   if(what==='test-time'){body.time=el('testDate').value+'T'+el('testTime').value;}

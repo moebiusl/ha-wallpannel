@@ -374,7 +374,7 @@
     }
 
     /* Auf der Games-Seite scrollt nur die Liste, nie die ganze Seite. */
-    content.style.overflow=state.view==='games'?'hidden':'';if(state.view==='games'){content.scrollTop=0;}
+    content.style.overflow=state.view==='games'?'hidden':'';if(state.view==='games'){content.scrollTop=0;resetPage();}
     if(runtime){runtime.afterRender();}
     updateClock();
   }
@@ -632,6 +632,10 @@
   function swipeShow(index) { var page = swipePages()[index]; if (!page) { return; } if (page.view === 'room') { state.roomId = page.room; } go(page.view); byId('content').scrollTop = 0; }
   if (window.WallpanelSwipe) { window.WallpanelSwipe.attach(byId('content'), { pages: swipePages, index: swipeIndex, show: swipeShow, allowed: function () { return !state.dialog && !(runtime && runtime.adminMode) && swipeIndex() >= 0; } }); }
   window.WallpanelMockup = { model: model, state: state, visibleRooms: visibleRooms, visibleCameras: visibleCameras, render: render, go: go, closeDialog: closeDialog, receiveAnnouncement: receiveAnnouncement, receiveDoorbell: receiveDoorbell, homeCamera:homeCamera,homeRoomButtons:homeRoomButtons, climateCard:climateCard, lightTile:lightTile, playMode:playMode, playModeState:playModeState, tabletFields:tabletFields, settingsView:settingsView, openDialog:openDialog, openMusic:openMusic, openCamera:openCamera, openSettingsPin:openSettingsPin,openLight:openLight, updatePin:updatePin, toast:toast, esc:esc, icon:icon };
+  /* Nach Tastatur, Drehen oder Adressleiste schiebt iOS die ganze Seite manchmal nach oben: unten bleibt dann ein leerer Streifen. */
+  function resetPage(){try{if(window.scrollX||window.scrollY){window.scrollTo(0,0);}if(document.body.scrollTop){document.body.scrollTop=0;}if(document.documentElement.scrollTop){document.documentElement.scrollTop=0;}}catch(_e){}}
+  function resetPageLater(){setTimeout(resetPage,60);setTimeout(resetPage,400);}
+  document.addEventListener('focusout',resetPageLater,false);window.addEventListener('resize',resetPageLater,false);window.addEventListener('orientationchange',resetPageLater,false);window.addEventListener('scroll',function(){if(state.view==='games'){resetPage();}},false);
   function scrollable(node){while(node&&node!==document.body){if(/(^| )games-(list|body)( |$)/.test(String(node.className))&&node.scrollHeight>node.clientHeight+1){return node;}node=node.parentNode;}return null;}
   document.addEventListener('touchstart',function(e){if(state.view!=='games'){return;}var box=scrollable(e.target);if(!box){return;}if(box.scrollTop<=0){box.scrollTop=1;}else if(box.scrollTop+box.clientHeight>=box.scrollHeight){box.scrollTop-=1;}},false);
   document.addEventListener('touchmove',function(e){if(state.view==='games'&&!state.dialog&&!scrollable(e.target)&&!/arcade/.test(String(e.target.className))){e.preventDefault();}},{passive:false});

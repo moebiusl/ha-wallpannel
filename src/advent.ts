@@ -244,7 +244,6 @@ export class AdventError extends Error {
 }
 
 /** Zusätzliche Lieder der Spielhalle, frei zusammen mit dem Rhythmusspiel. */
-const SONG_GAMES = ["rhythm_stille", "rhythm_tannen", "rhythm_weihnachtsmann", "rhythm_merry", "rhythm_joy"];
 
 export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: string, realClock: () => number = Date.now, testMode = false, defaultCards: () => string[] = () => [], hasTile: (id: string) => boolean = () => false) {
   let state = emptyState();
@@ -591,9 +590,6 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
         found.set(t.arcade.game, { game: unlocked ? t.arcade.game : "", day: day.day, unlocked }); }
       }
     }
-    // Weitere Lieder gehören zum Rhythmusspiel und sind mit ihm frei.
-    const rhythm = found.get("rhythm");
-    if (rhythm) { for (const song of SONG_GAMES) { found.set(song, { game: rhythm.unlocked ? song : "", day: rhythm.day, unlocked: rhythm.unlocked }); } }
     // Das Labyrinth der Games (immer ein neues) gehört zum Wichtel-Weg-Türchen.
     for (const day of bundle.days) {
       for (const [who, t] of Object.entries(day.tasks)) {

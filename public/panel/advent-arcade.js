@@ -10,7 +10,6 @@ var INFO={
   stacker:{name:'Stapelmeister',how:'Tippe im richtigen Moment, um das Geschenk abzusetzen.',unit:'Etagen',goal:8},
   rhythm:{name:'Jingle Bells',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
   rhythm_stille:{name:'Stille Nacht',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
-  rhythm_tannen:{name:'O Tannenbaum',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
   rhythm_weihnachtsmann:{name:'Morgen kommt der Weihnachtsmann',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
   rhythm_merry:{name:'We Wish You a Merry Christmas',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
   rhythm_joy:{name:'Joy to the World',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
@@ -70,7 +69,6 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 var SONGS={
   rhythm:"E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C3",
   rhythm_stille:"G1.5 A.5 G1 E3 G1.5 A.5 G1 E3 D'2 D'1 B3 C'2 C'1 G3 A2 A1 C'1.5 B.5 A1 G1.5 A.5 G1 E3",
-  rhythm_tannen:"G1 C1.5 C.5 C2 D1 E1.5 E.5 E2 E1 D1 E1 F1.5 F.5 F2 E1 D1.5 D.5 D2 G,1 C1.5 C.5 C2",
   rhythm_weihnachtsmann:"C1 C1 G1 G1 A1 A1 G2 F1 F1 E1 E1 D1 D1 C2 G1 G1 F1 F1 E1 E1 D2",
   rhythm_merry:"G,1 C1 C.5 D.5 C.5 B,.5 A,1 A,1 A,1 D1 D.5 E.5 D.5 C.5 B,1 G,1 G,1 E1 E.5 F.5 E.5 D.5 C1 A,1",
   rhythm_joy:"C'1.5 B.5 A1.5 G.5 F1 E1 D1 C2 G1 A1.5 A.5 B1.5 B.5 C'3"
@@ -133,7 +131,6 @@ var GAMES={
       draw:function(g){sky(g);var shift=Math.max(0,floors.length-7)*40,i;for(i=0;i<floors.length;i++){var y=H-44-i*40+shift;if(y<H){gift(g,floors[i].x,y,floors[i].w,38,colors[i%4]);}}gift(g,cur.x,H-44-floors.length*40+shift,cur.w,38,colors[floors.length%4]);}};},
   rhythm:function(api){return song(api,'rhythm');},
   rhythm_stille:function(api){return song(api,'rhythm_stille');},
-  rhythm_tannen:function(api){return song(api,'rhythm_tannen');},
   rhythm_weihnachtsmann:function(api){return song(api,'rhythm_weihnachtsmann');},
   rhythm_merry:function(api){return song(api,'rhythm_merry');},
   rhythm_joy:function(api){return song(api,'rhythm_joy');},
@@ -256,7 +253,7 @@ function board(api,cols,rows,need,gravity){
 
 var open=null;
 /* Zeichen und Farbe je Spiel; nur Emojis, die auch alte iPads kennen. */
-var LOOK={labyrinth:['🧝','#3f7f5f'],flyer:['🎅','#a8403f'],catcher:['🎁','#2f7a52'],flakes:['❄️','#3a6ea5'],snowman:['⛄','#4a7f96'],stacker:['🎀','#9c4a7a'],rhythm:['🎵','#6b4f9e'],rhythm_stille:['🌙','#3f4f9e'],rhythm_tannen:['🎄','#2f7a52'],rhythm_weihnachtsmann:['🎅','#a8403f'],rhythm_merry:['🎶','#9c4a7a'],rhythm_joy:['🔔','#b9822c'],tictactoe:['❌','#8a6a2f'],four:['🔴','#2f5f8f'],merge:['🔢','#a5672f'],snake:['🐍','#3f7f3f'],blocks:['📦','#7a5a45'],breakout:['🔑','#8f7a2a'],pong:['🏓','#2f7f7a'],sled:['🎿','#5a6f8f'],sokoban:['🎄','#2f6b45'],ninja:['⚔️','#7a3038']};
+var LOOK={labyrinth:['🧝','#3f7f5f'],flyer:['🎅','#a8403f'],catcher:['🎁','#2f7a52'],flakes:['❄️','#3a6ea5'],snowman:['⛄','#4a7f96'],stacker:['🎀','#9c4a7a'],rhythm:['🎵','#6b4f9e'],rhythm_stille:['🌙','#3f4f9e'],rhythm_weihnachtsmann:['🎅','#a8403f'],rhythm_merry:['🎶','#9c4a7a'],rhythm_joy:['🔔','#b9822c'],tictactoe:['❌','#8a6a2f'],four:['🔴','#2f5f8f'],merge:['🔢','#a5672f'],snake:['🐍','#3f7f3f'],blocks:['📦','#7a5a45'],breakout:['🔑','#8f7a2a'],pong:['🏓','#2f7f7a'],sled:['🎿','#5a6f8f'],sokoban:['🎄','#2f6b45'],ninja:['⚔️','#7a3038']};
 function look(game){return LOOK[game]||['🎮','#6a5566'];}
 function safe(t){return String(t).replace(/[<>&"']/g,'');}
 var TONES=['#c0443c','#7d56b8','#2f76b5','#b9822c','#2f8f6a','#9c4a7a'];
@@ -267,7 +264,7 @@ function podium(list,mine){
   for(k=0;k<3;k++){var i=order[k],e=list[i];html+='<span class="podium-place is-'+(i+1)+(e&&mine&&String(e.name).toLowerCase()===String(mine).toLowerCase()?' is-me':'')+'"><span class="podium-name">'+(e?safe(e.name):'–')+'</span><span class="podium-step"><i>'+medals[i]+'</i><b>'+(e?Number(e.score):'')+'</b></span></span>';}
   return html+'</span>';
 }
-var RANKED=['flyer','catcher','flakes','snowman','stacker','rhythm','rhythm_stille','rhythm_tannen','rhythm_weihnachtsmann','rhythm_merry','rhythm_joy','merge','snake','blocks','sled','pong','ninja'];
+var RANKED=['flyer','catcher','flakes','snowman','stacker','rhythm','rhythm_stille','rhythm_weihnachtsmann','rhythm_merry','rhythm_joy','merge','snake','blocks','sled','pong','ninja'];
 /* Ein Standbild des Spiels für die Auswahlseite. */
 function preview(game){
   if(!root.document||!GAMES[game]){return '';}var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext&&c.getContext('2d'),real=Math.random,seed=11,out='';if(!g){return '';}
@@ -469,6 +466,6 @@ function letter(options){
   loop();return true;
 }
 function close(){if(!open){return;}var state=open;if(state.running&&state.keep){state.keep();}if(state.leave){state.leave();}open=null;state.running=false;root.removeEventListener('resize',state.size,false);if(state.layer.parentNode){state.layer.parentNode.removeChild(state.layer);}if(state.done){state.done();}}
-var api={play:play,look:look,podium:podium,letter:letter,crosses:crosses,preview:preview,close:close,info:INFO,games:GAMES,relaxed:relaxed,line:line,slide:slide,mazeMake:mazeMake,mazeLength:mazeLength,sokobanStart:sokobanStart,levels:LEVELS.length,sokobanMove:sokobanMove,sokobanDone:sokobanDone,isOpen:function(){return !!open;}};
+var api={songs:['rhythm','rhythm_stille','rhythm_weihnachtsmann','rhythm_merry','rhythm_joy'],play:play,look:look,podium:podium,letter:letter,crosses:crosses,preview:preview,close:close,info:INFO,games:GAMES,relaxed:relaxed,line:line,slide:slide,mazeMake:mazeMake,mazeLength:mazeLength,sokobanStart:sokobanStart,levels:LEVELS.length,sokobanMove:sokobanMove,sokobanDone:sokobanDone,isOpen:function(){return !!open;}};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelArcade=api;}
 }(this));

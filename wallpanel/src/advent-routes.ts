@@ -91,7 +91,7 @@ export function registerAdventRoutes(app: Express, dataDir: string, env: NodeJS.
   });
   app.get("/api/advent/asset/:name", (req, res) => {
     // Töne haben die Endung „.mp3“ in der Adresse (alte iPads) und werden nie zwischengespeichert.
-    const found = advent?.asset(String(req.params.name).replace(/\.mp3$/, ""));
+    const found = advent?.asset(String(req.params.name).replace(/\.(mp3|mp4)$/, ""));
     if (!found) { res.status(404).end(); return; }
     res.setHeader("Cache-Control", found.type.startsWith("audio/") ? "no-store" : "private, max-age=3600");
     res.setHeader("Accept-Ranges", "bytes");
@@ -112,6 +112,9 @@ export function registerAdventRoutes(app: Express, dataDir: string, env: NodeJS.
   app.post("/api/advent/chapter", handle((c, req) => c.chapter(req.body?.id)));
   app.post("/api/advent/chapter-answer", handle((c, req) => c.chapterAnswer(req.body?.id, req.body?.step, String(req.body?.answer ?? "").slice(0, 200))));
   app.post("/api/advent/popup/dismiss", handle((c, req) => { c.dismiss(String(req.body?.id || "").slice(0, 80)); return {}; }));
+  app.get("/api/advent/finale", handle((c) => ({ finale: c.finaleView() })));
+  app.post("/api/advent/finale/column", handle((c, req) => ({ finale: c.finaleColumn(req.body?.profile, req.body?.nord, req.body?.ost) })));
+  app.post("/api/advent/finale/hold", handle((c, req) => ({ finale: c.finalePress(tabletId(req.body?.tablet), req.body?.fingers) })));
   app.post("/api/advent/hold", handle((c, req) => ({ hold: c.press(tabletId(req.body?.tablet), req.body?.down === true) })));
   app.post("/api/advent/admin/login", handle((c, req) => ({ token: c.adminLogin(req.body?.pin) })));
   app.post("/api/advent/admin/:action", handle((c, req) => {

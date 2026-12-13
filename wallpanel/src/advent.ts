@@ -36,7 +36,7 @@ export interface AdventTask {
   /** Nach der Lösung zählt eine Animation die Buchstaben. */
   countLetters?: boolean;
   /** Zahlenfeld mit Doppelpunkt. */
-  mask?: "time";
+  mask?: "time" | "code4";
   /** "match": Schattenumrisse in Viererreihen; `want` ist die passende Karte, ohne `want` bleibt der Platz leer. */
   shadows?: Array<{ image: string; want?: string }>;
   /** Beschriftungen unter den Symbolen aus `grid`. */
@@ -89,6 +89,21 @@ export interface AdventChapter {
   /** Ein Spiel, das erst das geschaffte Kapitel für „Games“ freischaltet. */
   game?: string;
 }
+/** Das letzte Türchen: Spalten einsetzen, gemeinsam lesen, Kartenflug, Film, Gutschein. */
+export interface FinaleConfig {
+  date: string; release: string;
+  /** Je Profil eine Spalte der Karte: eine Zahl für die Nord-, eine für die Ost-Reihe. */
+  columns: Record<string, { nord: string; ost: string }>;
+  /** Zeichen der Plätze in beiden Reihen. */
+  symbols: { nord: string[]; ost: string[] };
+  clues: Array<{ symbol: string; label: string }>;
+  message: string[];
+  result: { lat: string; lon: string; pin: { lat: number; lon: number } };
+  /** Kartenbilder von weit nach nah; x, y: Stelle des Ziels im Bild (0–1). */
+  stages: Array<{ asset: string; zoom: number; x: number; y: number }>;
+  film: string; poster: string;
+  voucher: { title: string; subtitle: string; text: string; valid: string };
+}
 export interface AdventBundle {
   profiles: Array<{ id: string; name: string }>;
   /** Namen zur Auswahl in der Bestenliste der Games; sonst die Profile. */
@@ -97,6 +112,7 @@ export interface AdventBundle {
   until: string;
   days: AdventDay[];
   chapters?: AdventChapter[];
+  finale?: FinaleConfig;
   assets: Record<string, { type: string; data: string }>;
 }
 
@@ -213,6 +229,8 @@ interface State {
   dismissed: string[];
   /** Von Hand geöffnete Tage: Für sie kommt kein zusätzliches automatisches Popup mehr. */
   opened: Record<string, boolean>;
+  /** Finale: wer seine Spalte eingesetzt hat, wann gemeinsam gelesen wurde und die Zeile unter dem Gutschein. */
+  finale?: { cols: Record<string, boolean>; read?: number; note?: string };
   /** Was passiert ist, neueste zuerst. */
   log: Array<{ at: number; text: string }>;
   /** Nur im Testmodus: verschobene Uhr und Durchlauf, damit das Popup nach dem Zurücksetzen wiederkommt. */
@@ -224,6 +242,8 @@ const emptyState = (): State => ({ progress: {}, chapters: {}, team: {}, release
 export class AdventError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
+
+/** Zusätzliche Lieder der Spielhalle, frei zusammen mit dem Rhythmusspiel. */
 
 export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: string, realClock: () => number = Date.now, testMode = false, defaultCards: () => string[] = () => [], hasTile: (id: string) => boolean = () => false) {
   let state = emptyState();
@@ -324,7 +344,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
       groups: content.input === "spell" && content.split && !progress.solvedAt ? (content.answers?.[0] || "").split(" ").map((word, i) => scramble(word, `${seed}:${i}`)) : [],
       boxes: content.input === "spell" ? (content.answers?.[0] || "").split(" ").map((word) => word.length) : [],
       shadows: (content.shadows || []).map((slot) => ({ image: known(slot.image), want: slot.want || "" })),
-      help: content.help || "", below: !!content.below, into: content.into === "boot" ? "boot" : "", spent: content.spent || [], mask: content.mask || "", gridText: content.gridText || [], counted: counted(content, progress),
+      help: content.help || "", below: !!content.below, into: content.into === "boot" ? "boot" : "", spent: content.spent || [], mask: content.mask === "time" || content.mask === "code4" ? content.mask : "", gridText: content.gridText || [], counted: counted(content, progress),
       items: (content.items || []).map((item) => ({ id: item.id, label: item.label, image: known(item.image), icons: (item.icons || []).filter((name) => !!known(name)), break: !!item.break, note: item.note || "", ...(item.sound ? { sound: item.sound } : {}), ...(item.pair ? { pair: item.pair } : {}) })),
       duel: content.duel || null,
       wanted: content.input === "pick" || content.input === "lock" || content.input === "code" || content.input === "piano" ? (content.answers?.[0] || "").split(",").length : 0,
@@ -339,7 +359,8 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   }
 
   /* ── Story-Kapitel ── */
-  const chapterReleaseAt = (c: AdventChapter) => state.releases[c.id] ?? berlinTime(c.date, c.release);
+  /** Ein Kapitel folgt dem Türchen, an dem es hängt: Wird das Türchen früher geöffnet oder verschoben, gilt das auch für sein Kapitel. */
+  const chapterReleaseAt = (c: AdventChapter) => state.releases[c.id] ?? state.releases[c.day] ?? berlinTime(c.date, c.release);
   const chapterDone = (c: AdventChapter) => !!state.chapters[c.id]?.solvedAt;
   const missingDays = (c: AdventChapter) => c.requires.filter((number) => { const day = bundle.days.find((entry) => entry.day === number); return !day || !released(day) || !teamDone(day); });
   /** Kapitel bauen aufeinander auf. */
@@ -495,10 +516,68 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     const last = days[days.length - 1];
     if (!last) { return null; }
     for (let number = last.day + 1; number <= 24; number++) {
-      const at = berlinTime(`${last.date.slice(0, 8)}${String(number).padStart(2, "0")}`, "00:00");
+      const at = number === 24 && bundle.finale ? finaleAt() : berlinTime(`${last.date.slice(0, 8)}${String(number).padStart(2, "0")}`, "00:00");
       if (at > clock()) { return { day: number, releaseAt: at }; }
     }
     return null;
+  }
+  /* ── Finale ── */
+  const bigAssets = new Map<string, Buffer>();
+  const finaleAt = () => state.releases[24] ?? (bundle.finale ? berlinTime(bundle.finale.date, bundle.finale.release) : Infinity);
+  const finaleReleased = () => !!bundle.finale && clock() >= finaleAt();
+  const finaleHolders = new Map<string, { at: number; fingers: number }>();
+  const finaleHold = { since: 0 };
+  const finaleDone = () => !!state.finale && bundle.profiles.length > 0 && bundle.profiles.every((p) => state.finale!.cols[p.id]);
+  /** Wie viele Hände gerade halten (alle iPads zusammen, höchstens vier Finger je iPad). */
+  function finaleHolding() {
+    const at = realClock(), need = Math.max(1, bundle.profiles.length);
+    for (const [id, entry] of finaleHolders) { if (at - entry.at > 2500) { finaleHolders.delete(id); } }
+    let have = 0;
+    for (const entry of finaleHolders.values()) { have += entry.fingers; }
+    have = Math.min(need, have);
+    if (have < need) { finaleHold.since = 0; } else if (!finaleHold.since) { finaleHold.since = at; }
+    return { have, need, heldMs: finaleHold.since ? at - finaleHold.since : 0, holdMs: HOLD_MS };
+  }
+  /** Kartenstufen, die schon gezeigt werden dürfen: je gelöstem Zahlenpaar eine Stufe tiefer, den Ort selbst erst nach dem gemeinsamen Lesen. */
+  function finaleStages() {
+    const f = bundle.finale;
+    if (!f) { return []; }
+    if (state.finale?.read) { return f.stages; }
+    let done = 0;
+    for (const p of bundle.profiles) { if (state.finale?.cols[p.id]) { done += 1; } else { break; } }
+    return f.stages.slice(0, [0, 1, 3, 3, 3][Math.min(done, 4)] + 1);
+  }
+  function finaleView() {
+    const f = bundle.finale;
+    if (!f) { return null; }
+    const released = finaleReleased(), st = state.finale || { cols: {} };
+    return {
+      released, releaseAt: finaleAt(), now: clock(),
+      ...(released ? {
+        people: bundle.profiles.map((p) => ({ id: p.id, name: p.name, nord: f.columns[p.id]?.nord || "", ost: f.columns[p.id]?.ost || "", done: !!st.cols[p.id] })),
+        all: finaleDone(), message: f.message, clues: f.clues, symbols: f.symbols, hold: finaleHolding(), read: st.read || 0, stages: finaleStages()
+      } : {}),
+      ...(released && st.read ? { result: f.result, film: f.film, poster: f.poster, voucher: { ...f.voucher, note: st.note || "" } } : {})
+    };
+  }
+  function finaleColumn(id: unknown, nord: unknown, ost: unknown) {
+    const f = bundle.finale, who = profile(String(id));
+    if (!f || !finaleReleased()) { throw new AdventError(404, "Das letzte Türchen ist noch zu."); }
+    if (!who || !f.columns[who.id]) { throw new AdventError(404, "Unbekanntes Profil."); }
+    if (String(nord) !== f.columns[who.id].nord || String(ost) !== f.columns[who.id].ost) { throw new AdventError(400, "Das passt noch nicht. Probier es noch einmal."); }
+    state.finale = { ...(state.finale || { cols: {} }), cols: { ...(state.finale?.cols || {}), [who.id]: true } };
+    note(`Finale: ${who.name} hat die Spalte eingesetzt`);
+    save();
+    return finaleView();
+  }
+  function finalePress(tablet: string, fingers: unknown) {
+    if (!bundle.finale || !finaleReleased()) { throw new AdventError(404, "Das letzte Türchen ist noch zu."); }
+    if (!finaleDone()) { throw new AdventError(400, "Erst müssen alle ihre Zahlen einsetzen."); }
+    const count = Math.max(0, Math.min(4, Math.floor(Number(fingers)) || 0)), id = tablet || "?";
+    if (count > 0) { finaleHolders.set(id, { at: realClock(), fingers: count }); } else { finaleHolders.delete(id); }
+    const status = finaleHolding();
+    if (status.heldMs >= HOLD_MS && !state.finale!.read) { state.finale!.read = clock(); note("Finale: Alle haben gemeinsam gelesen"); save(); }
+    return finaleView();
   }
   /** Spielhalle: Ein Spiel gehört ab dem Lösen seines Türchens allen; nach dem Kalender sind alle frei. */
   function arcadeGames() {
@@ -509,6 +588,14 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
         const unlocked = over || released(day) && solved(day, who), known = found.get(t.arcade.game);
         if (!known || unlocked && !known.unlocked) { // Namen verraten erst erspielte Spiele.
         found.set(t.arcade.game, { game: unlocked ? t.arcade.game : "", day: day.day, unlocked }); }
+      }
+    }
+    // Das Labyrinth der Games (immer ein neues) gehört zum Wichtel-Weg-Türchen.
+    for (const day of bundle.days) {
+      for (const [who, t] of Object.entries(day.tasks)) {
+        if (t.input !== "maze") { continue; }
+        const unlocked = over || released(day) && solved(day, who), known = found.get("labyrinth");
+        if (!known || unlocked && !known.unlocked) { found.set("labyrinth", { game: unlocked ? "labyrinth" : "", day: day.day, unlocked }); }
       }
     }
     for (const c of chapters()) {
@@ -533,7 +620,8 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
       // Alle Türchen für die Hinweis-Seite; ein Hinweis steht erst drin, wenn der Tag geschafft ist.
       hints: days.map((day) => ({ day: day.day, hint: released(day) && teamDone(day) ? day.team.hint : "", symbol: released(day) && teamDone(day) ? day.team.symbol || "" : "" })),
       chapters: chapters().map(chapterSummary),
-      games: arcadeGames()
+      games: arcadeGames(),
+      finale: finaleView()
     };
   }
   const uses = (t: AdventTask, name: string) => (t.shadows || []).some((slot) => slot.image === name) || (t.images || []).includes(name) || (t.emoji || []).includes(`@${name}`) || t.puzzle?.image === name ||
@@ -542,7 +630,10 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   /** Bild und Töne der Karte sind immer abrufbar, Medien einer Aufgabe erst nach der Freischaltung. */
   function asset(name: string) {
     const base = name.replace(/_lang$/, "");
-    const open = ["card", "popupSound", "doorSound", "successSound", "teamSound"].includes(name) ||
+    const f = bundle.finale, finaleOpen = !!f && finaleReleased() && (
+      f.clues.some((c) => c.symbol === name) || [...f.symbols.nord, ...f.symbols.ost].includes(name) ||
+      (!!state.finale?.read && (name === f.film || name === f.poster)) || finaleStages().some((stage) => stage.asset === name));
+    const open = finaleOpen || ["card", "popupSound", "doorSound", "successSound", "teamSound"].includes(name) ||
       bundle.days.some((day) => released(day) && (Object.values(day.tasks).some((t) => uses(t, name) || (t.audio || []).includes(base)) || teamDone(day) && day.team.symbol === name)) ||
       chapters().some((c) => {
         if (clock() < chapterReleaseAt(c)) { return false; }
@@ -555,6 +646,11 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     if (!open || !hasMedia(name)) { return null; }
     const own = voices().includes(name) && fs.existsSync(mediaFile(name));
     const found = !own && Object.prototype.hasOwnProperty.call(bundle.assets, name) ? bundle.assets[name] : null;
+    if (found && found.data.length > 500000) { // Große Dateien (Film) nur einmal entschlüsseln: iPads holen sie in vielen Teilstücken.
+      let body = bigAssets.get(name);
+      if (!body) { body = Buffer.from(found.data, "base64"); bigAssets.set(name, body); }
+      return { type: found.type, body };
+    }
     return found ? { type: found.type, body: Buffer.from(found.data, "base64") } : { type: "audio/mpeg", body: fs.readFileSync(mediaFile(name)) };
   }
 
@@ -572,7 +668,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   /** Übersicht ohne Lösungen: Auch wer verwaltet, soll mitraten können. */
   function overview() {
     return {
-      now: clock(), testMode, log: state.log.slice(0, 150), media: slots().map((name) => ({ name, present: hasMedia(name) })), profiles: bundle.profiles.map((p) => ({ id: p.id, name: p.name })),
+      now: clock(), testMode, finale: bundle.finale ? { ...finaleView(), note: state.finale?.note || "" } : null, log: state.log.slice(0, 150), media: slots().map((name) => ({ name, present: hasMedia(name) })), profiles: bundle.profiles.map((p) => ({ id: p.id, name: p.name })),
       chapters: chapters().map((c) => ({ ...chapterSummary(c), title: c.title, date: c.date, step: state.chapters[c.id]?.step || 0, steps: c.steps.length, doneAt: state.chapters[c.id]?.solvedAt || 0 })),
       days: [...bundle.days].sort((a, b) => a.day - b.day).map((day) => ({
         day: day.day, date: day.date, releaseAt: releaseAt(day), released: released(day), done: teamDone(day),
@@ -597,6 +693,29 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   function adminAction(action: string, body: Record<string, unknown>) {
     const day = bundle.days.find((entry) => entry.day === Number(body.day));
     const who = String(body.profile || "");
+    if (action.startsWith("finale-")) {
+      if (!bundle.finale) { throw new AdventError(404, "Es gibt kein Finale."); }
+      const target = bundle.finale.date;
+      if (action === "finale-open") { state.releases[24] = Math.min(clock(), berlinTime(target, bundle.finale.release)); note("Verwaltung: Finale geöffnet"); }
+      else if (action === "finale-time") {
+        if (typeof body.time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.time)) { throw new AdventError(400, "Uhrzeit bitte als HH:MM."); }
+        state.releases[24] = berlinTime(target, body.time); note(`Verwaltung: Finale auf ${body.time} Uhr gestellt`);
+      } else if (action === "finale-solve") {
+        const who = profile(String(body.profile || ""));
+        if (!who) { throw new AdventError(404, "Unbekanntes Profil."); }
+        state.finale = { ...(state.finale || { cols: {} }), cols: { ...(state.finale?.cols || {}), [who.id]: true } }; note(`Verwaltung: Finale, ${who.name} eingesetzt`);
+      } else if (action === "finale-note") {
+        const text = typeof body.note === "string" ? body.note.replace(/[<>]/g, "").trim().slice(0, 80) : "";
+        state.finale = { ...(state.finale || { cols: {} }), note: text }; note("Verwaltung: Gutschein-Zeile geändert");
+      } else if (action === "finale-read") {
+        state.finale = { ...(state.finale || { cols: {} }), read: clock() };
+        for (const p of bundle.profiles) { state.finale.cols[p.id] = true; }
+        note("Verwaltung: Finale als gelesen markiert");
+      } else if (action === "finale-reset") { delete state.finale; delete state.releases[24]; finaleHolders.clear(); finaleHold.since = 0; note("Verwaltung: Finale zurückgesetzt"); }
+      else { throw new AdventError(404, "Unbekannte Aktion."); }
+      save();
+      return overview();
+    }
     if (action === "card" || action === "partner") {
       const tablet = cleanTargets([body.tablet])[0], list = action === "card" ? "cards" : "partners";
       if (!tablet) { throw new AdventError(400, "Unbekanntes iPad."); }
@@ -646,6 +765,6 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     return overview();
   }
 
-  return { publicState, task, answer, teamAnswer, chapter, chapterAnswer, press, holdState, asset, adminLogin, requireAdmin, overview, preview, adminAction, dismiss, hasCard, isPartner: (tablet: string) => state.partners.includes(tablet) };
+  return { publicState, task, answer, teamAnswer, chapter, chapterAnswer, press, holdState, asset, adminLogin, requireAdmin, overview, preview, adminAction, dismiss, hasCard, finaleView, finaleColumn, finalePress, isPartner: (tablet: string) => state.partners.includes(tablet) };
 }
 export type Advent = ReturnType<typeof createAdvent>;

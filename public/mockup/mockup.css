@@ -2751,3 +2751,7 @@ input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid
 .fin-snow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 1; -webkit-transition: opacity .6s; transition: opacity .6s; -ms-touch-action: none; touch-action: none; }
 .fin-sc-text { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #5a7a96; pointer-events: none; }
 .fin-scratch.is-open .fin-sc-text { color: #f6d391; }
+
+.games-songs { margin: 6px 0 10px; }
+.games-song { display: inline-block; min-height: 44px; margin: 3px 6px 3px 0; padding: 0 14px; border: 2px solid rgba(255,255,255,.35); border-radius: 22px; background: rgba(0,0,0,.25); color: inherit; font-size: 15px; font-weight: 700; }
+.games-song.is-on { background: #c8962f; border-color: #f6d391; color: #2b1c04; }

@@ -27,7 +27,7 @@ function create(ctx){
   var task=null,message='',draft='',picked=[],entry=false,busy=false,door=0,opening=0,shaking=0,lockUntil=0,touched=0,allHints=false,heard={};
   var holding=false,beat=null,holdShown=0,popupTimer=null;
   var admin={token:'',data:null,error:'',target:'',sure:''};
-  var cabin=false,story=null,calling='',week=0,chosen='',invited='',shots={};
+  var cabin=false,story=null,calling='',week=0,chosen='',song='rhythm',invited='',shots={};
   var Arcade=root&&root.WallpanelArcade||(typeof require==='function'?require('./advent-arcade.js'):null);
   var Games=root&&root.WallpanelAdventGames||(typeof require==='function'?require('./advent-games.js'):null);
   var Finale=root&&root.WallpanelAdventFinale||(typeof require==='function'?require('./advent-finale.js'):null);
@@ -161,14 +161,16 @@ function create(ctx){
     var html='<div class="games-page"><div class="games-list"><div class="games-progress"><b>Games</b><small>'+count+' von '+list.length+' freigeschaltet</small><span><u style="width:'+Math.round(count*100/Math.max(1,list.length))+'%"></u></span></div>';
     for(i=0;i<list.length;i++){var g=list[i],info=g.unlocked&&Arcade.info[g.game];
       if(!info){html+='<div class="games-entry is-locked"><i>🔒</i><b>Noch verborgen</b><small>im Adventskalender</small></div>';continue;}
-      var look=Arcade.look(g.game),first=scores(g.game)[0];
-      html+=button('advent-game-pick','<i style="background:'+look[1]+'">'+look[0]+'</i><b>'+esc(info.name)+'</b><small>'+(info.table?'👥 Zu zweit':first?'🏆 '+esc(first.name)+' · '+Number(first.score):'Noch kein Rekord')+'</small>',g.game,'games-entry'+(pick&&pick.game===g.game?' is-picked':''));}
+      var look=Arcade.look(g.game),first=scores(g.game)[0],isSongs=g.game==='rhythm';
+      html+=button('advent-game-pick','<i style="background:'+look[1]+'">'+look[0]+'</i><b>'+esc(isSongs?'Rhythmus':info.name)+'</b><small>'+(isSongs?'🎵 '+Arcade.songs.length+' Lieder':info.table?'👥 Zu zweit':first?'🏆 '+esc(first.name)+' · '+Number(first.score):'Noch kein Rekord')+'</small>',g.game,'games-entry'+(pick&&pick.game===g.game?' is-picked':''));}
     html+='</div><div class="games-detail"><div class="games-body">';
     if(!pick){return html+'<div class="games-none"><i>🎮</i><h3>Noch keine Spiele</h3><p>Spiele erscheinen hier, sobald ihr sie im Adventskalender geschafft habt.</p></div></div></div></div>';}
-    var shown=Arcade.info[pick.game],tone=Arcade.look(pick.game);if(shots[pick.game]===undefined){shots[pick.game]=Arcade.preview(pick.game);}
-    html+='<div class="games-hero" style="background-color:'+tone[1]+'">'+(shots[pick.game]?'<img src="'+shots[pick.game]+'" alt="Vorschau '+esc(shown.name)+'">':'')+'</div>';
-    html+='<h3><i style="background:'+tone[1]+'">'+tone[0]+'</i>'+esc(shown.name)+'</h3><p class="games-tags"><span>'+(shown.table?'👥 2 Spieler':'👤 1 Spieler')+'</span><span>'+(shown.table?'an einem oder zwei iPads':'Wertung: '+esc(shown.unit))+'</span></p><p class="games-how">'+esc(shown.how)+'</p>';
-    if(!shown.table&&pick.game!=='sokoban'&&pick.game!=='breakout'){html+=Arcade.podium(scores(pick.game));}
+    var game=pick.game==='rhythm'?song:pick.game,shown=Arcade.info[game],tone=Arcade.look(pick.game),title=pick.game==='rhythm'?'Rhythmus':shown.name,picker='';
+    if(shots[game]===undefined){shots[game]=Arcade.preview(game);}
+    if(pick.game==='rhythm'){var n;picker='<div class="games-songs" role="group" aria-label="Lied wählen">';for(n=0;n<Arcade.songs.length;n++){picker+=button('advent-song-pick',esc(Arcade.info[Arcade.songs[n]].name),Arcade.songs[n],'games-song'+(Arcade.songs[n]===song?' is-on':''));}picker+='</div>';}
+    html+='<div class="games-hero" style="background-color:'+tone[1]+'">'+(shots[game]?'<img src="'+shots[game]+'" alt="Vorschau '+esc(shown.name)+'">':'')+'</div>';
+    html+='<h3><i style="background:'+tone[1]+'">'+tone[0]+'</i>'+esc(title)+'</h3>'+picker+'<p class="games-tags"><span>'+(shown.table?'👥 2 Spieler':'👤 1 Spieler')+'</span><span>'+(shown.table?'an einem oder zwei iPads':'Wertung: '+esc(shown.unit))+'</span></p><p class="games-how">'+esc(shown.how)+'</p>';
+    if(!shown.table&&pick.game!=='sokoban'&&pick.game!=='breakout'){html+=Arcade.podium(scores(game));}
     /* Der Startknopf bleibt unten stehen, egal wie lang die Beschreibung ist. */
     return html+'</div><div class="games-foot">'+button('advent-arcade-play','<span class="games-play"><u></u></span>Spielen',pick.game,'games-start')+'</div></div></div>';
   }
@@ -426,6 +428,7 @@ function create(ctx){
     else if(name==='advent-play'){playTask();return true;}
     else if(name==='advent-arcade-play'){startGame({game:id,free:true,board:scoreboard(id)});return true;}
     else if(name==='advent-game-pick'){chosen=id;}
+    else if(name==='advent-song-pick'){song=id;}
     else if(name==='advent-week'){week=Number(id);}
     else if(name==='advent-join'){var parts=String(id).split(':');shut();startGame({game:parts[0],free:true,join:parts[1],board:scoreboard(parts[0])});return true;}
     else if(name==='advent-key'){if(id==='ok'){send();return true;}if(id==='back'){draft=draft.slice(0,-1);}else if(draft.length<(task&&task.mask==='time'?4:/^code\d$/.test(task&&task.mask||'')?Number(task.mask.charAt(4)):8)){draft+=id;}message='';}

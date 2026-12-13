@@ -1,3 +1,14 @@
+## 1.27.0
+
+### Adventskalender
+- Neue Aufgaben für mehrere Türchen (15 bis 21), darunter Wichtel-Labyrinth, Jingle Bells und Weihnachts-Ninja
+- Weitere Spiele in Games: Wichtel-Weg, Geschenkeschieber und ein Rhythmus-Spiel mit Liedauswahl
+- Kalender-Verwaltung unter /kalender erweitert
+
+### Games
+- Rhythmus: ein Spiel mit mehreren Liedern zur Auswahl, Bestenliste je Lied
+- Die Seite bleibt nach Tastatur und Drehen des iPads in voller Höhe
+
 ## 1.26.0
 
 ### Neue App „Licht-Zeiten“

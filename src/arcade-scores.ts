@@ -3,7 +3,7 @@ import path from "path";
 import { MatchError, playerName } from "./arcade-match";
 
 /** Spiele für eine Person, bei denen eine Punktzahl etwas aussagt. */
-export const RANKED = ["flyer", "catcher", "flakes", "snowman", "stacker", "rhythm", "rhythm_stille", "rhythm_tannen", "rhythm_weihnachtsmann", "rhythm_merry", "rhythm_joy", "merge", "snake", "blocks", "sled", "pong", "ninja"];
+export const RANKED = ["flyer", "catcher", "flakes", "snowman", "stacker", "rhythm", "rhythm_stille", "rhythm_weihnachtsmann", "rhythm_merry", "rhythm_joy", "merge", "snake", "blocks", "sled", "pong", "ninja"];
 const SHOWN = 3, KEPT = 20, LIMIT = 100000;
 
 export interface Score { name: string; score: number }

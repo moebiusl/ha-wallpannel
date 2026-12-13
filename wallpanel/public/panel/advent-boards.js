@@ -40,7 +40,7 @@ function create(env){
   }
   function sudoku(t,s){
     var html='<table class="advent-sudoku">',r,c;
-    for(r=0;r<4;r++){html+='<tr>';for(c=0;c<4;c++){var at=r*4+c,fixed=!!t.sudoku[r][c];html+='<td>'+button('advent-g-number',s.cells[at]?String(s.cells[at]):'&nbsp;',at,'advent-number'+(fixed?' is-fixed':'')+(!fixed&&clash(s,at)?' is-wrong':''),(fixed?' disabled':'')+' aria-label="Zeile '+(r+1)+', Spalte '+(c+1)+'"')+'</td>';}html+='</tr>';}
+    for(r=0;r<4;r++){html+='<tr>';for(c=0;c<4;c++){var at=r*4+c,fixed=!!t.sudoku[r][c];html+='<td class="'+(((r>>1)+(c>>1))%2?'box-b':'box-a')+'">'+button('advent-g-number',s.cells[at]?String(s.cells[at]):'&nbsp;',at,'advent-number'+(fixed?' is-fixed':'')+(!fixed&&clash(s,at)?' is-wrong':''),(fixed?' disabled':'')+' aria-label="Zeile '+(r+1)+', Spalte '+(c+1)+'"')+'</td>';}html+='</tr>';}
     return html+'</table>'+info('Antippen zählt 1, 2, 3, 4. Jede Zahl nur einmal je Zeile, Spalte und Viertel.')+back();
   }
   function number(t,s,n){

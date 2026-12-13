@@ -8,7 +8,11 @@ var INFO={
   flakes:{name:'Schneeflockenjagd',how:'Tippe die Flocken an. Goldene Sterne zählen dreifach.',unit:'Punkte',goal:20},
   snowman:{name:'Schneemann-Alarm',how:'Tippe nur die Schneemänner an – keine Geschenke!',unit:'Treffer',goal:10},
   stacker:{name:'Stapelmeister',how:'Tippe im richtigen Moment, um das Geschenk abzusetzen.',unit:'Etagen',goal:8},
-  rhythm:{name:'Winter-Rhythmus',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:12},
+  rhythm:{name:'Jingle Bells',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
+  rhythm_stille:{name:'Stille Nacht',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
+  rhythm_weihnachtsmann:{name:'Morgen kommt der Weihnachtsmann',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
+  rhythm_merry:{name:'We Wish You a Merry Christmas',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
+  rhythm_joy:{name:'Joy to the World',how:'Tippe auf die Spur, wenn die Note die goldene Linie erreicht.',unit:'Treffer',goal:0},
   tictactoe:{name:'Drei in einer Reihe',how:'Wer zuerst drei in einer Reihe hat, gewinnt. Spiel eine Partie zu Ende.',unit:'Partie',goal:1,table:true},
   four:{name:'Vier gewinnt',how:'Wirf deine Steine in die Spalten. Spiel eine Partie zu Ende.',unit:'Partie',goal:1,table:true},
   merge:{name:'Winter-Merge',how:'Du schiebst immer das ganze Feld: Wische oder tippe einen Pfeil, und alle Kacheln rutschen gleichzeitig in diese Richtung. Treffen zwei gleiche aufeinander, werden sie eine: 2+2=4, 4+4=8 …',unit:'höchste Zahl',goal:64},
@@ -18,13 +22,23 @@ var INFO={
   sled:{name:'Schlittenrennen',how:'Tippe links oder rechts, um die Spur zu wechseln. Weich allem aus!',unit:'Meter',goal:30},
   pong:{name:'Schneeball-Pong',how:'Schiebe deinen Schläger und spiel den Schneeball zurück.',unit:'Ballwechsel',goal:10},
   ninja:{name:'Weihnachts-Ninja',how:'Wische quer durch alles, was hochfliegt. Aber Vorsicht: Kohle nicht treffen! Du hast drei Leben und eine Minute.',unit:'Treffer',goal:20},
+  labyrinth:{name:'Wichtel-Weg',how:'Plane den Weg mit den Pfeilen und drück auf Los. Jedes Mal ein neues Labyrinth.',unit:'Level',goal:1},
   sokoban:{name:'Geschenkeschieber',how:'Wische, um den Wichtel zu bewegen. Schiebe alle Geschenke auf die Sterne.',unit:'Level',goal:1}
 };
 /* Nach drei verlorenen Runden wird das Ziel leichter. */
-function relaxed(game,goal,fails){if(fails<3||INFO[game].table||game==='breakout'||game==='sokoban'){return goal;}return game==='merge'?Math.max(32,goal/2):Math.max(3,Math.ceil(goal*0.6));}
+function relaxed(game,goal,fails){if(fails<3||INFO[game].table||game==='breakout'||game==='sokoban'||game==='labyrinth'){return goal;}return game==='merge'?Math.max(32,goal/2):Math.max(3,Math.ceil(goal*0.6));}
 /* Wichtel, Kisten, Ziele: # Wand, $ Geschenk, . Stern, @ Wichtel */
-var LEVEL=['#######','#.    #','# $## #','#  $  #','# #@ .#','#######'];
-function sokobanStart(){var walls={},boxes=[],goals=[],me=null,r,c;for(r=0;r<LEVEL.length;r++){for(c=0;c<LEVEL[r].length;c++){var v=LEVEL[r].charAt(c);if(v==='#'){walls[r+','+c]=true;}if(v==='$'){boxes.push([r,c]);}if(v==='.'){goals.push([r,c]);}if(v==='@'){me=[r,c];}}}return {walls:walls,boxes:boxes,goals:goals,me:me};}
+/* Level 1 ist das feste aus dem Kalender; in den Games kommt ein zufälliges dran. */
+var LEVELS=[
+  ['#######','#.    #','# $## #','#  $  #','# #@ .#','#######'],
+  ['#######','#  .  #','# $ $ #','#  @  #','#  .  #','#######'],
+  ['#######','#.    #','#  $  #','# #$# #','#.  @ #','#######'],
+  ['#######','#.  # #','# $ $ #','#  .  #','#  @  #','#######'],
+  ['#######','#.#   #','# $ $ #','#   #.#','# @   #','#######'],
+  ['#######','#.  . #','# $ $ #','#  #  #','# @ $.#','#######'],
+  ['#######','# . . #','#  $  #','# $@$ #','#  .  #','#######']
+];
+function sokobanStart(n){var level=LEVELS[n||0]||LEVELS[0],walls={},boxes=[],goals=[],me=null,r,c;for(r=0;r<level.length;r++){for(c=0;c<level[r].length;c++){var v=level[r].charAt(c);if(v==='#'){walls[r+','+c]=true;}if(v==='$'){boxes.push([r,c]);}if(v==='.'){goals.push([r,c]);}if(v==='@'){me=[r,c];}}}return {walls:walls,boxes:boxes,goals:goals,me:me,rows:level.length,n:n||0};}
 function sokobanMove(s,dr,dc){
   var r=s.me[0]+dr,c=s.me[1]+dc,i,j;if(s.walls[r+','+c]){return false;}
   for(i=0;i<s.boxes.length;i++){if(s.boxes[i][0]===r&&s.boxes[i][1]===c){var nr=r+dr,nc=c+dc;if(s.walls[nr+','+nc]){return false;}for(j=0;j<s.boxes.length;j++){if(s.boxes[j][0]===nr&&s.boxes[j][1]===nc){return false;}}s.boxes[i]=[nr,nc];break;}}
@@ -51,6 +65,48 @@ function sky(g){var b=g.createLinearGradient(0,0,0,H),i;b.addColorStop(0,'#0d253
 function rnd(a,b){return a+Math.random()*(b-a);}
 
 /* Jedes Spiel: step(Sekunden), draw(g), und je nach Bedarf tap, drag, swipe. api.score / api.win / api.lose. */
+/* Lieder für die Rhythmusspiele: Ton (A–G, ' = höher, , = tiefer) und Länge in Schlägen. */
+var SONGS={
+  rhythm:"E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C3",
+  rhythm_stille:"G1.5 A.5 G1 E3 G1.5 A.5 G1 E3 D'2 D'1 B3 C'2 C'1 G3 A2 A1 C'1.5 B.5 A1 G1.5 A.5 G1 E3",
+  rhythm_weihnachtsmann:"C1 C1 G1 G1 A1 A1 G2 F1 F1 E1 E1 D1 D1 C2 G1 G1 F1 F1 E1 E1 D2",
+  rhythm_merry:"G,1 C1 C.5 D.5 C.5 B,.5 A,1 A,1 A,1 D1 D.5 E.5 D.5 C.5 B,1 G,1 G,1 E1 E.5 F.5 E.5 D.5 C1 A,1",
+  rhythm_joy:"C'1.5 B.5 A1.5 G.5 F1 E1 D1 C2 G1 A1.5 A.5 B1.5 B.5 C'3"
+};
+var HERTZ={C:262,D:294,E:330,F:349,G:392,A:440,B:494};
+/* Aus der Notenschrift werden Töne mit Spur (tief, mittel, hoch) und Einsatzzeit. */
+function parseSong(text){
+  var parts=text.split(' '),notes=[],at=0,i,freqs=[],lanes;
+  for(i=0;i<parts.length;i++){var m=/^([A-G])(['\,]?)([\d.]+)$/.exec(parts[i]);if(!m){continue;}
+    var f=HERTZ[m[1]]*(m[2]==="'"?2:m[2]===','?0.5:1);notes.push({f:f,at:at});at+=Number(m[3])*0.55;if(freqs.indexOf(f)<0){freqs.push(f);}}
+  freqs.sort(function(a,b){return a-b;});
+  for(i=0;i<notes.length;i++){notes[i].lane=Math.min(2,Math.floor(freqs.indexOf(notes[i].f)*3/freqs.length));}
+  return notes;
+}
+/* Ziel: etwa drei von vier Noten. */
+function songGoal(game){return Math.ceil(parseSong(SONGS[game]).length*0.72);}
+(function(){var k;for(k in SONGS){if(SONGS.hasOwnProperty(k)){INFO[k].goal=songGoal(k);}}}());
+function song(api,game){var tune=parseSong(SONGS[game]),notes=[],t=0,next=0,hits=0,done=0,flash=[0,0,0],pitch=[0,0,0],LINE=H-80,i;
+  for(i=tune.length-1;i>=0;i--){pitch[tune[i].lane]=tune[i].f;}
+  function beep(f){try{var C=root.AudioContext||root.webkitAudioContext;if(!C){return;}if(!api.shared.audio){api.shared.audio=new C();}var a=api.shared.audio,o=a.createOscillator(),v=a.createGain();o.type='sine';o.frequency.value=f;v.gain.value=0.18;o.connect(v);v.connect(a.destination);o.start(0);v.gain.setTargetAtTime(0,a.currentTime+0.1,0.07);o.stop(a.currentTime+0.4);}catch(_e){}}
+  return {tap:function(px){var lane=Math.max(0,Math.min(2,Math.floor(px/(W/3)))),k;flash[lane]=0.18;for(k=0;k<notes.length;k++){var n=notes[k];if(n.lane===lane&&!n.over&&Math.abs(n.y-LINE)<(api.easy?72:52)){n.over=true;n.hit=true;done++;beep(n.f);api.score(++hits);return;}}beep(pitch[lane]*0.5);},
+    step:function(dt){t+=dt;while(next<tune.length&&t>tune[next].at+0.5){notes.push({lane:tune[next].lane,f:tune[next].f,y:-20});next++;}var k;for(k=0;k<3;k++){flash[k]-=dt;}for(k=0;k<notes.length;k++){var n=notes[k];n.y+=170*dt;if(!n.over&&n.y>LINE+76){n.over=true;done++;}}if(done>=tune.length){api.lose();}},
+    draw:function(g){sky(g);var k;for(k=0;k<3;k++){g.fillStyle=flash[k]>0?'rgba(246,211,145,.3)':k%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';g.fillRect(k*W/3+4,0,W/3-8,H);text(g,['♪','♫','♪'][k],k*W/3+W/6,H-32,34,'#efce8b');}g.fillStyle='#efce8b';g.fillRect(0,LINE-3,W,6);for(k=0;k<notes.length;k++){var n=notes[k];if(!n.hit&&n.y<H+20){dot(g,n.lane*W/3+W/6,n.y,26,['#e2574c','#8fd3a5','#7fb4f0'][n.lane]);}}}};}
+/* Zufälliges Labyrinth aus Blöcken (# Wand): 11 × 9, Start oben links, Ziel unten rechts, nur ein Weg. */
+function mazeMake(){
+  var R=9,C=11,tries,best=null;
+  for(tries=0;tries<30;tries++){
+    var g=[],r,c,stack=[[1,1]],D=[[0,2],[2,0],[0,-2],[-2,0]];
+    for(r=0;r<R;r++){g.push([]);for(c=0;c<C;c++){g[r].push(1);}}g[1][1]=0;
+    while(stack.length){var cur=stack[stack.length-1],opts=[],k;
+      for(k=0;k<4;k++){var nr=cur[0]+D[k][0],nc=cur[1]+D[k][1];if(nr>0&&nc>0&&nr<R-1&&nc<C-1&&g[nr][nc]===1){opts.push(D[k]);}}
+      if(!opts.length){stack.pop();continue;}
+      var o=opts[Math.floor(rnd(0,opts.length))];g[cur[0]+o[0]/2][cur[1]+o[1]/2]=0;g[cur[0]+o[0]][cur[1]+o[1]]=0;stack.push([cur[0]+o[0],cur[1]+o[1]]);}
+    var len=mazeLength(g,R,C);best=best&&Math.abs(best.len-22)<Math.abs(len-22)?best:{g:g,len:len};if(len>=18&&len<=34){break;}
+  }
+  return best.g;
+}
+function mazeLength(g,R,C){var seen={},q=[[1,1,0]],i;seen['1,1']=1;for(i=0;i<q.length;i++){var a=q[i],k,V=[[0,1],[1,0],[0,-1],[-1,0]];if(a[0]===R-2&&a[1]===C-2){return a[2];}for(k=0;k<4;k++){var nr=a[0]+V[k][0],nc=a[1]+V[k][1];if(!g[nr][nc]&&!seen[nr+','+nc]){seen[nr+','+nc]=1;q.push([nr,nc,a[2]+1]);}}}return 0;}
 var GAMES={
   flyer:function(api){var y=H/2,v=0,trees=[],wait=0,passed=0,gap=api.easy?175:150,flying=false;
     return {tap:function(){flying=true;v=-250;},step:function(dt){if(!flying){return;}v+=620*dt;y+=v*dt;wait-=dt;if(wait<=0){wait=2.15;trees.push({x:W,mid:rnd(gap/2+30,H-gap/2-30),done:false});}
@@ -73,11 +129,11 @@ var GAMES={
     return {tap:function(){var base=floors[floors.length-1],from=Math.max(base.x,cur.x),to=Math.min(base.x+base.w,cur.x+cur.w),w=to-from;if(w<10){api.lose();return;}if(api.easy&&w>cur.w-14){w=cur.w;from=base.x;}floors.push({x:from,w:w});api.score(++n);cur={x:cur.d>0?0:W-w,w:w,d:-cur.d};},
       step:function(dt){cur.x+=cur.d*(170+n*12)*dt*(api.easy?0.75:1);if(cur.x<0){cur.x=0;cur.d=1;}if(cur.x+cur.w>W){cur.x=W-cur.w;cur.d=-1;}},
       draw:function(g){sky(g);var shift=Math.max(0,floors.length-7)*40,i;for(i=0;i<floors.length;i++){var y=H-44-i*40+shift;if(y<H){gift(g,floors[i].x,y,floors[i].w,38,colors[i%4]);}}gift(g,cur.x,H-44-floors.length*40+shift,cur.w,38,colors[floors.length%4]);}};},
-  rhythm:function(api){var tune=[0,1,2,1,0,0,1,2,2,1,0,1,2,0,1,2],notes=[],t=0,next=0,hits=0,done=0,flash=[0,0,0],pitch=[523,659,784],LINE=H-80;
-    function beep(i){try{var C=root.AudioContext||root.webkitAudioContext;if(!C){return;}if(!api.shared.audio){api.shared.audio=new C();}var a=api.shared.audio,o=a.createOscillator(),v=a.createGain();o.type='sine';o.frequency.value=pitch[i];v.gain.value=0.18;o.connect(v);v.connect(a.destination);o.start(0);v.gain.setTargetAtTime(0,a.currentTime+0.1,0.07);o.stop(a.currentTime+0.4);}catch(_e){}}
-    return {tap:function(px){var lane=Math.max(0,Math.min(2,Math.floor(px/(W/3)))),i;flash[lane]=0.18;beep(lane);for(i=0;i<notes.length;i++){var n=notes[i];if(n.lane===lane&&!n.over&&Math.abs(n.y-LINE)<(api.easy?72:52)){n.over=true;n.hit=true;done++;api.score(++hits);return;}}},
-      step:function(dt){t+=dt;if(next<tune.length&&t>next*0.9+0.5){notes.push({lane:tune[next],y:-20});next++;}var i;for(i=0;i<3;i++){flash[i]-=dt;}for(i=0;i<notes.length;i++){var n=notes[i];n.y+=170*dt;if(!n.over&&n.y>LINE+76){n.over=true;done++;}}if(done>=tune.length){api.lose();}},
-      draw:function(g){sky(g);var i;for(i=0;i<3;i++){g.fillStyle=flash[i]>0?'rgba(246,211,145,.3)':i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';g.fillRect(i*W/3+4,0,W/3-8,H);text(g,['♪','♫','♪'][i],i*W/3+W/6,H-32,34,'#efce8b');}g.fillStyle='#efce8b';g.fillRect(0,LINE-3,W,6);for(i=0;i<notes.length;i++){var n=notes[i];if(!n.hit&&n.y<H+20){dot(g,n.lane*W/3+W/6,n.y,26,['#e2574c','#8fd3a5','#7fb4f0'][n.lane]);}}}};},
+  rhythm:function(api){return song(api,'rhythm');},
+  rhythm_stille:function(api){return song(api,'rhythm_stille');},
+  rhythm_weihnachtsmann:function(api){return song(api,'rhythm_weihnachtsmann');},
+  rhythm_merry:function(api){return song(api,'rhythm_merry');},
+  rhythm_joy:function(api){return song(api,'rhythm_joy');},
   tictactoe:function(api){return board(api,3,3,3,false);},
   ninja:function(api){var things=[],halves=[],trail=[],wait=0.4,time=0,lives=3,hits=0,last=null,colors=['#e2574c','#8fd3a5','#7fb4f0','#c58ae0','#efce8b'];
     function toss(){var coal=Math.random()<(api.easy?0.12:0.18),x=rnd(80,W-80);things.push({x:x,y:H+30,vx:(W/2-x)*rnd(0.15,0.55),vy:-rnd(430,520),r:34,coal:coal,kind:Math.floor(rnd(0,3)),c:colors[Math.floor(rnd(0,colors.length))]});}
@@ -132,13 +188,13 @@ var GAMES={
       step:function(dt){wait+=dt;if(wait>(api.easy?0.95:0.75)){wait=0;if(fits(piece,piece.x,piece.y+1,piece.cells)){piece.y++;}else{fix();}}},
       draw:function(g){sky(g);rect(g,X-4,Y-4,C*S+8,R*S+8,8,'#0a2318');var i;for(i=0;i<C*R;i++){if(grid[i]){rect(g,X+(i%C)*S+1,Y+Math.floor(i/C)*S+1,S-2,S-2,6,grid[i]);}}for(i=0;i<piece.cells.length;i++){rect(g,X+(piece.cells[i][0]+piece.x)*S+1,Y+(piece.cells[i][1]+piece.y)*S+1,S-2,S-2,6,piece.color);}for(i=0;i<keys.length;i++){rect(g,keys[i].x,keys[i].y,110,90,16,'#1d5138');arrow(g,keys[i].d,keys[i].x+55,keys[i].y+45,20);}}};},
   breakout:function(api){var x=W/2,ball={x:W/2,y:H-60,vx:150,vy:-230},bricks=[],r,c,balls=api.easy?6:4,going=false,wide=api.easy?150:120;
-    for(r=0;r<3;r++){for(c=0;c<8;c++){bricks.push({x:12+c*78,y:36+r*34,key:r===0&&c===5});}}
+    for(r=0;r<3;r++){for(c=0;c<8;c++){bricks.push({x:12+c*78,y:36+r*34,key:r===0&&c===5,tone:['#b24b4b','#2f8f6a','#4a6fb0'][(r*8+c)%3]});}}
     function move(px){x=Math.max(wide/2,Math.min(W-wide/2,px));}
     return {tap:function(px){going=true;move(px);},drag:move,step:function(dt){if(!going){ball.x=x;ball.y=H-52;return;}ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<10){ball.x=10;ball.vx=Math.abs(ball.vx);}if(ball.x>W-10){ball.x=W-10;ball.vx=-Math.abs(ball.vx);}if(ball.y<10){ball.y=10;ball.vy=Math.abs(ball.vy);}
         if(ball.vy>0&&ball.y>H-48&&ball.y<H-24&&Math.abs(ball.x-x)<wide/2+10){ball.vy=-Math.abs(ball.vy);ball.vx=(ball.x-x)*4.2;}
         var i;for(i=0;i<bricks.length;i++){var b=bricks[i];if(ball.x>b.x-8&&ball.x<b.x+80&&ball.y>b.y-8&&ball.y<b.y+36){bricks.splice(i,1);ball.vy=-ball.vy;if(b.key){api.score(1);}return;}}
         if(ball.y>H+20){balls--;going=false;ball={x:x,y:H-52,vx:150,vy:-230};if(balls<=0){api.lose();}}},
-      draw:function(g){sky(g);var i;for(i=0;i<bricks.length;i++){var b=bricks[i];if(b.key){rect(g,b.x,b.y,70,28,6,'#efce8b');text(g,'🔑',b.x+35,b.y+15,20,'#173a28');}else{gift(g,b.x,b.y,70,28,['#b24b4b','#2f8f6a','#4a6fb0'][i%3]);}}rect(g,x-wide/2,H-36,wide,16,8,'#c79a5b');dot(g,ball.x,ball.y,10,'#fff');text(g,'Bälle: '+balls,60,H-10,16,'#cfe0d8');if(!going){text(g,'Tippen zum Abschlagen',W/2,H-110,24,'#efce8b');}}};},
+      draw:function(g){sky(g);var i;for(i=0;i<bricks.length;i++){var b=bricks[i];if(b.key){rect(g,b.x,b.y,70,28,6,'#efce8b');text(g,'🔑',b.x+35,b.y+15,20,'#173a28');}else{gift(g,b.x,b.y,70,28,b.tone);}}rect(g,x-wide/2,H-36,wide,16,8,'#c79a5b');dot(g,ball.x,ball.y,10,'#fff');text(g,'Bälle: '+balls,60,H-10,16,'#cfe0d8');if(!going){text(g,'Tippen zum Abschlagen',W/2,H-110,24,'#efce8b');}}};},
   sled:function(api){var lane=1,items=[],wait=0.6,meters=0,hits=0,safe=0;
     function lx(i){return W/2+(i-1)*150;}
     return {tap:function(px){lane=Math.max(0,Math.min(2,lane+(px<lx(lane)?-1:1)));},swipe:function(d){if(d==='left'){lane=Math.max(0,lane-1);}if(d==='right'){lane=Math.min(2,lane+1);}},
@@ -151,10 +207,25 @@ var GAMES={
         if(ball.vy>0&&ball.y>H-46&&ball.y<H-22&&Math.abs(ball.x-me)<wide/2+10){ball.vy=-Math.abs(ball.vy)*1.02;ball.vx=(ball.x-me)*3.6;api.score(++n);}
         if(ball.y>H+20){miss++;going=false;ball={x:W/2,y:H/2,vx:130,vy:210};if(miss>=3){api.lose();}}},
       draw:function(g){sky(g);g.fillStyle='rgba(255,255,255,.14)';g.fillRect(0,H/2-2,W,4);rect(g,bot-62,18,124,16,8,'#7fb4f0');rect(g,me-wide/2,H-34,wide,16,8,'#c79a5b');dot(g,ball.x,ball.y,12,'#fff');text(g,'Verpasst: '+miss+' von 3',100,H/2-24,16,'#cfe0d8');if(!going){text(g,'Tippen zum Aufschlag',W/2,H/2+34,24,'#efce8b');}}};},
-  sokoban:function(api){var s=sokobanStart(),S=68,X=(W-7*68)/2,Y=6,over=false;
+  labyrinth:function(api){var g0=mazeMake(),R=g0.length,C=g0[0].length,CELL=40,OX=8,OY=Math.floor((H-R*CELL)/2),pos=[1,1],moves='',running=false,at=0,acc=0,note='',noteT=0,PADS=[['U',555,92,'up'],['L',503,148,'left'],['R',607,148,'right'],['D',555,204,'down']],VEC={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]};
+    function say(t){note=t;noteT=2;}
+    return {tap:function(px,py){if(running||px<470){return;}var i;
+        for(i=0;i<4;i++){if(Math.abs(px-PADS[i][1])<28&&Math.abs(py-PADS[i][2])<28){if(moves.length<60){moves+=PADS[i][0];}note='';return;}}
+        if(py>255&&py<315){if(px<548){moves=moves.slice(0,-1);note='';}else if(moves.length){running=true;at=0;acc=0;pos=[1,1];note='';}}},
+      step:function(dt){if(noteT>0){noteT-=dt;if(noteT<=0){note='';}}if(!running){return;}acc+=dt;
+        while(running&&acc>=0.2){acc-=0.2;if(at>=moves.length){running=false;if(pos[0]===R-2&&pos[1]===C-2){api.score(1);}else{say('Noch nicht beim Geschenk.');pos=[1,1];}return;}
+          var v=VEC[moves.charAt(at)],nr=pos[0]+v[0],nc=pos[1]+v[1];if(g0[nr][nc]){running=false;say('Da ist eine Wand!');pos=[1,1];return;}pos=[nr,nc];at++;}},
+      draw:function(g){sky(g);var r,c,i;for(r=0;r<R;r++){for(c=0;c<C;c++){rect(g,OX+c*CELL+1,OY+r*CELL+1,CELL-2,CELL-2,6,g0[r][c]?'#cfdde0':'#0f2e22');}}
+        gift(g,OX+(C-2)*CELL+6,OY+(R-2)*CELL+6,CELL-12,CELL-12);var x=OX+pos[1]*CELL+CELL/2,y=OY+pos[0]*CELL+CELL/2;dot(g,x,y+3,11,'#f4cfa8');g.fillStyle='#c0463f';g.beginPath();g.moveTo(x-12,y-1);g.lineTo(x,y-17);g.lineTo(x+12,y-1);g.fill();
+        for(i=0;i<4;i++){rect(g,PADS[i][1]-27,PADS[i][2]-27,54,54,12,running?'#173d2c':'#1d5138');arrow(g,PADS[i][3],PADS[i][1],PADS[i][2],10);}
+        rect(g,488,258,70,50,12,'#1d4a35');text(g,'⌫',523,284,26,'#efce8b');rect(g,566,258,66,50,12,moves.length&&!running?'#2e6b49':'#173d2c');text(g,'Los!',599,284,22,'#fff6e6');
+        text(g,moves.length?moves.length+' Schritte':'Plane den Weg',552,338,16,'#cfe0d8');
+        var shown=moves.slice(-9),k,names={U:'up',D:'down',L:'left',R:'right'};for(k=0;k<shown.length;k++){arrow(g,names[shown.charAt(k)],484+k*18,370,6);}
+        if(note){text(g,note,552,404,16,'#efce8b');}}};},
+  sokoban:function(api){var pick=api.free?Math.floor(rnd(0,LEVELS.length)):0,s=sokobanStart(pick),S=68,X=(W-7*68)/2,Y=6,over=false;
     function go(d){var v={left:[0,-1],right:[0,1],up:[-1,0],down:[1,0]}[d];if(!over&&v&&sokobanMove(s,v[0],v[1])&&sokobanDone(s)){over=true;api.score(1);}}
-    return {swipe:go,tap:function(px,py){if(px>W-76&&py<60){s=sokobanStart();return;}var dx=px-(X+s.me[1]*S+S/2),dy=py-(Y+s.me[0]*S+S/2);go(Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down'));},step:function(){},
-      draw:function(g){sky(g);var r,c,i;for(r=0;r<LEVEL.length;r++){for(c=0;c<7;c++){rect(g,X+c*S+2,Y+r*S+2,S-4,S-4,10,s.walls[r+','+c]?'#cfdde0':'#17402e');}}for(i=0;i<s.goals.length;i++){text(g,'★',X+s.goals[i][1]*S+S/2,Y+s.goals[i][0]*S+S/2,40,'#ffd66b');}for(i=0;i<s.boxes.length;i++){gift(g,X+s.boxes[i][1]*S+12,Y+s.boxes[i][0]*S+12,S-24,S-24);}var x=X+s.me[1]*S+S/2,y=Y+s.me[0]*S+S/2;dot(g,x,y+6,20,'#f4cfa8');g.fillStyle='#c0463f';g.beginPath();g.moveTo(x-22,y-4);g.lineTo(x,y-32);g.lineTo(x+22,y-4);g.fill();dot(g,x-7,y+5,3,'#173a28');dot(g,x+7,y+5,3,'#173a28');rect(g,W-72,6,66,52,12,'#1d5138');text(g,'↺',W-39,33,30,'#efce8b');}};}
+    return {swipe:go,tap:function(px,py){if(px>W-76&&py<60){s=sokobanStart(pick);return;}var dx=px-(X+s.me[1]*S+S/2),dy=py-(Y+s.me[0]*S+S/2);go(Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down'));},step:function(){},
+      draw:function(g){sky(g);var r,c,i;for(r=0;r<s.rows;r++){for(c=0;c<7;c++){rect(g,X+c*S+2,Y+r*S+2,S-4,S-4,10,s.walls[r+','+c]?'#cfdde0':'#17402e');}}for(i=0;i<s.goals.length;i++){text(g,'★',X+s.goals[i][1]*S+S/2,Y+s.goals[i][0]*S+S/2,40,'#ffd66b');}for(i=0;i<s.boxes.length;i++){gift(g,X+s.boxes[i][1]*S+12,Y+s.boxes[i][0]*S+12,S-24,S-24);}var x=X+s.me[1]*S+S/2,y=Y+s.me[0]*S+S/2;dot(g,x,y+6,20,'#f4cfa8');g.fillStyle='#c0463f';g.beginPath();g.moveTo(x-22,y-4);g.lineTo(x,y-32);g.lineTo(x+22,y-4);g.fill();dot(g,x-7,y+5,3,'#173a28');dot(g,x+7,y+5,3,'#173a28');rect(g,W-72,6,66,52,12,'#1d5138');text(g,'↺',W-39,33,30,'#efce8b');}};}
 };
 /* Gezeichnete Pfeile: gleicher Stil in jede Richtung (als Textzeichen macht das iPad aus ◀ ▶ bunte Emojis). */
 function arrow(g,d,x,y,s){
@@ -182,7 +253,7 @@ function board(api,cols,rows,need,gravity){
 
 var open=null;
 /* Zeichen und Farbe je Spiel; nur Emojis, die auch alte iPads kennen. */
-var LOOK={flyer:['🎅','#a8403f'],catcher:['🎁','#2f7a52'],flakes:['❄️','#3a6ea5'],snowman:['⛄','#4a7f96'],stacker:['🎀','#9c4a7a'],rhythm:['🎵','#6b4f9e'],tictactoe:['❌','#8a6a2f'],four:['🔴','#2f5f8f'],merge:['🔢','#a5672f'],snake:['🐍','#3f7f3f'],blocks:['📦','#7a5a45'],breakout:['🔑','#8f7a2a'],pong:['🏓','#2f7f7a'],sled:['🎿','#5a6f8f'],sokoban:['🎄','#2f6b45'],ninja:['⚔️','#7a3038']};
+var LOOK={labyrinth:['🧝','#3f7f5f'],flyer:['🎅','#a8403f'],catcher:['🎁','#2f7a52'],flakes:['❄️','#3a6ea5'],snowman:['⛄','#4a7f96'],stacker:['🎀','#9c4a7a'],rhythm:['🎵','#6b4f9e'],rhythm_stille:['🌙','#3f4f9e'],rhythm_weihnachtsmann:['🎅','#a8403f'],rhythm_merry:['🎶','#9c4a7a'],rhythm_joy:['🔔','#b9822c'],tictactoe:['❌','#8a6a2f'],four:['🔴','#2f5f8f'],merge:['🔢','#a5672f'],snake:['🐍','#3f7f3f'],blocks:['📦','#7a5a45'],breakout:['🔑','#8f7a2a'],pong:['🏓','#2f7f7a'],sled:['🎿','#5a6f8f'],sokoban:['🎄','#2f6b45'],ninja:['⚔️','#7a3038']};
 function look(game){return LOOK[game]||['🎮','#6a5566'];}
 function safe(t){return String(t).replace(/[<>&"']/g,'');}
 var TONES=['#c0443c','#7d56b8','#2f76b5','#b9822c','#2f8f6a','#9c4a7a'];
@@ -193,7 +264,7 @@ function podium(list,mine){
   for(k=0;k<3;k++){var i=order[k],e=list[i];html+='<span class="podium-place is-'+(i+1)+(e&&mine&&String(e.name).toLowerCase()===String(mine).toLowerCase()?' is-me':'')+'"><span class="podium-name">'+(e?safe(e.name):'–')+'</span><span class="podium-step"><i>'+medals[i]+'</i><b>'+(e?Number(e.score):'')+'</b></span></span>';}
   return html+'</span>';
 }
-var RANKED=['flyer','catcher','flakes','snowman','stacker','rhythm','merge','snake','blocks','sled','pong','ninja'];
+var RANKED=['flyer','catcher','flakes','snowman','stacker','rhythm','rhythm_stille','rhythm_weihnachtsmann','rhythm_merry','rhythm_joy','merge','snake','blocks','sled','pong','ninja'];
 /* Ein Standbild des Spiels für die Auswahlseite. */
 function preview(game){
   if(!root.document||!GAMES[game]){return '';}var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext&&c.getContext('2d'),real=Math.random,seed=11,out='';if(!g){return '';}
@@ -215,8 +286,8 @@ function play(options){
   function panel(title,detail,buttons,icon){card.className='arcade-card';card.innerHTML=(icon||'')+'<h3>'+title+'</h3><p>'+detail+'</p>';var i;for(i=0;i<buttons.length;i++){(function(b){var node=document.createElement('button');node.type='button';node.className='arcade-button'+(b.main?' is-main':'')+(b.quiet?' is-quiet':'')+(b.face?' is-player':'');if(b.face){node.innerHTML='<i style="background:'+b.tone+'">'+safe(b.face)+'</i><span>'+safe(b.label)+'</span>';}else{node.textContent=b.label;}node.addEventListener('click',function(){b.run();},false);card.appendChild(node);}(buttons[i]));}card.style.display='block';}
   function begin(){
     card.style.display='none';state.score=0;state.won=false;var goal=options.free?info.goal:relaxed(options.game,options.goal||info.goal,state.fails);state.goal=goal;
-    var api={easy:state.fails>=3||!!options.easy,names:state.match?null:state.names,result:function(w){state.winner=w;},net:state.match?{me:state.match.me,state:function(){return state.match;},move:sendMove}:null,shared:shared,
-      score:function(value){state.score=value;label();if(!options.free&&!state.won&&value>=state.goal){state.won=true;finish(true);}else if(options.free&&(info.table||options.game==='breakout'||options.game==='sokoban')){finish(true);}},
+    var api={easy:state.fails>=3||!!options.easy,free:!!options.free,names:state.match?null:state.names,result:function(w){state.winner=w;},net:state.match?{me:state.match.me,state:function(){return state.match;},move:sendMove}:null,shared:shared,
+      score:function(value){state.score=value;label();if(!options.free&&!state.won&&value>=state.goal){state.won=true;finish(true);}else if(options.free&&(info.table||options.game==='breakout'||options.game==='sokoban'||options.game==='labyrinth')){finish(true);}},
       lose:function(){if(state.running){finish(false);}}};
     state.game=GAMES[options.game](api);state.running=true;state.last=0;label();loop();
   }
@@ -395,6 +466,6 @@ function letter(options){
   loop();return true;
 }
 function close(){if(!open){return;}var state=open;if(state.running&&state.keep){state.keep();}if(state.leave){state.leave();}open=null;state.running=false;root.removeEventListener('resize',state.size,false);if(state.layer.parentNode){state.layer.parentNode.removeChild(state.layer);}if(state.done){state.done();}}
-var api={play:play,look:look,podium:podium,letter:letter,crosses:crosses,preview:preview,close:close,info:INFO,games:GAMES,relaxed:relaxed,line:line,slide:slide,sokobanStart:sokobanStart,sokobanMove:sokobanMove,sokobanDone:sokobanDone,isOpen:function(){return !!open;}};
+var api={songs:['rhythm','rhythm_stille','rhythm_weihnachtsmann','rhythm_merry','rhythm_joy'],play:play,look:look,podium:podium,letter:letter,crosses:crosses,preview:preview,close:close,info:INFO,games:GAMES,relaxed:relaxed,line:line,slide:slide,mazeMake:mazeMake,mazeLength:mazeLength,sokobanStart:sokobanStart,levels:LEVELS.length,sokobanMove:sokobanMove,sokobanDone:sokobanDone,isOpen:function(){return !!open;}};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;}else{root.WallpanelArcade=api;}
 }(this));
