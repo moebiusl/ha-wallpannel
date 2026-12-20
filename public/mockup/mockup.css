@@ -2769,7 +2769,8 @@ input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid
 .printer-job { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .printer-job > img { width: 96px; height: auto; margin-right: 16px; border-radius: 12px; background: #1d1a20; }
 .printer-job > div { -webkit-flex: 1; flex: 1; min-width: 0; }
-.printer-camera-button { margin-bottom: 16px; min-height: 48px; }
+.printer-still > button { padding: 0; border: 0; background: transparent; max-width: 100%; }
+.printer-still > button > img { max-width: 100%; max-height: 420px; min-height: 120px; border-radius: 14px; background: #1d1a20; }
 .printer-camera-info { margin: 12px 0 0; text-align: center; }
 .printer-spools { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .printer-spool { width: calc(25% - 8px); margin: 4px; padding: 12px; text-align: center; background: #342d3a; border: 2px solid transparent; border-radius: 14px; }

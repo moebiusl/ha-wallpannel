@@ -2,7 +2,7 @@
    Nur Anzeige, es wird nichts geschaltet. Daten von /api/geraete. ES5 für alte iPads. */
 (function(){'use strict';
 window.createWallpanelGeraete=function(ctx){
-  var ui=ctx.ui,esc=ui.esc,printers=[],cars=[],offset=0,loading=false,loadedAt=0,signature='',pillSignature='',stillTimer=null;
+  var ui=ctx.ui,esc=ui.esc,printers=[],cars=[],offset=0,loading=false,loadedAt=0,signature='',pillSignature='',stills={},stillBusy={};
   var ICON='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28V4h22v24M2 28h28M5 10h22M13 10v5l3 3 3-3v-5M10 24h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   function clock(ms){var d=new Date(ms),h=d.getHours(),m=d.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
   function minutesLeft(p){return p.endsAt?Math.max(0,Math.ceil((p.endsAt-Date.now()-offset)/60000)):null;}
@@ -45,9 +45,9 @@ window.createWallpanelGeraete=function(ctx){
       var p=printers[i];
       html+=head(p.name,summary(p));
       if(p.error){html+='<p class="app-error" role="alert">Der Drucker meldet einen Fehler. Bitte am Gerät oder in Bambu Handy nachsehen.</p>';}
+      if(p.cameraEntityId){html+='<section class="card app-section printer-still"><button type="button" data-action="printer-camera" data-id="'+esc(p.id)+'" aria-label="Kamerabild vergrößern">'+stillHtml(p)+'</button>'+stampHtml(p)+'</section>';}
       if(p.job){html+='<section class="card app-section printer-job">'+(p.coverEntityId?'<img alt="" src="/api/camera-image/'+esc(p.coverEntityId)+'">':'')+'<div><h3>'+esc(p.job)+'</h3>'+bar(p.progress)+'</div></section>';}
       html+='<div class="app-summary">'+metric('Fortschritt',amount(p.progress,' %'))+metric('Schicht',p.layer===null||p.layers===null?'–':p.layer+' / '+p.layers)+metric('Düse',amount(p.nozzle,' °C'))+metric('Druckbett',amount(p.bed,' °C'))+'</div>';
-      if(p.cameraEntityId){html+='<button type="button" class="button primary printer-camera-button" data-action="printer-camera" data-id="'+esc(p.id)+'">Kamera ansehen</button>';}
       if(p.spools.length){
         html+='<section class="card app-section"><h3>AMS'+(p.humidity===null?'':' · '+Math.round(p.humidity)+' % Luftfeuchte')+'</h3><div class="printer-spools">';
         for(var s=0;s<p.spools.length;s++){var spool=p.spools[s];html+='<div class="printer-spool'+(spool.active?' is-active':'')+'"><span class="spool-color'+(spool.color?'':' is-empty')+'"'+(spool.color?' style="background:'+esc(spool.color)+'"':'')+'></span><strong>'+esc(spool.name)+'</strong><small>Fach '+spool.slot+(spool.active?' · in Benutzung':'')+'</small></div>';}
@@ -70,24 +70,35 @@ window.createWallpanelGeraete=function(ctx){
   }
   /* Die Druckerkamera liefert Einzelbilder, ein Livestream läuft auf alten iPads nicht: alle paar Sekunden das neueste Bild. */
   function stillUrl(p){return '/api/camera-snapshot/'+encodeURIComponent(p.cameraEntityId)+'?_='+Date.now();}
-  function refreshStill(id){
-    clearTimeout(stillTimer);
-    var shown=document.querySelector('[data-printer-still]'),p=find(id);if(!shown||!p||!p.cameraEntityId){return;}
-    var next=new Image(),done=false;
-    function again(text){
-      if(done){return;}done=true;
-      var note=document.querySelector('[data-printer-stamp]');if(note){note.textContent=text;}
-      stillTimer=setTimeout(function(){refreshStill(id);},3000);
-    }
-    next.onload=function(){var d=new Date();if(shown.parentNode){shown.src=next.src;}again('Bild von '+clock(d.getTime())+':'+(d.getSeconds()<10?'0':'')+d.getSeconds()+' Uhr');};
-    next.onerror=function(){again('Gerade kein neues Bild von der Kamera.');};
-    next.src=stillUrl(p);
+  /* Alle sichtbaren Druckerbilder (Seite und Dialog) zeigen das zuletzt geladene Bild; neu gezeichnete sofort. */
+  function paintStills(){
+    var nodes=document.querySelectorAll('[data-printer-still]');
+    for(var i=0;i<nodes.length;i++){var still=stills[nodes[i].getAttribute('data-printer-still')];if(still&&nodes[i].getAttribute('src')!==still.url){nodes[i].src=still.url;}}
+    var notes=document.querySelectorAll('[data-printer-stamp]');
+    for(var j=0;j<notes.length;j++){var last=stills[notes[j].getAttribute('data-printer-stamp')];if(last&&notes[j].textContent!==last.note){notes[j].textContent=last.note;}}
   }
+  function loadStill(id){
+    var p=find(id);if(stillBusy[id]||!p||!p.cameraEntityId){return;}stillBusy[id]=true;
+    var next=new Image(),url='/api/camera-snapshot/'+encodeURIComponent(p.cameraEntityId)+'?_='+Date.now();
+    next.onload=function(){var d=new Date();stillBusy[id]=false;stills[id]={url:url,note:'Bild von '+clock(d.getTime())+':'+(d.getSeconds()<10?'0':'')+d.getSeconds()+' Uhr'};paintStills();};
+    next.onerror=function(){stillBusy[id]=false;if(stills[id]){stills[id].note='Gerade kein neues Bild von der Kamera.';paintStills();}};
+    next.src=url;
+  }
+  /* Nur solange ein Bild zu sehen ist. */
+  function refreshStills(){
+    if(document.hidden){return;}
+    var nodes=document.querySelectorAll('[data-printer-still]');
+    for(var i=0;i<nodes.length;i++){loadStill(nodes[i].getAttribute('data-printer-still'));}
+  }
+  function stillHtml(p){return '<img data-printer-still="'+esc(p.id)+'" alt="Kamerabild '+esc(p.name)+'">';}
+  function stampHtml(p){return '<p class="printer-camera-info muted" data-printer-stamp="'+esc(p.id)+'">Bild wird geladen …</p>';}
   function openCamera(id){
     var p=find(id);if(!p||!p.cameraEntityId){return;}
-    ui.openDialog(p.job||p.name,'<div class="printer-still"><img data-printer-still alt="'+esc(p.name)+'"></div><p class="printer-camera-info" data-printer-info="'+esc(p.id)+'">'+esc(summary(p))+'</p><p class="printer-camera-info muted" data-printer-stamp>Bild wird geladen …</p>','printer-camera',p.id);
-    refreshStill(id);
+    ui.openDialog(p.job||p.name,'<div class="printer-still">'+stillHtml(p)+'</div><p class="printer-camera-info" data-printer-info="'+esc(p.id)+'">'+esc(summary(p))+'</p>'+stampHtml(p),'printer-camera',p.id);
+    paintStills();loadStill(id);
   }
+  function afterRender(){paintStills();var nodes=document.querySelectorAll('[data-printer-still]');for(var i=0;i<nodes.length;i++){if(!stills[nodes[i].getAttribute('data-printer-still')]){loadStill(nodes[i].getAttribute('data-printer-still'));}}}
+  setInterval(refreshStills,3000);
   function update(){
     pills();
     var info=document.querySelector('[data-printer-info]');
@@ -109,6 +120,6 @@ window.createWallpanelGeraete=function(ctx){
     if(name==='printer-open'){ui.go('printer');return true;}
     return false;
   }
-  return {poll:poll,action:action,cards:cards,view:function(name){return name==='printer'?printerView():name==='car'?carView():null;},hasPrinter:function(){return printers.length>0;},hasCar:function(){return cars.length>0;}};
+  return {poll:poll,afterRender:afterRender,action:action,cards:cards,view:function(name){return name==='printer'?printerView():name==='car'?carView():null;},hasPrinter:function(){return printers.length>0;},hasCar:function(){return cars.length>0;}};
 };
 })();

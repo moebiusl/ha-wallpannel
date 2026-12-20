@@ -1,3 +1,7 @@
+## 1.28.3
+
+- Die App „3D-Drucker“ zeigt das Kamerabild direkt auf der Seite; Antippen vergrößert es
+
 ## 1.28.2
 
 - Druckerkamera zeigt Einzelbilder, die sich alle paar Sekunden erneuern (ein Livestream lief auf alten iPads nicht)
