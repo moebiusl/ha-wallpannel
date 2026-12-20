@@ -168,8 +168,8 @@
   }
   function latestCamera(cameras) {
     var latest = null;
-    for (var i = 0; i < cameras.length; i++) { var minutes = typeof cameras[i].lastMotionMinutes === 'number' ? cameras[i].lastMotionMinutes : 1e9, best = latest && typeof latest.lastMotionMinutes === 'number' ? latest.lastMotionMinutes : 1e9; if (!latest || minutes < best) { latest = cameras[i]; } }
-    return latest;
+    for (var i = 0; i < cameras.length; i++) { if (cameras[i].background) { continue; } var minutes = typeof cameras[i].lastMotionMinutes === 'number' ? cameras[i].lastMotionMinutes : 1e9, best = latest && typeof latest.lastMotionMinutes === 'number' ? latest.lastMotionMinutes : 1e9; if (!latest || minutes < best) { latest = cameras[i]; } }
+    return latest || cameras[0] || null;
   }
   function motionAge(camera) {
     if (typeof camera.lastMotionMinutes !== 'number') { return 'Kein Ereignis'; }

@@ -1,3 +1,7 @@
+## 1.28.1
+
+- Die Druckerkamera bleibt in der Kameraleiste, springt bei Bewegung aber nicht mehr ins große Bild auf der Startseite
+
 ## 1.28.0
 
 ### 3D-Drucker (Bambu Lab)

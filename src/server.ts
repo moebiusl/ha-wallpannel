@@ -245,6 +245,7 @@ type LightSummary = {
 };
 
 type CameraSummary = {
+  background?: boolean;
   entity_id: string;
   liveCameraEntityId: string;
   name: string;
@@ -530,6 +531,8 @@ function mapCamera(imageEntity: HaState | null, config: CameraConfig, cameraEnti
     entity_id: entityId,
     liveCameraEntityId,
     name: fallbackName,
+    // Druckerkameras sehen ständig Bewegung; sie sollen die Sicherheitskameras nicht aus dem großen Bild verdrängen.
+    background: /drucker|printer/i.test(`${fallbackName} ${config.haCameraEntityId}`),
     state: entity?.state ?? "unavailable",
     imageUrl: entityId.startsWith("camera.") ? `/api/camera-snapshot/${encodeURIComponent(entityId)}` : `/api/camera-image/${encodeURIComponent(entityId)}`,
     liveUrl: streamPath,
