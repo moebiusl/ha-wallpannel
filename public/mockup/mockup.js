@@ -356,7 +356,9 @@
     setMarkup(byId('announceIcon'),icon('announce')); setMarkup(byId('assistIcon'),icon('mic'));
     byId('roomPicker').style.display = 'none';
     var views = { home: homeView, room: roomView, scenes: scenesView, cameras: camerasView, weather: weatherView, settings: settingsView, apps: appsView, licht:function(){return '<section class="card"><h2>Licht-Zeiten</h2><p class="card-description">Die Licht-Zeiten sind unter /panel/ verfügbar.</p></section>';}, timer:function(){return '<section class="card"><h2>Verbrauchs-Timer</h2><p class="card-description">Der Timer ist unter /panel/ verfügbar.</p></section>';}, security:camerasView, energy:function(){return '<section class="card"><h2>Energie</h2><p class="card-description">Live-Energiedaten sind unter /panel/ verfügbar.</p></section>';} };
-    var content=byId('content'),html=(runtime && runtime.view(state.view) || views[state.view]());
+    var content=byId('content'),html='';
+    try{html=(runtime && runtime.view(state.view) || (views[state.view]?views[state.view]():'<section class="card"><p class="card-description">Wird geladen …</p></section>'));}
+    catch(error){html='<section class="card"><h2>Seite kann nicht angezeigt werden</h2><p class="card-description">'+esc(String(error&&error.message||error))+'</p></section>';}
     content.setAttribute('aria-label',title[state.view]);
     if(html!==lastContentHTML || state.view!==lastContentView){
       var scrollTop=content.scrollTop,oldCamera=content.querySelector('.home-camera'),oldArt=content.querySelector('.music-artwork-background');
@@ -378,7 +380,7 @@
     if(runtime){runtime.afterRender();}
     updateClock();
   }
-  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
+  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; if(view!==state.view){byId('content').scrollTop=0;} state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
   var modalBackground=null,modalTouch=null;
   function lockModalBackground(){
     if(modalBackground){return;}

@@ -1,3 +1,8 @@
+## 1.28.2
+
+- Druckerkamera zeigt Einzelbilder, die sich alle paar Sekunden erneuern (ein Livestream lief auf alten iPads nicht)
+- Die Seiten „Škoda“ und „3D-Drucker“ bleiben auf alten iPads nicht mehr leer
+
 ## 1.28.1
 
 - Die Druckerkamera bleibt in der Kameraleiste, springt bei Bewegung aber nicht mehr ins große Bild auf der Startseite

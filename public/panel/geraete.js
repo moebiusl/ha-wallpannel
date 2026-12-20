@@ -2,7 +2,7 @@
    Nur Anzeige, es wird nichts geschaltet. Daten von /api/geraete. ES5 für alte iPads. */
 (function(){'use strict';
 window.createWallpanelGeraete=function(ctx){
-  var ui=ctx.ui,esc=ui.esc,printers=[],cars=[],offset=0,loading=false,loadedAt=0,signature='',pillSignature='';
+  var ui=ctx.ui,esc=ui.esc,printers=[],cars=[],offset=0,loading=false,loadedAt=0,signature='',pillSignature='',stillTimer=null;
   var ICON='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28V4h22v24M2 28h28M5 10h22M13 10v5l3 3 3-3v-5M10 24h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   function clock(ms){var d=new Date(ms),h=d.getHours(),m=d.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
   function minutesLeft(p){return p.endsAt?Math.max(0,Math.ceil((p.endsAt-Date.now()-offset)/60000)):null;}
@@ -68,10 +68,25 @@ window.createWallpanelGeraete=function(ctx){
     }
     return '<div class="car-page">'+html+'</div>';
   }
+  /* Die Druckerkamera liefert Einzelbilder, ein Livestream läuft auf alten iPads nicht: alle paar Sekunden das neueste Bild. */
+  function stillUrl(p){return '/api/camera-snapshot/'+encodeURIComponent(p.cameraEntityId)+'?_='+Date.now();}
+  function refreshStill(id){
+    clearTimeout(stillTimer);
+    var shown=document.querySelector('[data-printer-still]'),p=find(id);if(!shown||!p||!p.cameraEntityId){return;}
+    var next=new Image(),done=false;
+    function again(text){
+      if(done){return;}done=true;
+      var note=document.querySelector('[data-printer-stamp]');if(note){note.textContent=text;}
+      stillTimer=setTimeout(function(){refreshStill(id);},3000);
+    }
+    next.onload=function(){var d=new Date();if(shown.parentNode){shown.src=next.src;}again('Bild von '+clock(d.getTime())+':'+(d.getSeconds()<10?'0':'')+d.getSeconds()+' Uhr');};
+    next.onerror=function(){again('Gerade kein neues Bild von der Kamera.');};
+    next.src=stillUrl(p);
+  }
   function openCamera(id){
     var p=find(id);if(!p||!p.cameraEntityId){return;}
-    var camera={id:'printer-'+p.id,name:p.name,streamUrl:'/api/camera-stream/'+encodeURIComponent(p.cameraEntityId),imageUrl:'/api/camera-snapshot/'+encodeURIComponent(p.cameraEntityId)};
-    ui.openDialog(p.job||p.name,ctx.cameraImage(camera,true,'LIVE')+'<p class="printer-camera-info" data-printer-info="'+esc(p.id)+'">'+esc(summary(p))+'</p>','printer-camera',p.id);
+    ui.openDialog(p.job||p.name,'<div class="printer-still"><img data-printer-still alt="'+esc(p.name)+'"></div><p class="printer-camera-info" data-printer-info="'+esc(p.id)+'">'+esc(summary(p))+'</p><p class="printer-camera-info muted" data-printer-stamp>Bild wird geladen …</p>','printer-camera',p.id);
+    refreshStill(id);
   }
   function update(){
     pills();
@@ -92,7 +107,6 @@ window.createWallpanelGeraete=function(ctx){
   function action(name,id){
     if(name==='printer-camera'){openCamera(id);return true;}
     if(name==='printer-open'){ui.go('printer');return true;}
-    if(name==='camera-retry'&&ui.state.dialog&&ui.state.dialog.type==='printer-camera'){openCamera(ui.state.dialog.id);return true;}
     return false;
   }
   return {poll:poll,action:action,cards:cards,view:function(name){return name==='printer'?printerView():name==='car'?carView():null;},hasPrinter:function(){return printers.length>0;},hasCar:function(){return cars.length>0;}};
