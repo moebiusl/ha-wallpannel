@@ -81,6 +81,8 @@ export function discoverHaCameras(states: HaState[], registries: HaRegistries) {
   const stateIds = new Set(states.map((state) => state.entity_id));
   const images = registries.entities.filter((entry) => entry.entity_id.startsWith("image.") && stateIds.has(entry.entity_id) && !entry.hidden_by && !entry.disabled_by);
   return entities.filter((entity) => {
+    // Die Druckerkamera gehört zum 3D-Drucker (Startseite und App), nicht zu den Kameras ums Haus.
+    if (registries.entities.some((entry) => entry.entity_id === entity.entityId && entry.platform === "bambu_lab")) { return false; }
     if (entity.domain !== "camera" || !entity.visibleByDefault || ["unknown", "unavailable", "off"].includes(entity.state)) { return false; }
     const connectivity = registries.entities.filter((entry) => entity.deviceId && entry.device_id === entity.deviceId && entry.entity_id.startsWith("binary_sensor."))
       .map((entry) => states.find((state) => state.entity_id === entry.entity_id))

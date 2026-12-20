@@ -19,6 +19,7 @@ import crypto from "crypto";
 import path from "path";
 import { getHaRegistries, HaRegistries, runAssist, runHaCommand, runTts, subscribeToHaEvents, subscribeToStateChanges } from "./ha-websocket";
 import { levelForSound, computeAssetVersion, createTabletRegistry, normalizeSound } from "./tablets";
+import { buildCars, buildPrinters } from "./geraete";
 import { createCameraLive, LiveSource, MjpegThrottle } from "./camera-live";
 import { buildAppliances, describeApplianceKeys, resolveApplianceAction } from "./appliances";
 import { createWeatherRadar, RadarError } from "./weather-radar";
@@ -2335,6 +2336,17 @@ app.get(/^\/api\/radar\/tile\/(map|radar)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\.png$/, as
     const status = error instanceof RadarError ? error.status : 502;
     if (status >= 500) { console.warn(`Radarkachel nicht verfügbar: ${describeError(error)}`); }
     res.status(status).end();
+  }
+});
+
+app.get("/api/geraete", async (_req: Request, res: Response) => {
+  try {
+    const [states, registries] = await Promise.all([getAllStates(), getCachedRegistries()]);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ ok: true, serverTime: Date.now(), printers: buildPrinters(states, registries.devices, registries.entities), cars: buildCars(states, registries.devices, registries.entities) });
+  } catch (error) {
+    console.warn(`Drucker/Auto nicht lesbar: ${describeError(error)}`);
+    res.status(502).json({ ok: false, message: "Geräte derzeit nicht erreichbar" });
   }
 });
 

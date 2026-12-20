@@ -43,6 +43,7 @@ export type EntityRegistryEntry = {
   device_id?: string | null;
   area_id?: string | null;
   platform?: string;
+  translation_key?: string | null;
   hidden_by?: string | null;
   disabled_by?: string | null;
   entity_category?: string | null;

@@ -1,3 +1,14 @@
+## 1.28.0
+
+### 3D-Drucker (Bambu Lab)
+- Während eines Drucks: Restzeit oben in der Kopfleiste und eine Karte unter „Status & Hinweise“; Antippen zeigt das Livebild
+- Neue App „3D-Drucker“ mit Fortschritt, Schicht, Temperaturen, Kamera und den vier AMS-Fächern
+- Die Druckerkamera steht nicht mehr bei den Kameras ums Haus
+
+### Škoda
+- Neue App „Škoda“ mit Verriegelung, Reichweite, Tank, Kilometerstand, Türen, Fenstern und Standort (zu Hause/unterwegs)
+- Nur Anzeige, es wird nichts geschaltet
+
 ## 1.27.0
 
 ### Adventskalender
