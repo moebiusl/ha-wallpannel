@@ -101,7 +101,9 @@ export interface FinaleConfig {
   result: { lat: string; lon: string; pin: { lat: number; lon: number } };
   /** Kartenbilder von weit nach nah; x, y: Stelle des Ziels im Bild (0–1). */
   stages: Array<{ asset: string; zoom: number; x: number; y: number }>;
-  film: string; poster: string;
+  film: string; poster: string; music?: { hints: string; rush: string; unlock: string };
+  /** Die Attraktionen, die nach dem Film als Liste erscheinen. */
+  attractions?: Array<{ title: string; image: string }>;
   voucher: { title: string; subtitle: string; text: string; valid: string };
 }
 export interface AdventBundle {
@@ -117,6 +119,8 @@ export interface AdventBundle {
 }
 
 export const HOLD_MS = 3000;
+/** Beim Finale halten fünf Hände den Schlüssel: Oscar, Lotte, Jannik, Mama und Papa. */
+export const FINALE_HANDS = 5;
 const BEAT_MS = 1600, HOLD_OPEN_MS = 10 * 60000, LOCK_MS = 10000, ADMIN_MS = 60 * 60000;
 const POPUP_AUTO_MS = 4 * 3600000, POPUP_MANUAL_MS = 30 * 60000;
 
@@ -530,7 +534,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   const finaleDone = () => !!state.finale && bundle.profiles.length > 0 && bundle.profiles.every((p) => state.finale!.cols[p.id]);
   /** Wie viele Hände gerade halten (alle iPads zusammen, höchstens vier Finger je iPad). */
   function finaleHolding() {
-    const at = realClock(), need = Math.max(1, bundle.profiles.length);
+    const at = realClock(), need = FINALE_HANDS;
     for (const [id, entry] of finaleHolders) { if (at - entry.at > 2500) { finaleHolders.delete(id); } }
     let have = 0;
     for (const entry of finaleHolders.values()) { have += entry.fingers; }
@@ -557,7 +561,21 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
         people: bundle.profiles.map((p) => ({ id: p.id, name: p.name, nord: f.columns[p.id]?.nord || "", ost: f.columns[p.id]?.ost || "", done: !!st.cols[p.id] })),
         all: finaleDone(), message: f.message, clues: f.clues, symbols: f.symbols, hold: finaleHolding(), read: st.read || 0, stages: finaleStages()
       } : {}),
-      ...(released && st.read ? { result: f.result, film: f.film, poster: f.poster, voucher: { ...f.voucher, note: st.note || "" } } : {})
+      ...(released && st.read ? { result: f.result, film: f.film, poster: f.poster, music: f.music, attractions: f.attractions || [], stats: finaleStats(), voucher: { ...f.voucher, note: st.note || "" } } : {})
+    };
+  }
+  /** Zahlen für den Schluss: nur was wirklich gezählt wurde. */
+  function finaleStats() {
+    const entries = Object.entries(state.progress), teamSolved = Object.values(state.team).filter((entry) => entry.solvedAt).length;
+    const riddles = entries.filter(([, entry]) => entry.solvedAt).length + teamSolved + Object.values(state.chapters).reduce((sum, entry) => sum + (entry.step || 0), 0);
+    const fails = [...entries.map(([, entry]) => entry), ...Object.values(state.team), ...Object.values(state.chapters)].reduce((sum, entry) => sum + (entry.fails || 0), 0);
+    // Rätselzeit: vom Start bis zur Lösung, ein einzelnes Rätsel zählt höchstens 20 Minuten (liegen gelassene Rätsel verfälschen sonst die Summe).
+    const minutes = Math.round(entries.reduce((sum, [, entry]) => sum + (entry.startedAt && entry.solvedAt && entry.solvedAt > entry.startedAt ? Math.min(entry.solvedAt - entry.startedAt, 20 * 60000) : 0), 0) / 60000);
+    const per = bundle.profiles.map((p) => ({ name: p.name, count: entries.filter(([k, entry]) => entry.solvedAt && k.endsWith(`:${p.id}`)).length })).sort((a, b) => b.count - a.count);
+    return {
+      days: bundle.days.filter((day) => released(day) && teamDone(day)).length, riddles, team: teamSolved, fails, minutes,
+      games: arcadeGames().filter((game) => game.unlocked).length, clues: bundle.finale?.clues.length || 0, span: 22,
+      top: per[0] && per[0].count > 0 ? per[0] : null
     };
   }
   function finaleColumn(id: unknown, nord: unknown, ost: unknown) {
@@ -572,11 +590,16 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
   }
   function finalePress(tablet: string, fingers: unknown) {
     if (!bundle.finale || !finaleReleased()) { throw new AdventError(404, "Das letzte Türchen ist noch zu."); }
-    if (!finaleDone()) { throw new AdventError(400, "Erst müssen alle ihre Zahlen einsetzen."); }
-    const count = Math.max(0, Math.min(4, Math.floor(Number(fingers)) || 0)), id = tablet || "?";
+    const count = Math.max(0, Math.min(FINALE_HANDS, Math.floor(Number(fingers)) || 0)), id = tablet || "?";
     if (count > 0) { finaleHolders.set(id, { at: realClock(), fingers: count }); } else { finaleHolders.delete(id); }
     const status = finaleHolding();
-    if (status.heldMs >= HOLD_MS && !state.finale!.read) { state.finale!.read = clock(); note("Finale: Alle haben gemeinsam gelesen"); save(); }
+    if (status.heldMs >= HOLD_MS && !state.finale?.read) {
+      /* Die Zahlen setzt die Animation selbst ein; mit dem gemeinsamen Halten gelten alle Spalten als gelegt. */
+      const cols: Record<string, boolean> = {};
+      for (const p of bundle.profiles) { cols[p.id] = true; }
+      state.finale = { ...(state.finale || { cols: {} }), cols, read: clock() };
+      note("Finale: Alle haben gemeinsam gelesen"); save();
+    }
     return finaleView();
   }
   /** Spielhalle: Ein Spiel gehört ab dem Lösen seines Türchens allen; nach dem Kalender sind alle frei. */
@@ -632,7 +655,7 @@ export function createAdvent(bundle: AdventBundle, stateFile: string, adminPin: 
     const base = name.replace(/_lang$/, "");
     const f = bundle.finale, finaleOpen = !!f && finaleReleased() && (
       f.clues.some((c) => c.symbol === name) || [...f.symbols.nord, ...f.symbols.ost].includes(name) ||
-      (!!state.finale?.read && (name === f.film || name === f.poster)) || finaleStages().some((stage) => stage.asset === name));
+      (!!state.finale?.read && (name === f.film || name === f.poster || (!!f.music && Object.values(f.music).includes(name)) || (f.attractions || []).some((a) => a.image === name))) || finaleStages().some((stage) => stage.asset === name));
     const open = finaleOpen || ["card", "popupSound", "doorSound", "successSound", "teamSound"].includes(name) ||
       bundle.days.some((day) => released(day) && (Object.values(day.tasks).some((t) => uses(t, name) || (t.audio || []).includes(base)) || teamDone(day) && day.team.symbol === name)) ||
       chapters().some((c) => {

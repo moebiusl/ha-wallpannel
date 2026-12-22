@@ -50,7 +50,7 @@ function create(ctx){
     var day=latest(),open=day?missing(day):[];
     if(partnerWanted()){return {title:'Ein zweiter Knopf!',detail:'Antippen und helfen'};}
     if(data.finale&&data.finale.released&&!data.finale.read){return {title:'Türchen 24 ist offen',detail:'Kommt alle zusammen'};}
-    if(readyChapter()){return {title:'Eure Reise geht weiter',detail:'Kommt alle zusammen'};}
+    if(data.finale&&data.finale.read){return {title:'Frohe Weihnachten',detail:'Euer Gutschein wartet'};}
     if(day&&open.length){return {title:'Türchen '+day.day+' ist offen',detail:open.length>2?'Noch '+open.length+' Rätsel offen':'Noch offen: '+esc(open.join(', '))};}
     if(day&&!day.done){return {title:'Gemeinsame Frage',detail:'Türchen '+day.day+' wartet auf euch'};}
     if(data.next){return {title:'Türchen '+data.next.day,detail:'öffnet <span data-advent-count="'+data.next.releaseAt+'">'+steady(countdown(data.next.releaseAt,now()))+'</span>'};}
@@ -321,7 +321,7 @@ function create(ctx){
   /* Türchen 24: eigene Ebene über dem Panel; „Zu den Games“ führt danach in die Spielhalle. */
   function openFinale(){
     touched=Date.now();
-    if(!Finale.open({net:net(),playNow:function(src){return ctx.playNow(src);},games:function(){if(ui.state.view!=='games'){ui.go('games');}},closed:function(){touched=Date.now();poll(true);redraw();}})){message='Das Finale lässt sich gerade nicht öffnen.';redraw();}
+    if(!Finale.open({net:net(),playNow:function(src){return ctx.playNow(src);},games:function(){if(ui.state.view!=='games'){ui.go('games');}},home:function(){ui.go('home');},closed:function(){touched=Date.now();poll(true);redraw();}})){message='Das Finale lässt sich gerade nicht öffnen.';redraw();}
   }
   function openWindow(n){
     if(opening){return;}message='';
@@ -588,7 +588,7 @@ function create(ctx){
     poll(false);
     /* Klingelt es an der Tür oder meldet sich das Panel, geht das Spiel zu. */
     if(Arcade.isOpen()){if(ui.state.dialog){Arcade.close();}else{touched=Date.now();}}
-    if(Finale.isOpen()){if(ui.state.dialog){Finale.close();}else{touched=Date.now();}}
+    if(Finale.isOpen()){if(ui.state.dialog&&!Finale.isLocked()){Finale.close();}else{touched=Date.now();}}
     var nodes=document.querySelectorAll('[data-advent-count]'),i;for(i=0;i<nodes.length;i++){var until=Number(nodes[i].getAttribute('data-advent-count'));if(until){nodes[i].innerHTML=steady(countdown(until,now()));}}
     var clocks=document.querySelectorAll('[data-advent-clock]');for(i=0;i<clocks.length;i++){clocks[i].innerHTML=steady(digits(Number(clocks[i].getAttribute('data-advent-clock')),now()));}
     var wait=document.querySelector('[data-advent-lock]');if(wait){var left=Math.ceil((lockUntil-Date.now())/1000);if(left>0){wait.textContent=String(left);}else{lockUntil=0;redraw();}}

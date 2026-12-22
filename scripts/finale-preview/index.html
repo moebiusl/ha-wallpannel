@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Türchen 24 – Vorschau</title><link rel="stylesheet" href="/mockup/mockup.css">
+<style>body{background:#151416;color:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;text-align:center;padding-top:40px}button{font:inherit;font-size:22px;padding:16px 30px;margin:8px;border-radius:14px;border:2px solid #e6c077;background:#c8962f;color:#2b1c04}p{color:#aaa}</style></head>
+<body><h1>Türchen 24 – Vorschau</h1><p>Mit den echten Bildern, ohne Freischaltung. Alle vier Hände gleichzeitig = vier Finger auf den Schlüssel.</p>
+<button id="go">Finale starten</button><button id="again" style="background:transparent;color:#e6c077">Zurücksetzen &amp; starten</button>
+<script src="/panel/advent-finale.js"></script>
+<script>
+function net(){function call(m,u,b,cb){var x=new XMLHttpRequest();x.open(m,u);x.setRequestHeader('Content-Type','application/json');x.onload=function(){try{cb(null,JSON.parse(x.responseText));}catch(e){cb(e);}};x.onerror=function(){cb('x');};x.send(b?JSON.stringify(b):null);}
+  return {get:function(u,cb){call('GET',u,null,cb);},post:function(u,b,cb){call('POST',u,b,cb);},tablet:function(){return 'vorschau';}};}
+function start(){WallpanelAdventFinale.open({net:net(),playNow:function(src){try{var a=new Audio(src);a.play();}catch(e){}},games:function(){},closed:function(){}});}
+document.getElementById('go').onclick=start;
+document.getElementById('again').onclick=function(){var x=new XMLHttpRequest();x.open('GET','/reset');x.onload=start;x.send();};
+if(location.hash==='#auto'){start();}
+</script></body></html>

@@ -361,7 +361,11 @@ test('Neue Bretter: Leitung, Wichtel-Weg, Wortpaare und Symbolcode prüft der Se
 });
 
 test('Bretter und Panel sind für alte iPads geschrieben und werden geladen',()=>{
- for(const file of ['advent-boards.js','advent-games.js','advent-arcade.js','advent-finale.js']){const code=fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8');assert.doesNotMatch(code,/=>|\bconst\b|\blet\b|\.find\(|\.includes\(|\.closest\(|\.replaceAll\(|`/);}
+ for(const file of ['advent-boards.js','advent-games.js','advent-arcade.js','advent-finale.js']){const code=fs.readFileSync(path.join(__dirname,'../public/panel/'+file),'utf8');assert.doesNotMatch(code,/=>|\bconst\b|\blet\b|\.find\(|\.includes\(|\.closest\(|\.replaceAll\(|`/);
+  /* Alte Safari-Versionen lehnen im Strict-Modus Funktionsdeklarationen in Blöcken ab und laden dann die ganze Datei nicht. */
+  const acorn=require('acorn'),walk=require('acorn-walk'),ast=acorn.parse(code,{ecmaVersion:5}),bad=[];
+  walk.ancestor(ast,{FunctionDeclaration(n,st,anc){const p=anc[anc.length-2],g=anc[anc.length-3];if(p.type==='BlockStatement'&&!(g&&/Function/.test(g.type))){bad.push(n.id.name);}}});
+  assert.deepEqual(bad,[],file+': Funktion in einem Block (alte iPads): '+bad.join(', '));}
  assert.match(fs.readFileSync(path.join(__dirname,'../public/panel/index.html'),'utf8'),/"advent-boards\.js","advent-games\.js", "advent-arcade\.js", "advent-finale\.js", "advent\.js"/);
 });
 
@@ -503,7 +507,7 @@ test('Finale: vor 00:00 zu, danach Spalten nur mit den richtigen Zahlen, Ziel er
  let view=s.calendar.finaleView();assert.equal(view.released,true);assert.equal(view.result,undefined);assert.equal(view.stages.length,1);
  assert.ok(s.calendar.asset('k1'));assert.equal(s.calendar.asset('k2'),null);assert.equal(s.calendar.asset('film'),null);assert.ok(s.calendar.asset('a'));
  assert.throws(()=>s.calendar.finaleColumn('kind1','57','12'),/passt noch nicht/);
- assert.throws(()=>s.calendar.finalePress('t1',4),/Erst müssen alle/);
+ assert.doesNotThrow(()=>s.calendar.finalePress('t1',1),'Halten geht auch ohne eingesetzte Spalten');s.calendar.finalePress('t1',0);
  ['kind1','kind2','kind3'].forEach(id=>s.calendar.finaleColumn(id,finale.columns[id].nord,finale.columns[id].ost));
  assert.equal(s.calendar.finaleView().all,false);
  view=s.calendar.finaleColumn('eltern','82','66');assert.equal(view.all,true);assert.equal(view.read,0);
@@ -513,15 +517,30 @@ test('Finale: gemeinsam halten zählt Finger aller iPads und bricht beim Loslass
  const s=fsetup(berlinTime('2026-12-24','00:00'));
  ['kind1','kind2','kind3','eltern'].forEach(id=>s.calendar.finaleColumn(id,finale.columns[id].nord,finale.columns[id].ost));
  const t0=berlinTime('2026-12-24','00:00');
- let view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,2);assert.equal(view.hold.heldMs,0);
- s.set(t0+1000);view=s.calendar.finalePress('b',2);assert.equal(view.hold.have,4);
- s.set(t0+2000);view=s.calendar.finalePress('a',0);assert.equal(view.hold.have,2);assert.equal(view.read,0);
- s.set(t0+2500);view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,4);
- s.set(t0+5200);view=s.calendar.finalePress('a',2);view=s.calendar.finalePress('b',2);assert.equal(view.read,0,'Die Zeit zählt erst ab dem Moment, an dem wieder alle halten');
- s.set(t0+5600);view=s.calendar.finalePress('b',3);view=s.calendar.finalePress('a',3);
- s.set(t0+8200);view=s.calendar.finalePress('a',4);assert.ok(view.read>0,'nach drei Sekunden gemeinsam gelesen');
+ let view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,2);assert.equal(view.hold.need,5);assert.equal(view.hold.heldMs,0);
+ s.set(t0+1000);view=s.calendar.finalePress('b',3);assert.equal(view.hold.have,5);
+ s.set(t0+2000);view=s.calendar.finalePress('a',0);assert.equal(view.hold.have,3);assert.equal(view.read,0);
+ s.set(t0+2500);view=s.calendar.finalePress('a',2);assert.equal(view.hold.have,5);
+ s.set(t0+5200);view=s.calendar.finalePress('a',2);view=s.calendar.finalePress('b',3);assert.equal(view.read,0,'Die Zeit zählt erst ab dem Moment, an dem wieder alle halten');
+ s.set(t0+5600);view=s.calendar.finalePress('b',3);view=s.calendar.finalePress('a',2);
+ s.set(t0+8200);view=s.calendar.finalePress('a',5);assert.ok(view.read>0,'nach drei Sekunden gemeinsam gelesen');
  assert.equal(view.result.lat,'50,574182');assert.equal(view.stages.length,2);assert.ok(s.calendar.asset('k1'));assert.ok(s.calendar.asset('film'));
  s.done();
+});
+test('Finale: Statistik zählt echte Werte (gelöst, falsch, Minuten, Spiele)',()=>{
+ const sb={...fbundle,days:[bundle.days[0]]};
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'advent-'));let now=berlinTime('2026-12-03','19:00');
+ const c=createAdvent(sb,path.join(dir,'state.json'),'geheim',()=>now);
+ c.task('kind1',3,'ipad1');c.answer('kind1',3,'1');c.answer('kind1',3,'2');
+ now+=180000;c.answer('kind1',3,'6');
+ ['kind2','kind3','eltern'].forEach(w=>{c.task(w,3,'ipad1');now+=60000;c.answer(w,3,'6');});
+ now=berlinTime('2026-12-24','00:00');
+ ['kind1','kind2','kind3','eltern'].forEach(id=>c.finaleColumn(id,finale.columns[id].nord,finale.columns[id].ost));
+ c.finalePress('a',5);now+=3500;c.finalePress('a',5);now+=100;const view=c.finalePress('a',5);
+ assert.ok(view.read>0);const st=view.stats;
+ assert.equal(st.fails,2,'zwei Fehlversuche');assert.equal(st.minutes,3+1+1+1);assert.equal(st.top.name.length>0,true);assert.equal(st.top.count,1);
+ assert.equal(st.riddles>=4,true);assert.equal(st.clues,1);assert.equal(st.span,22);
+ fs.rmSync(dir,{recursive:true,force:true});
 });
 test('Finale: Verwaltung kann öffnen, Uhrzeit ändern, Zeile für den Gutschein setzen und zurücksetzen',()=>{
  const s=fsetup(berlinTime('2026-12-23','12:00'));const token=admin(s.calendar);

@@ -1,3 +1,11 @@
+## 1.29.0
+
+- Adventskalender, Türchen 24 komplett neu: fünf Fingerabdruck-Felder halten, alle Hinweise setzen sich zu den Koordinaten zusammen, Zoom von der Erde bis FUNDORA mit rollenden Ziffern, Schlüssel und Tür, Film
+- Danach die Attraktionen als Liste, der Gutschein mit Countdown und Konfetti, eine Statistik und der Abschied
+- Töne und Musik zum Beat, Lautstärkeregler oben links (Film jetzt auch für alte iPads abspielbar)
+- Die Karte im Panel zeigt „Eure Reise geht weiter“ nicht mehr; nach dem Finale steht dort „Frohe Weihnachten“
+- Das Kalender-Paket ist größer (Karten, Film, Musik)
+
 ## 1.28.4
 
 - Unterseiten der Apps (z. B. Licht-Zeiten) starten immer oben und bleiben nicht mehr unter der Kopfzeile hängen
