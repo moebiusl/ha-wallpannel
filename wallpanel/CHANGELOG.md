@@ -1,3 +1,8 @@
+## 1.28.4
+
+- Unterseiten der Apps (z. B. Licht-Zeiten) starten immer oben und bleiben nicht mehr unter der Kopfzeile hängen
+- Schlittenrennen wird mit jeder Stufe schneller und dichter, ab Stufe 3 sperren manchmal zwei Spuren
+
 ## 1.28.3
 
 - Die App „3D-Drucker“ zeigt das Kamerabild direkt auf der Seite; Antippen vergrößert es

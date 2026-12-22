@@ -380,7 +380,7 @@
     if(runtime){runtime.afterRender();}
     updateClock();
   }
-  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } state.scrolls[state.view] = byId('content').scrollTop; if(view!==state.view){byId('content').scrollTop=0;} state.view = view; render(); byId('content').scrollTop = state.scrolls[view] || 0; try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
+  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } var changed=view!==state.view; state.scrolls[state.view] = byId('content').scrollTop; if(changed){scrollContent(0);} state.view = view; render(); if(changed){resetPage();} scrollContent(changed&&TOP_VIEWS.indexOf(view)!==-1?0:state.scrolls[view] || 0); try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
   var modalBackground=null,modalTouch=null;
   function lockModalBackground(){
     if(modalBackground){return;}
@@ -635,9 +635,19 @@
   if (window.WallpanelSwipe) { window.WallpanelSwipe.attach(byId('content'), { pages: swipePages, index: swipeIndex, show: swipeShow, allowed: function () { return !state.dialog && !(runtime && runtime.adminMode) && swipeIndex() >= 0; } }); }
   window.WallpanelMockup = { model: model, state: state, visibleRooms: visibleRooms, visibleCameras: visibleCameras, render: render, go: go, closeDialog: closeDialog, receiveAnnouncement: receiveAnnouncement, receiveDoorbell: receiveDoorbell, homeCamera:homeCamera,homeRoomButtons:homeRoomButtons, climateCard:climateCard, lightTile:lightTile, playMode:playMode, playModeState:playModeState, tabletFields:tabletFields, settingsView:settingsView, openDialog:openDialog, openMusic:openMusic, openCamera:openCamera, openSettingsPin:openSettingsPin,openLight:openLight, updatePin:updatePin, toast:toast, esc:esc, icon:icon };
   /* Nach Tastatur, Drehen oder Adressleiste schiebt iOS die ganze Seite manchmal nach oben: unten bleibt dann ein leerer Streifen. */
+  /* Unterseiten der Apps starten immer oben, auch wenn die Apps-Seite weit unten stand. */
+  var TOP_VIEWS=['licht','timer','security','energy','printer','car'];
+  /* Auf alten iPads greift scrollTop während des Nachlaufens (Momentum) nicht zuverlässig: erst anhalten, dann setzen, kurz danach nochmals prüfen. */
+  function scrollContent(top){
+    var node=byId('content'),view=state.view;if(!node){return;}
+    var style=node.style;style.webkitOverflowScrolling='auto';node.scrollTop=top;void node.offsetHeight;style.webkitOverflowScrolling='';
+    setTimeout(function(){if(state.view===view&&!touching&&Math.abs(node.scrollTop-top)>1&&node.scrollHeight-node.clientHeight>=top){node.scrollTop=top;}resetPage();},120);
+  }
+  var touching=false;
+  document.addEventListener('touchstart',function(){touching=true;},true);document.addEventListener('touchend',function(){touching=false;},true);document.addEventListener('touchcancel',function(){touching=false;},true);
   function resetPage(){try{if(window.scrollX||window.scrollY){window.scrollTo(0,0);}if(document.body.scrollTop){document.body.scrollTop=0;}if(document.documentElement.scrollTop){document.documentElement.scrollTop=0;}}catch(_e){}}
   function resetPageLater(){setTimeout(resetPage,60);setTimeout(resetPage,400);}
-  document.addEventListener('focusout',resetPageLater,false);window.addEventListener('resize',resetPageLater,false);window.addEventListener('orientationchange',resetPageLater,false);window.addEventListener('scroll',function(){if(state.view==='games'){resetPage();}},false);
+  document.addEventListener('focusout',resetPageLater,false);window.addEventListener('resize',resetPageLater,false);window.addEventListener('orientationchange',resetPageLater,false);window.addEventListener('scroll',function(){var a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);if(state.view==='games'||!typing){resetPage();}},false);
   function scrollable(node){while(node&&node!==document.body){if(/(^| )games-(list|body)( |$)/.test(String(node.className))&&node.scrollHeight>node.clientHeight+1){return node;}node=node.parentNode;}return null;}
   document.addEventListener('touchstart',function(e){if(state.view!=='games'){return;}var box=scrollable(e.target);if(!box){return;}if(box.scrollTop<=0){box.scrollTop=1;}else if(box.scrollTop+box.clientHeight>=box.scrollHeight){box.scrollTop-=1;}},false);
   document.addEventListener('touchmove',function(e){if(state.view==='games'&&!state.dialog&&!scrollable(e.target)&&!/arcade/.test(String(e.target.className))){e.preventDefault();}},{passive:false});

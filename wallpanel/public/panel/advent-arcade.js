@@ -19,7 +19,7 @@ var INFO={
   snake:{name:'Geschenke-Schlange',how:'Wische in die Richtung, in die die Schlange laufen soll.',unit:'Geschenke',goal:8},
   blocks:{name:'Geschenkeblöcke',how:'Verschiebe und drehe die Formen und fülle ganze Reihen.',unit:'Reihen',goal:3},
   breakout:{name:'Päckchen-Brecher',how:'Halte den Schneeball im Spiel und triff den Schlüsselblock.',unit:'Schlüssel',goal:1},
-  sled:{name:'Schlittenrennen',how:'Tippe links oder rechts, um die Spur zu wechseln. Weich allem aus!',unit:'Meter',goal:30},
+  sled:{name:'Schlittenrennen',how:'Tippe links oder rechts, um die Spur zu wechseln. Weich allem aus – es wird immer schneller!',unit:'Meter',goal:30},
   pong:{name:'Schneeball-Pong',how:'Schiebe deinen Schläger und spiel den Schneeball zurück.',unit:'Ballwechsel',goal:10},
   ninja:{name:'Weihnachts-Ninja',how:'Wische quer durch alles, was hochfliegt. Aber Vorsicht: Kohle nicht treffen! Du hast drei Leben und eine Minute.',unit:'Treffer',goal:20},
   labyrinth:{name:'Wichtel-Weg',how:'Plane den Weg mit den Pfeilen und drück auf Los. Jedes Mal ein neues Labyrinth.',unit:'Level',goal:1},
@@ -195,11 +195,15 @@ var GAMES={
         var i;for(i=0;i<bricks.length;i++){var b=bricks[i];if(ball.x>b.x-8&&ball.x<b.x+80&&ball.y>b.y-8&&ball.y<b.y+36){bricks.splice(i,1);ball.vy=-ball.vy;if(b.key){api.score(1);}return;}}
         if(ball.y>H+20){balls--;going=false;ball={x:x,y:H-52,vx:150,vy:-230};if(balls<=0){api.lose();}}},
       draw:function(g){sky(g);var i;for(i=0;i<bricks.length;i++){var b=bricks[i];if(b.key){rect(g,b.x,b.y,70,28,6,'#efce8b');text(g,'🔑',b.x+35,b.y+15,20,'#173a28');}else{gift(g,b.x,b.y,70,28,b.tone);}}rect(g,x-wide/2,H-36,wide,16,8,'#c79a5b');dot(g,ball.x,ball.y,10,'#fff');text(g,'Bälle: '+balls,60,H-10,16,'#cfe0d8');if(!going){text(g,'Tippen zum Abschlagen',W/2,H-110,24,'#efce8b');}}};},
-  sled:function(api){var lane=1,items=[],wait=0.6,meters=0,hits=0,safe=0;
+  sled:function(api){var lane=1,items=[],wait=0.6,meters=0,hits=0,safe=0,level=1;
     function lx(i){return W/2+(i-1)*150;}
     return {tap:function(px){lane=Math.max(0,Math.min(2,lane+(px<lx(lane)?-1:1)));},swipe:function(d){if(d==='left'){lane=Math.max(0,lane-1);}if(d==='right'){lane=Math.min(2,lane+1);}},
-      step:function(dt){meters+=dt*1.5;safe-=dt;api.score(Math.floor(meters));wait-=dt;if(wait<=0){wait=api.easy?1.35:1.05;items.push({lane:Math.floor(rnd(0,3)),y:-40,man:Math.random()<0.5});}var i;for(i=items.length-1;i>=0;i--){var o=items[i];o.y+=(api.easy?170:215)*dt;if(safe<=0&&o.lane===lane&&o.y>H-110&&o.y<H-40){items.splice(i,1);hits++;safe=1;if(hits>=3){api.lose();return;}}else if(o.y>H+50){items.splice(i,1);}}},
-      draw:function(g){g.fillStyle='#dfeceb';g.fillRect(0,0,W,H);g.fillStyle='#c4d8da';g.fillRect(lx(0)-78,0,3,H);g.fillRect(lx(0)+72,0,3,H);g.fillRect(lx(1)+72,0,3,H);g.fillRect(lx(2)+72,0,3,H);var i;for(i=0;i<items.length;i++){var o=items[i];if(o.man){snowman(g,lx(o.lane),o.y,22);}else{tree(g,lx(o.lane)-16,o.y-22,o.y+24,32,false);}}var x=lx(lane);if(safe<=0||Math.floor(safe*8)%2){rect(g,x-30,H-92,60,46,12,'#b24b4b');rect(g,x-38,H-46,76,8,4,'#7a5230');dot(g,x,H-102,15,'#f4cfa8');g.fillStyle='#2f8f6a';g.beginPath();g.moveTo(x-16,H-108);g.lineTo(x,H-134);g.lineTo(x+16,H-108);g.fill();}text(g,'Rempler: '+hits+' von 3',92,22,18,'#173a28');}};},
+      step:function(dt){meters+=dt*(1.5+0.1*(level-1));safe-=dt;api.score(Math.floor(meters));level=Math.min(8,1+Math.floor(meters/20));
+        /* Je weiter, desto schneller und dichter; ab Stufe 3 sperren manchmal zwei Spuren, eine bleibt immer frei. */
+        var speed=(api.easy?170:215)*(1+0.1*(level-1)),gap=Math.max(api.easy?0.8:0.62,(api.easy?1.35:1.05)*(1-0.08*(level-1)));
+        wait-=dt;if(wait<=0){wait=gap;var free=Math.floor(rnd(0,3)),two=level>=3&&Math.random()<Math.min(0.5,0.12*(level-2)),k,block=[];for(k=0;k<3;k++){if(k!==free){block.push(k);}}if(!two){block=[block[Math.floor(rnd(0,2))]];}for(k=0;k<block.length;k++){items.push({lane:block[k],y:-40,man:Math.random()<0.5});}}
+        var i;for(i=items.length-1;i>=0;i--){var o=items[i];o.y+=speed*dt;if(safe<=0&&o.lane===lane&&o.y>H-110&&o.y<H-40){items.splice(i,1);hits++;safe=1;if(hits>=3){api.lose();return;}}else if(o.y>H+50){items.splice(i,1);}}},
+      draw:function(g){g.fillStyle='#dfeceb';g.fillRect(0,0,W,H);g.fillStyle='#c4d8da';g.fillRect(lx(0)-78,0,3,H);g.fillRect(lx(0)+72,0,3,H);g.fillRect(lx(1)+72,0,3,H);g.fillRect(lx(2)+72,0,3,H);var i;for(i=0;i<items.length;i++){var o=items[i];if(o.man){snowman(g,lx(o.lane),o.y,22);}else{tree(g,lx(o.lane)-16,o.y-22,o.y+24,32,false);}}var x=lx(lane);if(safe<=0||Math.floor(safe*8)%2){rect(g,x-30,H-92,60,46,12,'#b24b4b');rect(g,x-38,H-46,76,8,4,'#7a5230');dot(g,x,H-102,15,'#f4cfa8');g.fillStyle='#2f8f6a';g.beginPath();g.moveTo(x-16,H-108);g.lineTo(x,H-134);g.lineTo(x+16,H-108);g.fill();}text(g,'Rempler: '+hits+' von 3',92,22,18,'#173a28');text(g,'Stufe '+level,W-60,22,18,'#173a28');}};},
   pong:function(api){var me=W/2,bot=W/2,ball={x:W/2,y:H/2,vx:130,vy:210},n=0,miss=0,going=false,wide=api.easy?160:125;
     function move(px){me=Math.max(wide/2,Math.min(W-wide/2,px));}
     return {tap:function(px){going=true;move(px);},drag:move,step:function(dt){if(!going){return;}ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<10){ball.x=10;ball.vx=Math.abs(ball.vx);}if(ball.x>W-10){ball.x=W-10;ball.vx=-Math.abs(ball.vx);}bot+=Math.max(-260*dt,Math.min(260*dt,ball.x-bot));
