@@ -745,6 +745,8 @@ textarea.dialog-input { resize: vertical; min-height: 95px; }
 .forecast-details small { font-size: 10px; color: #c5b3cf; }
 .gate-setting { padding: 13px; border: 1px solid #50425a; border-radius: 12px; margin-top: 9px; }
 .gate-setting .light-copy small { display: block; font-size: 11px; color: #b5a4c1; margin-top: 5px; }
+.gate-hold { margin: 14px 0 0; padding: 12px; border-radius: 14px; background: rgba(120, 170, 255, .12); }
+.gate-hold p { margin: 0 0 10px; }
 .gate-actions { display: -webkit-flex; display: flex; margin: 14px -4px 0; }
 .gate-actions > .button { -webkit-flex: 1; flex: 1; margin: 0 4px; }
 #detailStatus { margin-top: 14px; font-size: 12px; white-space: pre-line; }

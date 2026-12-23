@@ -1,4 +1,5 @@
 import { projectPanelEntities, selectDashboardWeather, activeSibling } from "./panel-state";
+import { GateHold } from "./tor-hold";
 import { findMeterActions, MeterKind, parseMeterValue } from "./meters";
 import { findScenePairs, isSceneActive, parseSceneTargets, SceneTargets } from "./scene-pairs";
 import { createPanelFeatures, planClimateSync, roomReadings } from "./panel-features";
@@ -188,6 +189,20 @@ function logActivity(
   activityLog.unshift({ ts: new Date().toISOString(), category, action, ok, detail, context, kind, trigger });
   if (activityLog.length > 500) { activityLog.length = 500; }
 }
+
+function cachedState(entityId: string): string | undefined {
+  return statesCache?.data.find((e) => e.entity_id === entityId)?.state;
+}
+
+/** Tor-Verlängerung: läuft unsichtbar im Hintergrund; mit GATE_HOLD=off abschaltbar. */
+const gateHold = new GateHold({
+  wait60: () => pressButton(ENTITIES.buttons.wait60),
+  readCountdown: async () => (await getStateMap()).get(ENTITIES.sensors.schliessZeit)?.state,
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log: (action, ok, detail) => logActivity("gate", action, ok, detail, readCachedGateState()),
+  enabled: envValue("GATE_HOLD", "on").toLowerCase() !== "off"
+});
 
 function readCachedGateState(): string {
   if (!statesCache) { return "unbekannt"; }
@@ -2462,6 +2477,7 @@ app.get("/api/dashboard", async (req: Request, res: Response) => {
     smartControl: isOn(smartControl?.state),
     torAutomatik: isOn(torAutomatik?.state),
     torDauerAuf: isOn(torDauerAuf?.state),
+    torHold: gateHold.status(),
     schliessZeit: schliessZeit?.state ?? "unavailable",
     fahrZeit: fahrZeit?.state ?? "unavailable",
     gelbeTonneNaechsteLeerung: gelbeTonneNaechsteLeerung?.state ?? "unavailable",
@@ -2585,6 +2601,10 @@ app.post("/api/tor/auto-open", async (_req: Request, res: Response) => {
     logActivity("gate", "Auto-Öffnen", false, describeError(error), ctx);
     res.status(500).json({ ok: false });
   }
+});
+
+app.post("/api/tor/hold/cancel", (_req: Request, res: Response) => {
+  res.json({ ok: true, cancelled: gateHold.cancel() });
 });
 
 app.post("/api/tor/impulse", async (_req: Request, res: Response) => {
@@ -3633,6 +3653,8 @@ app.listen(PORT, "0.0.0.0", () => {
     (entityId, newState, oldState, evtCtx) => {
       const entry = GATE_WATCH[entityId];
       if (!entry) return;
+      if (entityId === ENTITIES.sensors.torStatus) gateHold.onGateState(newState);
+      if (entityId === ENTITIES.binarySensors.lichtschranke) gateHold.onBarrier(newState);
 
       // Numeric sensors: only log on significant change
       if (entry.kind === "sensor") {

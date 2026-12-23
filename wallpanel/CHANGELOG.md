@@ -1,3 +1,9 @@
+## 1.30.0
+
+- Hoftor: Öffnet sich das Tor (Fernbedienung, Tablet oder HA), verlängert das Add-on im Hintergrund die Wartezeit mit „+60 s“, solange die Lichtschranke keine Durchfahrt meldet – höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Es gibt dafür keinen Knopf. Praktisch beim Eiskratzen oder wenn man kurz etwas aus dem Schuppen holt
+- Es endet sofort, wenn die Lichtschranke auslöst oder das Tor schließt. Im Dialog „Torsteuerung“ steht während der Verlängerung ein Hinweis mit „Abbrechen“
+- Abschalten mit der Umgebungsvariable `GATE_HOLD=off`. Alle Schritte stehen in der Aktivitäts-Liste
+
 ## 1.29.0
 
 - Adventskalender, Türchen 24 komplett neu: fünf Fingerabdruck-Felder halten, alle Hinweise setzen sich zu den Koordinaten zusammen, Zoom von der Erde bis FUNDORA mit rollenden Ziffern, Schlüssel und Tür, Film

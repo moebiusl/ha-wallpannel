@@ -56,7 +56,13 @@
     function stopRadar(){radarPlaying=false;clearTimeout(radarTimer);if(el('radarPlay')){el('radarPlay').textContent='Abspielen';el('radarPlay').setAttribute('aria-pressed','false');}}
     function step(){if(!radarPlaying||!radar||!ui.state.dialog||ui.state.dialog.type!=='weather'){return;}radarIndex=(radarIndex+1)%radar.frames.length;showFrame();}
     var gateShown='';
-    function gateMarkup(d){var html='<div class="detail-grid">'+metric('Status',d.torVisualText || d.torStatus)+metric('Schließzeit',d.schliessZeit)+metric('Fahrzeit',d.fahrZeit)+metric('Automatik Status',d.torAutomatik?'An':'Aus')+'</div><div class="gate-slides">'+window.WallpanelSlider.html('gate-execute','AutoÖffnen',{id:'auto-open',variant:'primary',disabled:!!pending['auto-open']})+window.WallpanelSlider.html('gate-execute','Impuls',{id:'impulse',disabled:!!pending.impulse})+'</div><div class="gate-actions">'+button('gate-execute','+60 s',' data-id="wait60"'+(pending.wait60?' disabled aria-busy="true"':''))+'</div><div class="gate-settings">';
+    function holdTime(ms){var t=new Date(ms),h=t.getHours(),m=t.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
+    /* Die Verlängerung läuft im Server von allein; hier nur Hinweis und Abbrechen, solange sie aktiv ist. */
+    function holdMarkup(d){
+      if(!d.torHold){return '';}
+      return '<div class="gate-hold"><p><strong>Tor wird länger offen gehalten</strong>, höchstens bis '+holdTime(d.torHold.endsAt)+' Uhr</p>'+button('gate-hold-cancel','Abbrechen','')+'</div>';}
+    function holdSend(path,body,node){var token=alive,key='hold-open';if(pending[key]){return;}gateShown='';pending[key]={};node.disabled=true;node.setAttribute('aria-busy','true');request('POST','/api/tor/'+path,body,function(err){delete pending[key];if(!valid('gate',token)){return;}if(err){updateGate(options.dashboard());status(err);return;}status('Offen halten beendet.');options.loadDashboard();setTimeout(function(){if(valid('gate',token)){options.loadDashboard();}},2500);});}
+    function gateMarkup(d){var html='<div class="detail-grid">'+metric('Status',d.torVisualText || d.torStatus)+metric('Schließzeit',d.schliessZeit)+metric('Fahrzeit',d.fahrZeit)+metric('Automatik Status',d.torAutomatik?'An':'Aus')+'</div><div class="gate-slides">'+window.WallpanelSlider.html('gate-execute','AutoÖffnen',{id:'auto-open',variant:'primary',disabled:!!pending['auto-open']})+window.WallpanelSlider.html('gate-execute','Impuls',{id:'impulse',disabled:!!pending.impulse})+'</div>'+holdMarkup(d)+'<div class="gate-actions">'+button('gate-execute','+60 s',' data-id="wait60"'+(pending.wait60?' disabled aria-busy="true"':''))+'</div><div class="gate-settings">';
       var switches=[['smart-control','Smarte Steuerung','smartControl'],['automatik','Automatik','torAutomatik'],['dauer-auf','Dauer-Auf','torDauerAuf']];
       for(var i=0;i<switches.length;i++){var item=switches[i];html+='<button type="button" class="gate-setting light-toggle" data-action="gate-setting" data-id="'+item[0]+'" data-field="'+item[2]+'" aria-pressed="'+!!d[item[2]]+'"'+(pending[item[0]]?' disabled aria-busy="true"':'')+'><span class="light-copy"><strong>'+item[1]+'</strong><small>'+(d[item[2]]?'An':'Aus')+'</small></span><span class="apple-switch"><i></i></span></button>';}
       return html+'</div><p id="detailStatus" class="detail-updated" role="status"></p>';}
@@ -67,6 +73,7 @@
     function action(name,id,node){
       if(name==='gate-request'){gate();return true;}
       if(name==='gate-execute'){if(['auto-open','impulse','wait60'].indexOf(id)>=0){gateSend(id,node);}return true;}
+      if(name==='gate-hold-cancel'){holdSend('hold/cancel',{},node);return true;}
       if(name==='gate-setting'){var d=options.dashboard(),field=node.getAttribute('data-field');if(['smart-control','automatik','dauer-auf'].indexOf(id)>=0){gateSend(id+'/'+(d[field]?'off':'on'),node,field,!d[field]);}return true;}
       if(name==='weather-retry'){loadWeather(alive);return true;}if(name==='radar-retry'){stopRadar();loadRadar(alive);return true;}
       if(name==='radar-play'){if(!radar){return true;}if(radarPlaying){stopRadar();}else{radarPlaying=true;node.textContent='Pause';node.setAttribute('aria-pressed','true');showFrame();}return true;}

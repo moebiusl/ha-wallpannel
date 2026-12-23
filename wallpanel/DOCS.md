@@ -93,6 +93,10 @@ Mit `sound` spielt das Tablet einen Ton: `gong`, `glocke`, `ping`, `hinweis`, `a
 
 Mit `speak: true` wird die Mitteilung nach dem Ton vorgelesen – mit der Stimme der bevorzugten Assist-Pipeline in HA.
 
+### Hoftor automatisch länger offen halten
+
+Ohne Bedienelement, im Hintergrund: Beginnt das Tor zu öffnen (egal wie ausgelöst), drückt das Add-on „+60 s“ nach, sobald der Schließ-Countdown fast abgelaufen ist – höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Löst die Lichtschranke aus (Durchfahrt) oder schließt das Tor, hört es auf. Ist der Countdown nicht lesbar, drückt es alle 45 Sekunden. Im Dialog „Torsteuerung“ steht währenddessen ein Hinweis mit „Abbrechen“ (`POST /api/tor/hold/cancel`). Ein Neustart des Add-ons beendet es. Abschalten: Umgebungsvariable `GATE_HOLD=off`.
+
 ### Verbrauchs-Timer
 
 Optionale App für ein grobes Abbild des Verbrauchs, zum Beispiel beim Duschen: Person antippen (der Timer startet sofort), duschen, **Stopp** drücken. Das Panel zeigt Dauer, Wasser (Liter), Strom (kWh) und Gas und legt den Eintrag in den Verlauf.
