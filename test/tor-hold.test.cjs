@@ -15,6 +15,10 @@ test("Torphasen", () => {
   assert.equal(gatePhase("offen"), "open");
   assert.equal(gatePhase("schließt"), "closing");
   assert.equal(gatePhase("zu"), "closed");
+  assert.equal(gatePhase("FAEHRT_AUF"), "opening");
+  assert.equal(gatePhase("AUF"), "open");
+  assert.equal(gatePhase("FAEHRT_ZU"), "closing");
+  assert.equal(gatePhase("ZU"), "closed");
   assert.equal(gatePhase("???"), "unknown");
 });
 
@@ -36,7 +40,7 @@ const done = async (hold) => { while (hold.status()) { await new Promise((r) => 
 
 test("Verlängert nach dem Countdown, höchstens 5 Minuten", async () => {
   const { hold, presses, time } = make();
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
   await done(hold);
   assert.ok(presses.length >= 5 && presses.length <= 9, `Drücke: ${presses.length}`);
   for (let i = 1; i < presses.length; i++) { assert.ok(presses[i] - presses[i - 1] >= 30000); }
@@ -51,7 +55,7 @@ test("Ausgeschaltet: nichts passiert", () => {
 
 test("Lichtschranke beendet die Verlängerung", async () => {
   const { hold, presses, time } = make();
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
   while (time() < 20_000) { await new Promise((r) => setImmediate(r)); }
   hold.onBarrier("on");
   const before = presses.length;
@@ -62,26 +66,26 @@ test("Lichtschranke beendet die Verlängerung", async () => {
 
 test("Schließt das Tor, endet die Verlängerung", async () => {
   const { hold } = make();
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
-  hold.onGateState("schließt");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
+  hold.onGateState("FAEHRT_ZU");
   await done(hold);
   assert.equal(hold.status(), null);
 });
 
 test("Abbrechen beendet sofort; ohne Countdown alle 45 s", async () => {
   const a = make();
-  a.hold.onGateState("zu"); a.hold.onGateState("öffnet"); a.hold.onGateState("offen");
+  a.hold.onGateState("ZU"); a.hold.onGateState("FAEHRT_AUF"); a.hold.onGateState("AUF");
   assert.equal(a.hold.cancel(), true);
   await done(a.hold);
   const b = make(); b.noCountdown();
-  b.hold.onGateState("zu"); b.hold.onGateState("öffnet"); b.hold.onGateState("offen");
+  b.hold.onGateState("ZU"); b.hold.onGateState("FAEHRT_AUF"); b.hold.onGateState("AUF");
   await done(b.hold);
   for (let i = 1; i < b.presses.length; i++) { assert.ok(b.presses[i] - b.presses[i - 1] >= 44000); }
 });
 
 test("Keine Person auf dem Hof: nur in der Schonfrist nach dem Öffnen wird verlängert", async () => {
   const { hold, presses } = make({ yard: () => false });
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
   await done(hold);
   assert.ok(presses.length <= 2, `Drücke: ${presses.length}`);
   assert.ok(presses.every((t) => t <= 62_000));
@@ -89,7 +93,7 @@ test("Keine Person auf dem Hof: nur in der Schonfrist nach dem Öffnen wird verl
 
 test("Person nur die ersten 2 Minuten: danach wird nach der Schonfrist nicht mehr verlängert", async () => {
   const { hold, presses } = make({ yard: (t) => t < 120_000 });
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
   await done(hold);
   assert.ok(presses.length >= 3, `Drücke: ${presses.length}`);
   assert.ok(Math.max(...presses) <= 120_000 + 60_000 + 2000, `letzter Druck bei ${Math.max(...presses)}`);
@@ -103,7 +107,7 @@ test("Countdown -1 (ruht): kein Druck", async () => {
     wait60: async () => { presses.push(1); }, readYardActive: () => true, readCountdown: () => "-1.0",
     now: () => t0, sleep: async (ms) => { t0 += ms; await new Promise((r) => setImmediate(r)); }, log: (a) => logs.push(a)
   });
-  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  hold.onGateState("ZU"); hold.onGateState("FAEHRT_AUF"); hold.onGateState("AUF");
   await done(hold);
   assert.equal(presses.length, 0);
 });

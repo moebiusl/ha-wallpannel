@@ -25,11 +25,12 @@ export function parseCountdownSeconds(state: string | undefined | null): number 
 
 export type GatePhase = "opening" | "open" | "closing" | "closed" | "unknown";
 
+/** Werte des ESP-Sensors esp_tor_tor_status: ZU, FAEHRT_AUF, AUF, FAEHRT_ZU (zusätzlich die deutschen Wörter der Anzeige). */
 export function gatePhase(raw: string | undefined | null): GatePhase {
   const s = String(raw ?? "").toLowerCase();
-  if (s === "öffnet" || s === "oeffnet" || s === "opening") { return "opening"; }
-  if (s === "offen" || s === "open") { return "open"; }
-  if (s === "schließt" || s === "schliesst" || s === "closing") { return "closing"; }
+  if (s === "faehrt_auf" || s === "öffnet" || s === "oeffnet" || s === "opening") { return "opening"; }
+  if (s === "auf" || s === "offen" || s === "open") { return "open"; }
+  if (s === "faehrt_zu" || s === "schließt" || s === "schliesst" || s === "closing") { return "closing"; }
   if (s === "zu" || s === "geschlossen" || s === "closed") { return "closed"; }
   return "unknown";
 }
