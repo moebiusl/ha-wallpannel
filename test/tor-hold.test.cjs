@@ -4,6 +4,7 @@ const { GateHold, parseCountdownSeconds, gatePhase } = require("../src/tor-hold.
 
 test("Countdown wird als Sekunden gelesen", () => {
   assert.equal(parseCountdownSeconds("45"), 45);
+  assert.equal(parseCountdownSeconds("-1.0"), -1);
   assert.equal(parseCountdownSeconds("1:05"), 65);
   assert.equal(parseCountdownSeconds("unavailable"), null);
   assert.equal(parseCountdownSeconds(undefined), null);
@@ -17,11 +18,12 @@ test("Torphasen", () => {
   assert.equal(gatePhase("???"), "unknown");
 });
 
-function make({ enabled = true } = {}) {
+function make({ enabled = true, yard = () => true } = {}) {
   let t = 0, lastPress = 0, countdownMode = "real";
   const presses = [], logs = [];
   const hold = new GateHold({
     wait60: async () => { presses.push(t); lastPress = t; },
+    readYardActive: () => yard(t),
     readCountdown: () => (countdownMode === "none" ? "unavailable" : String(Math.max(0, 60 - Math.round((t - lastPress) / 1000)))),
     now: () => t,
     sleep: async (ms) => { t += ms; await new Promise((r) => setImmediate(r)); },
@@ -75,4 +77,33 @@ test("Abbrechen beendet sofort; ohne Countdown alle 45 s", async () => {
   b.hold.onGateState("zu"); b.hold.onGateState("öffnet"); b.hold.onGateState("offen");
   await done(b.hold);
   for (let i = 1; i < b.presses.length; i++) { assert.ok(b.presses[i] - b.presses[i - 1] >= 44000); }
+});
+
+test("Keine Person auf dem Hof: nur in der Schonfrist nach dem Öffnen wird verlängert", async () => {
+  const { hold, presses } = make({ yard: () => false });
+  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  await done(hold);
+  assert.ok(presses.length <= 2, `Drücke: ${presses.length}`);
+  assert.ok(presses.every((t) => t <= 62_000));
+});
+
+test("Person nur die ersten 2 Minuten: danach wird nach der Schonfrist nicht mehr verlängert", async () => {
+  const { hold, presses } = make({ yard: (t) => t < 120_000 });
+  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  await done(hold);
+  assert.ok(presses.length >= 3, `Drücke: ${presses.length}`);
+  assert.ok(Math.max(...presses) <= 120_000 + 60_000 + 2000, `letzter Druck bei ${Math.max(...presses)}`);
+});
+
+test("Countdown -1 (ruht): kein Druck", async () => {
+  let t0 = 0;
+  const logs = [];
+  const presses = [];
+  const hold = new GateHold({
+    wait60: async () => { presses.push(1); }, readYardActive: () => true, readCountdown: () => "-1.0",
+    now: () => t0, sleep: async (ms) => { t0 += ms; await new Promise((r) => setImmediate(r)); }, log: (a) => logs.push(a)
+  });
+  hold.onGateState("zu"); hold.onGateState("öffnet"); hold.onGateState("offen");
+  await done(hold);
+  assert.equal(presses.length, 0);
 });

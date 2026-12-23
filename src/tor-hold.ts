@@ -1,18 +1,21 @@
 /**
  * Automatische Tor-Verlängerung (läuft unsichtbar im Server, ohne Bedienelement):
- * Öffnet sich das Tor (egal ob Fernbedienung, Tablet oder HA), wird die Wartezeit mit "+60 s" verlängert, solange keine
- * Durchfahrt erkannt wird (Lichtschranke) – höchstens 5 Minuten ab dem Öffnen. Die Temperatur spielt keine Rolle.
+ * Öffnet sich das Tor (egal ob Fernbedienung, Tablet oder HA), wird die Wartezeit mit "+60 s" verlängert, solange auf
+ * dem Hof noch eine Person erkannt wird (Kameras) – höchstens 5 Minuten ab dem Öffnen. Löst die Lichtschranke aus
+ * (Durchfahrt) oder schließt das Tor, endet es. Ohne Personen auf dem Hof gilt die normale Schließzeit des Tors.
  * Alles kommt über `deps`, damit die Logik ohne Tor testbar ist.
  */
 
 export const HOLD_MAX_MS = 5 * 60_000;
+/** Eine Person gilt noch so lange als auf dem Hof, nachdem die Kamera sie zuletzt gemeldet hat (Stillstehen beim Kratzen). */
+export const YARD_GRACE_MS = 60_000;
 
 /** Restzeit bis zum Schließen: Zahl in Sekunden oder "m:ss" / "h:mm:ss". Alles andere → null. */
 export function parseCountdownSeconds(state: string | undefined | null): number | null {
   if (state === undefined || state === null) { return null; }
   const text = String(state).trim();
   if (!text || /^(unavailable|unknown|none)$/i.test(text)) { return null; }
-  if (/^\d+(\.\d+)?$/.test(text)) { return Math.round(Number(text)); }
+  if (/^-?\d+(\.\d+)?$/.test(text)) { return Math.round(Number(text)); }
   const parts = text.split(":");
   if (parts.length >= 2 && parts.length <= 3 && parts.every((p) => /^\d+$/.test(p))) {
     return parts.map(Number).reduce((sum, p) => sum * 60 + p, 0);
@@ -33,6 +36,8 @@ export function gatePhase(raw: string | undefined | null): GatePhase {
 
 export type HoldDeps = {
   wait60: () => Promise<void>;
+  /** true, wenn eine Hof-Kamera gerade eine Person erkennt. */
+  readYardActive: () => boolean | Promise<boolean>;
   readCountdown: () => string | undefined | Promise<string | undefined>;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
@@ -50,7 +55,7 @@ const BLIND_INTERVAL_S = 45;
 const MIN_GAP_S = 5;
 const MAX_FAILURES = 3;
 
-type Job = { startedAt: number; endsAt: number; presses: number; stop: "" | "cancelled" | "passed" | "closed"; phase: GatePhase };
+type Job = { lastYard: number; startedAt: number; endsAt: number; presses: number; stop: "" | "cancelled" | "passed" | "closed"; phase: GatePhase };
 
 export class GateHold {
   private job: Job | null = null;
@@ -81,9 +86,9 @@ export class GateHold {
     if (this.deps.enabled === false) { return; }
     if (phase !== "opening" && !(phase === "open" && (previous === "closed" || previous === "closing"))) { return; }
     const startedAt = this.deps.now();
-    const job: Job = { startedAt, endsAt: startedAt + HOLD_MAX_MS, presses: 0, stop: "", phase };
+    const job: Job = { lastYard: startedAt, startedAt, endsAt: startedAt + HOLD_MAX_MS, presses: 0, stop: "", phase };
     this.job = job;
-    this.deps.log("Tor wird länger offen gehalten", true, "höchstens 5 min, bis zur Durchfahrt");
+    this.deps.log("Tor wird länger offen gehalten", true, "solange Personen auf dem Hof sind, höchstens 5 min");
     void this.run(job);
   }
 
@@ -101,6 +106,9 @@ export class GateHold {
         if (job.stop || this.deps.now() >= job.endsAt) { break; }
         if (job.phase !== "open") { continue; }
         const left = parseCountdownSeconds(await Promise.resolve(this.deps.readCountdown()).catch(() => undefined));
+        if (left !== null && left < 0) { continue; }
+        if (await Promise.resolve(this.deps.readYardActive()).catch(() => false)) { job.lastYard = this.deps.now(); }
+        if (this.deps.now() - job.lastYard > YARD_GRACE_MS) { continue; }
         const sinceLast = (this.deps.now() - lastPress) / 1000;
         const remainingHold = (job.endsAt - this.deps.now()) / 1000;
         const due = left !== null

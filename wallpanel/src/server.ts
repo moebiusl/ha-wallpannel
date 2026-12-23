@@ -197,6 +197,10 @@ function cachedState(entityId: string): string | undefined {
 /** Tor-Verlängerung: läuft unsichtbar im Hintergrund; mit GATE_HOLD=off abschaltbar. */
 const gateHold = new GateHold({
   wait60: () => pressButton(ENTITIES.buttons.wait60),
+  readYardActive: async () => {
+    const states = await getStateMap();
+    return ENTITIES.yardPersonSensors.some((id) => states.get(id)?.state === "on");
+  },
   readCountdown: async () => (await getStateMap()).get(ENTITIES.sensors.schliessZeit)?.state,
   now: () => Date.now(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -333,6 +337,13 @@ const ENTITIES = {
     autoOpen: "button.esp_tor_automatik_offnen",
     impulse: "button.esp_tor_tor_impuls"
   },
+  /** Personen-Erkennung der Hof-Kameras (Home Assistant): solange eine "on" ist, wird das Tor offen gehalten. */
+  yardPersonSensors: [
+    "binary_sensor.hof_person_detected",
+    "binary_sensor.einfahrt_person_detected",
+    "binary_sensor.hof_von_garage_person_detected",
+    "binary_sensor.werkstatt_richtung_garten_person_detected"
+  ],
   binarySensors: {
     endschalterAuf: "binary_sensor.esp_tor_endschalter_tor_auf",
     endschalterZu:  "binary_sensor.esp_tor_endschalter_tor_zu",

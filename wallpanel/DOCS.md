@@ -95,7 +95,7 @@ Mit `speak: true` wird die Mitteilung nach dem Ton vorgelesen – mit der Stimme
 
 ### Hoftor automatisch länger offen halten
 
-Ohne Bedienelement, im Hintergrund: Beginnt das Tor zu öffnen (egal wie ausgelöst), drückt das Add-on „+60 s“ nach, sobald der Schließ-Countdown fast abgelaufen ist – höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Löst die Lichtschranke aus (Durchfahrt) oder schließt das Tor, hört es auf. Ist der Countdown nicht lesbar, drückt es alle 45 Sekunden. Im Dialog „Torsteuerung“ steht währenddessen ein Hinweis mit „Abbrechen“ (`POST /api/tor/hold/cancel`). Ein Neustart des Add-ons beendet es. Abschalten: Umgebungsvariable `GATE_HOLD=off`.
+Ohne Bedienelement, im Hintergrund: Beginnt das Tor zu öffnen (egal wie ausgelöst), drückt das Add-on „+60 s“ nach, sobald der Schließ-Countdown fast abgelaufen ist – solange eine der Hof-Kameras noch eine Person erkennt (`binary_sensor.hof_person_detected`, `einfahrt_`, `hof_von_garage_`, `werkstatt_richtung_garten_person_detected`), höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Eine Person gilt 60 Sekunden nach der letzten Meldung noch als auf dem Hof (auch direkt nach dem Öffnen). Löst die Lichtschranke aus oder schließt das Tor, endet es. Der Countdown `-1` bedeutet: läuft nicht, dann wird nichts gedrückt. Ist der Countdown nicht lesbar, drückt es alle 45 Sekunden. Im Dialog „Torsteuerung“ steht währenddessen ein Hinweis mit „Abbrechen“ (`POST /api/tor/hold/cancel`). Ein Neustart des Add-ons beendet es. Abschalten: Umgebungsvariable `GATE_HOLD=off`.
 
 ### Verbrauchs-Timer
 

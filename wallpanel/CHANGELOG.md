@@ -1,8 +1,8 @@
 ## 1.30.0
 
-- Hoftor: Öffnet sich das Tor (Fernbedienung, Tablet oder HA), verlängert das Add-on im Hintergrund die Wartezeit mit „+60 s“, solange die Lichtschranke keine Durchfahrt meldet – höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Es gibt dafür keinen Knopf. Praktisch beim Eiskratzen oder wenn man kurz etwas aus dem Schuppen holt
-- Es endet sofort, wenn die Lichtschranke auslöst oder das Tor schließt. Im Dialog „Torsteuerung“ steht während der Verlängerung ein Hinweis mit „Abbrechen“
-- Abschalten mit der Umgebungsvariable `GATE_HOLD=off`. Alle Schritte stehen in der Aktivitäts-Liste
+- Hoftor: Öffnet sich das Tor (Fernbedienung, Tablet oder HA), hält das Add-on es im Hintergrund länger offen, solange eine der Hof-Kameras (Hof, Einfahrt, Hof von Garage, Hof Richtung Garten) noch eine Person erkennt – mit „+60 s“, höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Es gibt dafür keinen Knopf. Praktisch beim Eiskratzen oder wenn man etwas aus dem Schuppen holt
+- Eine Person gilt 60 Sekunden nach der letzten Meldung noch als auf dem Hof, auch kurz nach dem Öffnen. Löst die Lichtschranke aus oder schließt das Tor, endet es sofort. Ohne Person gilt die normale Schließzeit des Tors
+- Im Dialog „Torsteuerung“ steht während der Verlängerung ein Hinweis mit „Abbrechen“. Abschalten mit der Umgebungsvariable `GATE_HOLD=off`. Alle Schritte stehen in der Aktivitäts-Liste
 
 ## 1.29.0
 
