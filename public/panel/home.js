@@ -18,6 +18,7 @@ function settings(stored){
   var result={main:known(MAIN,s.main)?s.main:'camera',tiles:tiles,side:known(SIDE,s.side)?s.side:'show'};
   /* Nur gesetzt, wenn die Wetterseite eingeschaltet ist. */
   if(s.outside&&typeof s.outside.length==='number'){var blocks=[];for(var j=0;j<s.outside.length;j++){if(known(OUTSIDE,s.outside[j])&&blocks.indexOf(s.outside[j])<0){blocks.push(s.outside[j]);}}result.outside=blocks;}
+  if(s.music===true){result.music=true;}
   return result;
 }
 
@@ -172,9 +173,10 @@ function create(ctx){
     html+='<div class="field wide settings-heading"><h3>Wetterseite</h3></div><div class="field wide"><label class="checkbox-line"><input id="tabletOutside" type="checkbox"'+(on?' checked':'')+'>Wetterseite links neben Home</label><div class="outside-choices">';
     for(var j=0;j<OUTSIDE.length;j++){html+='<label class="checkbox-line"><input type="checkbox" name="outsideBlock" value="'+OUTSIDE[j][0]+'"'+(chosen.indexOf(OUTSIDE[j][0])>=0?' checked':'')+'>'+OUTSIDE[j][1]+'</label>';}
     html+='<p class="muted">Das Regenradar mit Verlauf ist immer dabei.</p></div></div>';
+    html+='<div class="field wide settings-heading"><h3>Musikseite</h3></div><div class="field wide"><label class="checkbox-line"><input id="tabletMusic" type="checkbox"'+(s.music?' checked':'')+'>Musikseite rechts neben Home (drehende Schallplatte mit Albumcover)</label></div>';
     return html+'<div class="field wide"><p class="muted">Ohne rechte Spalte zeigt die Kachel „Hinweise“ die neueste Meldung.</p></div><div class="field wide"><p class="muted">Kameras bleiben unter Sicherheit und beim Klingeln sichtbar. „Meine Räume“ zeigt die unter „Name &amp; Räume“ angehakten Räume.</p></div>';
   }
-  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide'),page=form.querySelector('#tabletOutside'),result={main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};if(page&&page.checked){var boxes=form.querySelectorAll('[name=outsideBlock]');result.outside=[];for(var k=0;k<boxes.length;k++){if(boxes[k].checked){result.outside.push(boxes[k].value);}}}return result;}
+  function collect(form){var tiles=[];for(var i=0;i<3;i++){var node=form.querySelector('#tabletTile'+i);if(node){tiles.push(node.value);}}var main=form.querySelector('#tabletMain'),side=form.querySelector('#tabletSide'),page=form.querySelector('#tabletOutside'),result={main:main?main.value:'camera',tiles:tiles,side:side?side.value:'show'};if(page&&page.checked){var boxes=form.querySelectorAll('[name=outsideBlock]');result.outside=[];for(var k=0;k<boxes.length;k++){if(boxes[k].checked){result.outside.push(boxes[k].value);}}}var mus=form.querySelector('#tabletMusic');if(mus&&mus.checked){result.music=true;}return result;}
   function formOf(node){while(node&&node.nodeName!=='FORM'){node=node.parentNode;}return node;}
   function setSelect(form,id,value){var node=form.querySelector('#'+id);if(node){node.value=value;node.setAttribute('data-value',value);}}
   /* Jede Kachel nur einmal: Wird eine doppelt gewählt, tauschen die beiden ihre Plätze. */

@@ -335,13 +335,14 @@
   function render() {
     var room = currentRoom(); var d = new Date(); var day = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()];
     var month = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
-    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', licht: 'Licht-Zeiten', printer: '3D-Drucker', car: 'Škoda', advent: 'Adventskalender', outside: 'Wetter', games: 'Games' };
+    var title = { home: 'Home', room: room ? room.name : 'Dein Raum', scenes: 'Einfach passend.', cameras: 'Rund ums Haus.', weather: 'Draußen im Blick.', settings: 'Deine Tablets.', apps: 'Apps', security: 'Sicherheit', energy: 'Energie', timer: 'Verbrauchs-Timer', licht: 'Licht-Zeiten', printer: '3D-Drucker', car: 'Škoda', advent: 'Adventskalender', outside: 'Wetter', music: 'Musik', games: 'Games' };
     var eyebrow = { home: day + ', ' + d.getDate() + '. ' + month, room: 'Deine Räume', scenes: 'Szenen', cameras: 'Kameras', weather: 'Wetter', settings: 'Verwaltung' };
     var adminMode=!!(runtime&&runtime.adminMode);if(adminMode){var adminTabs=adminTabList();title.settings='iPads';for(var at=0;at<adminTabs.length;at++){if(adminTabs[at][0]===state.settingsTab){title.settings=adminTabs[at][1];}}}var bodyClass=(model.tablets[0].large ? 'large-type ' : '') + (runtime && runtime.lowPower ? 'legacy-ipad ' : '') + (adminMode ? 'admin-mode' : assignedRooms(model.tablets[0]).length > 2 ? 'many-rooms' : '');bodyClass=bodyClass+(state.view==='advent'?' advent-full':'');bodyClass=bodyClass.replace(/^\s+|\s+$/g,'');if(document.body.className!==bodyClass){document.body.className=bodyClass;}
     if(byId('pageTitle').textContent!==title[state.view]){byId('pageTitle').textContent=title[state.view];}if(byId('pageEyebrow').textContent!==eyebrow[state.view]){byId('pageEyebrow').textContent=eyebrow[state.view];}
     setMarkup(byId('roomPicker'),esc(room ? room.name : 'Raum wählen') + icon('down'));
     if(byId('brandIcon')){byId('brandIcon').innerHTML = icon('home');}
     var nav = '<a href="#home" data-view="home" class="nav-item' + (state.view === 'home' ? ' active' : '') + '"' + (state.view === 'home' ? ' aria-current="page"' : '') + '>Home</a>';
+    if (runtime && runtime.musicOn && runtime.musicOn()) { nav += '<button type="button" class="nav-item nav-music' + (state.view === 'music' ? ' active' : '') + '" data-view="music" aria-label="Musik"' + (state.view === 'music' ? ' aria-current="page"' : '') + '>' + icon('music') + '</button>'; }
     var rooms = assignedRooms(model.tablets[0]);
     if (runtime && runtime.outsideOn && runtime.outsideOn()) { nav = '<button type="button" class="nav-item nav-outside' + (state.view === 'outside' ? ' active' : '') + '" data-view="outside" aria-label="Wetter"' + (state.view === 'outside' ? ' aria-current="page"' : '') + '>' + icon('cloud') + '</button>' + nav; }
     nav += '<span class="nav-rooms">';
@@ -364,7 +365,7 @@
       var scrollTop=content.scrollTop,oldCamera=content.querySelector('.home-camera'),oldArt=content.querySelector('.music-artwork-background');
       var holder=document.createElement('div');holder.innerHTML=html;
       retainPart(holder,oldCamera,'.home-camera','data-render-key');
-      retainPart(holder,oldArt,'.music-artwork-background','data-artwork');
+      retainPart(holder,oldArt,'.music-artwork-background','data-artwork');retainPart(holder,content.querySelector('.vinyl-wrap'),'.vinyl-wrap','data-vinyl');
       retainPart(holder,content.querySelector('.home-radar'),'.home-radar','data-render-key');retainPart(holder,content.querySelector('.outside-radar-map'),'.outside-radar-map','data-render-key');
       var pictures=content.querySelectorAll('.security-camera');for(var ci=0;ci<pictures.length;ci++){var fresh=holder.querySelectorAll('.security-camera');for(var cj=0;cj<fresh.length;cj++){if(pictures[ci].getAttribute('data-camera-key')===fresh[cj].getAttribute('data-camera-key')){fresh[cj].parentNode.replaceChild(pictures[ci],fresh[cj]);break;}}}
       /* Beim Memory wird nur geändert, was sich ändert: Die Seite baut sich beim Umdrehen nicht neu auf. */
@@ -380,7 +381,7 @@
     if(runtime){runtime.afterRender();}
     updateClock();
   }
-  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'games'].indexOf(view) === -1) { view = 'home'; } var changed=view!==state.view; state.scrolls[state.view] = byId('content').scrollTop; if(changed){scrollContent(0);} state.view = view; render(); if(changed){resetPage();} scrollContent(changed&&TOP_VIEWS.indexOf(view)!==-1?0:state.scrolls[view] || 0); try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
+  function go(view) { if (runtime && runtime.adminMode) { view = 'settings'; } if (view === 'weather') { openWeather(); return; } if (view === 'settings' && Date.now() >= state.settingsUnlockedUntil) { openSettingsPin(); return; } if (['home', 'room', 'scenes', 'cameras', 'weather', 'settings', 'apps', 'security', 'energy', 'timer', 'licht', 'printer', 'car', 'advent', 'outside', 'music', 'games'].indexOf(view) === -1) { view = 'home'; } var changed=view!==state.view; state.scrolls[state.view] = byId('content').scrollTop; if(changed){scrollContent(0);} state.view = view; render(); if(changed){resetPage();} scrollContent(changed&&TOP_VIEWS.indexOf(view)!==-1?0:state.scrolls[view] || 0); try { var route=window.WallpanelNavigation?window.WallpanelNavigation.hash(view,state.roomId):'#'+view;window.history.replaceState(null, '', route);if(runtime&&!runtime.adminMode){window.sessionStorage.setItem('haWallpanel.panel.location',route);} } catch (_e) { /* no history support needed */ } }
   var modalBackground=null,modalTouch=null;
   function lockModalBackground(){
     if(modalBackground){return;}
@@ -629,7 +630,7 @@
   window.WallpanelPowerFader.install(document,function(id,value){ if(runtime){runtime.brightness(id,value);}else{var light=find(model.lights,id);if(light){light.brightness=value;light.on=value>0;render();}} });
   window.WallpanelThermostat.install(document, function (id, value) { if (runtime) { runtime.temperature(id, value); } else { var r = find(model.rooms, id); if (r) { r.target = value; render(); } } });
   /* Wischen in der Reihenfolge der Kopfleiste: Home, die zugeordneten Räume, Apps. */
-  function swipePages() { var rooms = assignedRooms(model.tablets[0]), pages = [{ view: 'home', label: 'Home' }]; if (runtime && runtime.outsideOn && runtime.outsideOn()) { pages.unshift({ view: 'outside', label: 'Wetter' }); } for (var i = 0; i < rooms.length; i++) { pages.push({ view: 'room', room: rooms[i].id, label: rooms[i].name }); } pages.push({ view: 'apps', label: 'Apps' }); return pages; }
+  function swipePages() { var rooms = assignedRooms(model.tablets[0]), pages = [{ view: 'home', label: 'Home' }]; if (runtime && runtime.outsideOn && runtime.outsideOn()) { pages.unshift({ view: 'outside', label: 'Wetter' }); } if (runtime && runtime.musicOn && runtime.musicOn()) { pages.push({ view: 'music', label: 'Musik' }); } for (var i = 0; i < rooms.length; i++) { pages.push({ view: 'room', room: rooms[i].id, label: rooms[i].name }); } pages.push({ view: 'apps', label: 'Apps' }); return pages; }
   function swipeIndex() { var pages = swipePages(); for (var i = 0; i < pages.length; i++) { if (pages[i].view === state.view && (state.view !== 'room' || pages[i].room === state.roomId)) { return i; } } return -1; }
   function swipeShow(index) { var page = swipePages()[index]; if (!page) { return; } if (page.view === 'room') { state.roomId = page.room; } go(page.view); byId('content').scrollTop = 0; }
   if (window.WallpanelSwipe) { window.WallpanelSwipe.attach(byId('content'), { pages: swipePages, index: swipeIndex, show: swipeShow, allowed: function () { return !state.dialog && !(runtime && runtime.adminMode) && swipeIndex() >= 0; } }); }
@@ -666,7 +667,7 @@
   var initialHash=window.location.hash;
   if(runtime&&!initialHash){try{initialHash=window.sessionStorage.getItem('haWallpanel.panel.location') || '';}catch(_e){}}
   var route=window.WallpanelNavigation?window.WallpanelNavigation.parse(initialHash):{view:initialHash.replace('#','') || 'home',roomId:''};
-  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','licht','printer','car','advent','outside','games'].indexOf(route.view)!==-1){state.view=route.view;}
+  if(['home','room','scenes','cameras','weather','settings','apps','security','energy','timer','licht','printer','car','advent','outside','music','games'].indexOf(route.view)!==-1){state.view=route.view;}
   if(route.roomId){state.roomId=route.roomId;}
   var requestedWeather=state.view==='weather';if(requestedWeather){state.view='home';}
   var requestedSettings=state.view==='settings';if(requestedSettings){state.view='apps';}

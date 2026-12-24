@@ -32,8 +32,9 @@ function create(options){
   function apply(){
     var layer=options.layer();if(!layer){return;}
     var now=Date.now(),value=level(now),display=value<100?'block':'none',opacity=String((100-value)/100);
-    // Nachts fängt die Schicht den ersten Tipp ab; bei der Vorschau („Testen“) bleibt alles bedienbar.
-    var catching=value<100&&!(preview&&preview.until>now)?'auto':'none';
+    // Die Schicht dunkelt nur ab und fängt keinen Tipp ab: Der erste Tipp macht hell (Panel-Listener) und kommt
+    // gleichzeitig beim Knopf darunter an. Zeigt der Bildschirmschoner die Uhr, liegt er darunter und weckt nur.
+    var catching='none';
     if(layer.style.pointerEvents!==catching){layer.style.pointerEvents=catching;}
     if(layer.style.display!==display){layer.style.display=display;}
     if(layer.style.opacity!==opacity){layer.style.opacity=opacity;}

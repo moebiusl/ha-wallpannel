@@ -24,7 +24,7 @@ export type TabletConfig = {
     evening?: { enabled: boolean; startHour: number; startMinute: number; brightness: number };
   };
   /** Startseite: große Fläche (Kamera, Meine Räume, Wetter) und die drei Kacheln oben. */
-  home?: { main: string; tiles: string[]; side?: string; outside?: string[] };
+  home?: { main: string; tiles: string[]; side?: string; outside?: string[]; music?: boolean };
   doorbellWake?: boolean;
   /** Verbrauchs-Timer als App auf diesem Tablet anzeigen (Standard: aus). */
   usageTimer?: boolean;
@@ -149,7 +149,8 @@ function sanitizeConfig(input: unknown): TabletConfig {
       main: HOME_MAIN.includes(source.home.main) ? source.home.main : "camera",
       tiles: Array.from(new Set(tiles.filter((tile): tile is string => typeof tile === "string" && HOME_TILES.includes(tile)))).slice(0, 3),
       side: HOME_SIDE.includes(source.home.side) ? source.home.side : "show",
-      ...(Array.isArray(source.home.outside) ? { outside: HOME_OUTSIDE.filter((block) => source.home.outside.includes(block)) } : {})
+      ...(Array.isArray(source.home.outside) ? { outside: HOME_OUTSIDE.filter((block) => source.home.outside.includes(block)) } : {}),
+      ...(source.home.music === true ? { music: true } : {})
     };
   }
   if (typeof source.doorbellWake === "boolean") { config.doorbellWake = source.doorbellWake; }

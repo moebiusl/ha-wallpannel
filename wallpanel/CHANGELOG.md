@@ -1,3 +1,8 @@
+## 1.31.0
+
+- Neue Musikseite (je iPad unter „Startseite“ einschaltbar): rechts neben Home dreht sich eine Schallplatte mit dem Albumcover des laufenden Titels als Etikett. Dazu Titel, Interpret, Zurück/Play/Weiter und Lautstärke; der Tonarm legt sich beim Abspielen auf. Bei mehreren Lautsprechern lässt sich das Gerät wählen
+- Abdunkeln ohne Uhr: Ein einziger Tipp macht jetzt hell und löst gleich den Knopf darunter aus (vorher musste man erst aufwecken und dann noch einmal tippen). Zeigt der Bildschirmschoner die Uhr, weckt der erste Tipp weiterhin nur
+
 ## 1.30.0
 
 - Hoftor: Öffnet sich das Tor (Fernbedienung, Tablet oder HA), hält das Add-on es im Hintergrund länger offen, solange eine der Hof-Kameras (Hof, Einfahrt, Hof von Garage, Hof Richtung Garten) noch eine Person erkennt – mit „+60 s“, höchstens 5 Minuten ab dem Öffnen, bei jeder Temperatur. Es gibt dafür keinen Knopf. Praktisch beim Eiskratzen oder wenn man etwas aus dem Schuppen holt

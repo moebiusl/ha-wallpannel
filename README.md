@@ -54,4 +54,8 @@ Unter **[http://localhost:3000/panel/](http://localhost:3000/panel/)** läuft di
 
 Die Übersicht behält Kamera, Wetter, Energie, Tor, Abfall und Status. Raumkarten zeigen HomePod-Cover/Titel/Play/Lautstärke, weitere Musikoptionen per Halten oder Cover-Tipp, Halbkreis-Heizungsregler und Lichtkacheln mit senkrechtem Regler beziehungsweise Schalter beim langen Drücken. Einstellungen sind mit der bestehenden Verwaltungs-PIN geschützt; „Dieses Tablet“ und „Alle Tablets“ speichern dieselben zentralen Profile.
 
+Optionale **Musikseite** (je iPad unter Startseite → „Musikseite“, Schlüssel `home.music` im Tablet-Profil): rechts neben Home, eine drehende Schallplatte mit dem Albumcover als Etikett, Titel, Interpret, Zurück/Play/Weiter und Lautstärke. Gezeigt wird der laufende Player (zuerst in den Räumen des iPads), bei mehreren erreichbaren Geräten per Auswahl wechselbar. Frontend: `public/panel/music-page.js`.
+
+Abdunkeln: Die dunkle Nachtschicht fängt keinen Tipp mehr ab. Ein Tipp macht sofort hell und löst gleichzeitig den Knopf darunter aus; nur der Bildschirmschoner mit Uhr weckt weiterhin ohne Auslösen.
+
 Die isolierte Beispieldaten-Vorschau bleibt unter `/mockup/`, die Verwaltung unter `/verwaltung`. Details und Testgrenzen: [PANEL-LOKAL.md](PANEL-LOKAL.md). Es wurde nichts committed, gepusht oder ausgerollt.

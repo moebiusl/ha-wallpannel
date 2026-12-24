@@ -1,0 +1,55 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const music=require('../public/panel/music-page.js');
+
+const ui={esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),icon:n=>'<svg data-i="'+n+'"></svg>',state:{view:'music'}};
+const players=[
+ {id:'media_player.kueche',name:'Küche',room:'kitchen',playing:false,title:'',subtitle:'',volume:20,artwork:''},
+ {id:'media_player.wohn',name:'Wohnzimmer',room:'living',playing:true,title:'Titel <b>',subtitle:'Band',volume:35,artwork:'/api/media-artwork/media_player.wohn?v=abc'},
+ {id:'media_player.weg',name:'Weg',room:'living',playing:true,unavailable:true,volume:0,artwork:''}
+];
+
+test('Anzeige: Laufender Player des eigenen iPads zuerst, nicht erreichbare nie',()=>{
+ assert.equal(music.pick(players,['kitchen'],'').id,'media_player.wohn','laufend schlägt eigener Raum');
+ assert.equal(music.pick([players[0],players[2]],['kitchen'],'').id,'media_player.kueche');
+ assert.equal(music.pick(players,['kitchen'],'media_player.kueche').id,'media_player.kueche','gewählter bleibt');
+ assert.equal(music.pick([players[2]],[],''),null);
+});
+
+test('Seite: Platte mit Cover, Drehung nur bei Wiedergabe, Text maskiert, Knöpfe nutzen die bekannten Aktionen',()=>{
+ const page=music.create({ui,changed(){},players:()=>players,ownRooms:()=>['living']});
+ const html=page.view();
+ assert.match(html,/vinyl-wrap is-playing/);assert.match(html,/<img alt="" src="\/api\/media-artwork\/media_player\.wohn\?v=abc">/);
+ assert.match(html,/Titel &lt;b>/);assert.doesNotMatch(html,/Titel <b>/);
+ for(const a of ['music-previous','music-play','music-next'])assert.match(html,new RegExp('data-action="'+a+'" data-id="media_player.wohn"'));
+ assert.match(html,/data-volume="media_player.wohn"/);
+ assert.match(html,/data-action="music-pick"/,'zwei erreichbare Geräte: Auswahl');
+ const idle=music.create({ui,changed(){},players:()=>[players[0]],ownRooms:()=>['kitchen']}).view();
+ assert.doesNotMatch(idle,/is-playing/);assert.match(idle,/Keine Wiedergabe/);assert.doesNotMatch(idle,/music-pick/);
+ assert.match(music.create({ui,changed(){},players:()=>[],ownRooms:()=>[]}).view(),/Kein Musikgerät/);
+});
+
+test('Auswahl merkt sich das Gerät und zeichnet neu',()=>{
+ let n=0;const page=music.create({ui,changed(){n++;},players:()=>[players[0],players[1]],ownRooms:()=>[]});
+ assert.equal(page.action('music-pick','media_player.kueche'),true);assert.equal(n,1);
+ assert.match(page.view(),/data-action="music-play" data-id="media_player.kueche"/);
+ assert.equal(page.action('x','y'),false);
+});
+
+test('Einstellung je iPad: Musikseite wird im Server und im Panel gespeichert, sonst fehlt der Schlüssel',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm');
+ const env={module:{exports:{}}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/panel/home.js'),'utf8'),env);const home=env.module.exports;
+ assert.equal(home.settings({music:true}).music,true);assert.equal('music' in home.settings({}),false);assert.equal('music' in home.settings({music:'ja'}),false);
+ const {createTabletRegistry}=require('../src/tablets');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wp-mus-')),reg=createTabletRegistry(path.join(dir,'t.json'),{});
+ reg.sync('tablet0000001',{page:'',userAgent:'',ip:'',localConfig:{}});
+ assert.equal(reg.updateConfig('tablet0000001',{home:{main:'rooms',tiles:[],music:true}}).config.home.music,true);
+ assert.equal('music' in reg.updateConfig('tablet0000001',{home:{main:'rooms',tiles:[],music:'x'}}).config.home,false);
+ fs.rmSync(dir,{recursive:true,force:true});
+});
+
+test('Die Seite ist im Panel eingebunden und in der Navigation bekannt',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ assert.match(root('public/panel/index.html'),/music-page\.js/);
+ assert.equal(require('../public/navigation.js').parse('#music').view,'music');
+ assert.match(root('public/panel/live.js'),/musicOn:function\(\)/);
+});
