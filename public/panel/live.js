@@ -80,11 +80,12 @@
     return true;
   }
   function reconcile(entities,sequence) {var changed=false;for(var id in pending){if(Object.prototype.hasOwnProperty.call(pending,id)){var p=pending[id];if(sequence>p.after && matches(get(entities,id),p.service,p.data)){delete pending[id];delete busy[id];markPending(id,false);changed=true;}}}return changed;}
-  function command(id, service, data) {
-    if (!online || Date.now()-lastState>30000) { error('Keine aktuelle Verbindung zu Home Assistant.'); return; }
-    if (busy[id]) { return; } busy[id]=true;markPending(id,true);
+  function command(id, service, data, done) {
+    if (!online || Date.now()-lastState>30000) { error('Keine aktuelle Verbindung zu Home Assistant.'); if(done){done('offline');} return; }
+    if (busy[id]) { if(done){done('busy');} return; } busy[id]=true;markPending(id,true);
     request('POST','/api/entity/'+encodeURIComponent(id)+'/service',{service:service,data:data || {}},function(err){
-      if(err){delete busy[id];markPending(id,false);error(err);if(!ui.state.dialog){ui.render();}return;}
+      if(err){delete busy[id];markPending(id,false);error(err);if(!ui.state.dialog){ui.render();}if(done){done(err);}return;}
+      if(done){setTimeout(function(){done(null);},0);}
       if(id.indexOf('scene.')!==0&&['turn_on','turn_off','set_temperature','set_hvac_mode','volume_set','shuffle_set','repeat_set','media_play','media_pause'].indexOf(service)>=0){pending[id]={service:service,data:data || {},after:stateSequence,until:Date.now()+15000};}
       else{delete busy[id];markPending(id,false);}refresh();
     });

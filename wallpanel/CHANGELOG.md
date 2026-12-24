@@ -1,3 +1,9 @@
+## 1.32.1
+
+- Spulen mit dem Tonarm: Lehnt ein Lautsprecher das Spulen ab, steht jetzt „Dieses Gerät kann gerade nicht spulen.“ statt „Anfrage fehlgeschlagen (500)“. Die Seite merkt sich das für dieses Gerät, versucht es nicht erneut, und der Tonarm springt zurück
+- Nach dem Spulen startet bei pausierter Musik die Wiedergabe zuverlässig (vorher konnte der Abspielbefehl verschluckt werden)
+- Im Add-on-Log steht bei einem abgelehnten Befehl jetzt der Grund von Home Assistant
+
 ## 1.32.0
 
 - Musikseite: Der Tonarm lässt sich anfassen. Nach außen ziehen und loslassen = Pause, auf die Platte setzen = dort weiterspielen (vor- und zurückspulen, wenn der Lautsprecher Spulen kann; sonst startet nur die Wiedergabe). Beim Ziehen zeigt der Balken die Zielzeit

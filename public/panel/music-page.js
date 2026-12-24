@@ -26,7 +26,7 @@ function armAngle(p,now){
 }
 function clock(sec){sec=Math.max(0,Math.round(sec));var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s;}
 function create(ctx){
-  var ui=ctx.ui,esc=ui.esc,chosen='',applied='',drag=null;
+  var ui=ctx.ui,esc=ui.esc,chosen='',applied='',drag=null,noSeek={};
   function players(){return ctx.players()||[];}
   function current(){return pick(players(),ctx.ownRooms()||[],chosen);}
   function armStyle(p){var d=Math.round((drag?drag.angle:armAngle(p,Date.now()))*100)/100;return 'transform:rotate('+d+'deg);-webkit-transform:rotate('+d+'deg)';}
@@ -110,8 +110,16 @@ function create(ctx){
       if(d.angle<ARM_OUT-3){
         if(p.playing){p.playing=false;ctx.command(p.id,'media_pause',{});}
       }else{
-        if(p.canSeek&&p.duration>0){var t=Math.round(targetOf(p,d.angle));p.position=t;p.positionAt=new Date().toISOString();ctx.command(p.id,'media_seek',{seek_position:t});}
-        if(!p.playing){p.playing=true;ctx.command(p.id,'media_play',{});}
+        var play=function(){if(!p.playing){p.playing=true;ctx.command(p.id,'media_play',{});}};
+        if(p.canSeek&&!noSeek[p.id]&&p.duration>0){
+          var t=Math.round(targetOf(p,d.angle)),before=p.position,beforeAt=p.positionAt;p.position=t;p.positionAt=new Date().toISOString();
+          /* Erst spulen, dann (falls pausiert) abspielen. Klappt das Spulen nicht, merkt sich die Seite das für dieses Gerät und der Arm springt zurück. */
+          ctx.command(p.id,'media_seek',{seek_position:t},function(err){
+            if(err&&err!=='busy'){noSeek[p.id]=true;p.position=before;p.positionAt=beforeAt;}
+            play();
+            paint();ctx.changed();
+          });
+        }else{play();}
       }
     }
     paint();ctx.changed();

@@ -1971,7 +1971,10 @@ app.post("/api/entity/:entityId/service", async (req: Request, res: Response) =>
     finally { if(domain === "climate") { climateSyncBusy.delete(entityId); } }
     res.json({ ok: true });
   } catch (error) {
-    console.error(`Fehler beim Service-Aufruf: ${describeError(error)}`);
+    const reason = axios.isAxiosError(error) ? String((error.response?.data as { message?: unknown } | undefined)?.message || "").slice(0, 200) : "";
+    console.error(`Fehler beim Service-Aufruf: ${describeError(error)}${reason ? ` (${reason})` : ""}`);
+    // Nicht jeder Lautsprecher kann spulen: klare Meldung statt „500“.
+    if (req.body?.service === "media_seek") { res.status(502).json({ ok: false, message: "Dieses Gerät kann gerade nicht spulen." }); return; }
     res.status(500).json({ ok: false });
   }
 });
