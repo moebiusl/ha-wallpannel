@@ -73,3 +73,16 @@ test('Navigation: Musik steht links neben Wetter, Reihenfolge beim Wischen Musik
  assert.ok(js.indexOf("label: 'Musik'")>js.indexOf("label: 'Wetter'"));
  assert.match(fs.readFileSync(path.join(__dirname,'../src/panel-state.ts'),'utf8'),/media_position_updated_at/);
 });
+
+test('Raumauswahl: bis drei eine Reihe, ab vier zwei gleich lange Reihen (jede füllt die Breite)',()=>{
+ const mk=n=>Array.from({length:n},(_,i)=>({id:'media_player.p'+i,name:'P'+i,room:'r'+i,playing:i===0,volume:10,artwork:''}));
+ const rows=n=>(music.create({ui,changed(){},players:()=>mk(n),ownRooms:()=>[]}).view().match(/music-chip-row/g)||[]).length;
+ assert.equal(rows(1),0);assert.equal(rows(2),1);assert.equal(rows(3),1);assert.equal(rows(4),2);assert.equal(rows(5),2);assert.equal(rows(6),2);
+ const five=music.create({ui,changed(){},players:()=>mk(5),ownRooms:()=>[]}).view();
+ assert.deepEqual(five.split('music-chip-row"').slice(1).map(r=>(r.split('</div>')[0].match(/data-action="music-pick"/g)||[]).length),[3,2]);
+});
+
+test('Hintergrund: Cover wird als weich verschwommenes Seitenbild gesetzt und beim Verlassen entfernt',()=>{
+ const code=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/panel/music-page.js'),'utf8');
+ assert.match(code,/\.main-shell/);assert.match(code,/drawImage\(img,0,0,16,12\)/);assert.match(code,/backdrop\(null\)/);
+});

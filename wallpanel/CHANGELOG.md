@@ -1,3 +1,8 @@
+## 1.31.2
+
+- Musikseite: Der ganze Seitenhintergrund ist jetzt das Cover des laufenden Titels, weich verschwommen (auch auf alten iPads)
+- Raumauswahl: bis drei Geräte in einer Reihe, ab vier in zwei gleich langen Reihen; die Knöpfe füllen jeweils die ganze Breite
+
 ## 1.31.1
 
 - Musikseite überarbeitet: größere Platte, die den Platz nutzt, weicher Cover-Hintergrund, Karte mit Titel, Fortschrittsbalken (Zeit und Restzeit), Tasten und Lautstärke

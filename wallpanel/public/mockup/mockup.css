@@ -3064,9 +3064,6 @@ input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid
 .nav-item.nav-music { position: relative; min-width: 56px; }
 .nav-item.nav-music svg { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
 .music-page { position: relative; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; min-height: 100%; padding: 1vmin 0 3vmin; }
-.music-backdrop { position: absolute; top: -40px; right: -40px; bottom: -40px; left: -40px; overflow: hidden; opacity: .38; pointer-events: none; }
-.music-backdrop img { display: block; width: 100%; height: 100%; -webkit-filter: blur(46px) saturate(1.3); filter: blur(46px) saturate(1.3); -webkit-transform: scale(1.3); transform: scale(1.3); }
-.legacy-ipad .music-backdrop { display: none; }
 .vinyl-wrap { position: relative; z-index: 1; width: 70vmin; height: 70vmin; margin: 1vmin 11vmin 1vmin 2vmin; -webkit-flex: none; flex: none; }
 .vinyl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; background: #0d0d10; background: -webkit-repeating-radial-gradient(circle at center, #101013 0, #101013 3px, #1c1c21 4px, #101013 5px); background: repeating-radial-gradient(circle at center, #101013 0, #101013 3px, #1c1c21 4px, #101013 5px); -webkit-box-shadow: 0 2.4vmin 6vmin rgba(0,0,0,.6), 0 0 0 2px #26262c; box-shadow: 0 2.4vmin 6vmin rgba(0,0,0,.6), 0 0 0 2px #26262c; -webkit-animation: vinyl-spin 5.4s linear infinite; animation: vinyl-spin 5.4s linear infinite; -webkit-animation-play-state: paused; animation-play-state: paused; }
 .vinyl-wrap.is-playing .vinyl { -webkit-animation-play-state: running; animation-play-state: running; }
@@ -3081,10 +3078,13 @@ input.arcade-select { box-sizing: border-box; padding: 0 12px; border: 2px solid
 .vinyl-arm i { position: absolute; bottom: -4%; left: -30%; width: 160%; height: 9%; border-radius: 6px; background: #8d8692; }
 .music-side { position: relative; z-index: 1; -webkit-flex: 1; flex: 1; min-width: 300px; max-width: 520px; margin: 1vmin 2vmin 1vmin 0; }
 .music-chips { margin: 0 0 2.2vmin; }
-.music-chip { display: inline-block; min-height: 46px; margin: 0 8px 8px 0; padding: 0 20px; border: 1px solid rgba(255,255,255,.14); border-radius: 23px; background: rgba(255,255,255,.08); color: #e9dfed; font: inherit; font-size: 16px; line-height: 44px; -webkit-appearance: none; }
+.music-chip-row { display: -webkit-flex; display: flex; }
+.music-chip-row + .music-chip-row { margin-top: 8px; }
+.music-chip { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 50px; margin: 0 8px 0 0; padding: 0 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(255,255,255,.14); border-radius: 23px; background: rgba(255,255,255,.08); color: #e9dfed; font: inherit; font-size: 16px; line-height: 48px; -webkit-appearance: none; }
+.music-chip:last-child { margin-right: 0; }
 .music-chip.is-on { border-color: transparent; background: #efe6f2; color: #1b161d; font-weight: 600; }
-.music-eq { display: inline-block; width: 16px; height: 14px; margin-right: 9px; vertical-align: middle; white-space: nowrap; }
-.music-eq i { display: inline-block; width: 3px; height: 100%; margin-right: 2px; border-radius: 2px; background: #f0b6ff; -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; -webkit-animation: music-eq .9s ease-in-out infinite; animation: music-eq .9s ease-in-out infinite; }
+.music-eq { display: inline-block; width: 16px; height: 14px; margin-right: 9px; vertical-align: -2px; line-height: 0; white-space: nowrap; }
+.music-eq i { display: inline-block; vertical-align: bottom; width: 3px; height: 14px; margin-right: 2px; border-radius: 2px; background: #f0b6ff; -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; -webkit-animation: music-eq .9s ease-in-out infinite; animation: music-eq .9s ease-in-out infinite; }
 .music-chip.is-on .music-eq i { background: #8a3fb0; }
 .music-eq i:nth-child(2) { -webkit-animation-delay: .25s; animation-delay: .25s; }
 .music-eq i:nth-child(3) { -webkit-animation-delay: .5s; animation-delay: .5s; }
