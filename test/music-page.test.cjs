@@ -53,3 +53,23 @@ test('Die Seite ist im Panel eingebunden und in der Navigation bekannt',()=>{
  assert.equal(require('../public/navigation.js').parse('#music').view,'music');
  assert.match(root('public/panel/live.js'),/musicOn:function\(\)/);
 });
+
+test('Tonarm läuft mit dem Titel von außen nach innen und steht in Ruhe neben der Platte',()=>{
+ const now=Date.parse('2026-12-24T12:00:00Z');
+ const p={playing:true,duration:200,position:0,positionAt:'2026-12-24T12:00:00.123456+00:00'};
+ assert.equal(music.position(p,now),0);
+ assert.equal(music.position(p,now+100000),100,'läuft seit der Meldung weiter');
+ assert.equal(music.position(p,now+999000),200,'nie über die Länge');
+ assert.equal(music.armAngle(p,now),9);assert.equal(music.armAngle(p,now+200000),20);
+ assert.ok(music.armAngle(p,now+100000)>9&&music.armAngle(p,now+100000)<20);
+ assert.equal(music.armAngle({playing:false,duration:200},now),-4,'Pause: Arm hebt ab');
+ const radio=music.armAngle({playing:true,duration:0},now);assert.ok(radio>9&&radio<20,'ohne Länge mittig');
+ assert.equal(music.position({playing:false,duration:100,position:40,positionAt:'2026-01-01T00:00:00Z'},now),40,'Pause: Position bleibt');
+});
+
+test('Navigation: Musik steht links neben Wetter, Reihenfolge beim Wischen Musik, Wetter, Home',()=>{
+ const fs=require('node:fs'),path=require('node:path'),js=fs.readFileSync(path.join(__dirname,'../public/mockup/mockup.js'),'utf8');
+ assert.ok(js.indexOf("nav-music")>js.indexOf("nav-outside"),'Musik wird nach dem Wetterknopf vorangestellt, steht also links davon');
+ assert.ok(js.indexOf("label: 'Musik'")>js.indexOf("label: 'Wetter'"));
+ assert.match(fs.readFileSync(path.join(__dirname,'../src/panel-state.ts'),'utf8'),/media_position_updated_at/);
+});

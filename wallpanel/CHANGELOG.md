@@ -1,3 +1,10 @@
+## 1.31.1
+
+- Musikseite überarbeitet: größere Platte, die den Platz nutzt, weicher Cover-Hintergrund, Karte mit Titel, Fortschrittsbalken (Zeit und Restzeit), Tasten und Lautstärke
+- Der Tonarm wandert mit dem Titel von außen nach innen und hebt bei Pause ab
+- Raumauswahl als runde Auswahlknöpfe, laufende Geräte mit kleinem Equalizer
+- Der Musik-Knopf steht jetzt links neben Wetter (auch beim Wischen)
+
 ## 1.31.0
 
 - Neue Musikseite (je iPad unter „Startseite“ einschaltbar): rechts neben Home dreht sich eine Schallplatte mit dem Albumcover des laufenden Titels als Etikett. Dazu Titel, Interpret, Zurück/Play/Weiter und Lautstärke; der Tonarm legt sich beim Abspielen auf. Bei mehreren Lautsprechern lässt sich das Gerät wählen
