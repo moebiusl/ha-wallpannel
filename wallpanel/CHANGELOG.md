@@ -1,3 +1,9 @@
+## 1.32.0
+
+- Musikseite: Der Tonarm lässt sich anfassen. Nach außen ziehen und loslassen = Pause, auf die Platte setzen = dort weiterspielen (vor- und zurückspulen, wenn der Lautsprecher Spulen kann; sonst startet nur die Wiedergabe). Beim Ziehen zeigt der Balken die Zielzeit
+- Der Equalizer in der Raumauswahl steht jetzt mittig neben dem Namen
+- Neu freigegeben: Spul-Befehl `media_seek` für Musikgeräte (Position 0 bis 24 Stunden)
+
 ## 1.31.3
 
 - Musikseite: Die Schallplatte dreht sich ohne Ruckeln weiter. Vorher sprang sie bei jeder Aktualisierung (alle paar Sekunden) auf den Anfang der Drehung zurück

@@ -18,7 +18,7 @@ function position(p,now){
   return Math.max(0,Math.min(p.duration,pos));
 }
 /* Tonarm: ganz außen (Titelanfang) bis ganz innen (Titelende); Ruhe neben der Platte; ohne bekannte Länge (Radio) mittig. */
-var ARM_REST=-4,ARM_OUT=9,ARM_IN=20;
+var ARM_REST=-4,ARM_OUT=9,ARM_IN=20,ARM_MIN=-6,ARM_MAX=26;
 function armAngle(p,now){
   if(!p||!p.playing){return ARM_REST;}
   if(!(p.duration>0)){return (ARM_OUT+ARM_IN)/2;}
@@ -26,13 +26,13 @@ function armAngle(p,now){
 }
 function clock(sec){sec=Math.max(0,Math.round(sec));var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s;}
 function create(ctx){
-  var ui=ctx.ui,esc=ui.esc,chosen='',applied='';
+  var ui=ctx.ui,esc=ui.esc,chosen='',applied='',drag=null;
   function players(){return ctx.players()||[];}
   function current(){return pick(players(),ctx.ownRooms()||[],chosen);}
-  function armStyle(p){var d=Math.round(armAngle(p,Date.now())*100)/100;return 'transform:rotate('+d+'deg);-webkit-transform:rotate('+d+'deg)';}
+  function armStyle(p){var d=Math.round((drag?drag.angle:armAngle(p,Date.now()))*100)/100;return 'transform:rotate('+d+'deg);-webkit-transform:rotate('+d+'deg)';}
   function vinyl(p){
     var art=p&&p.artwork?'<img alt="" src="'+esc(p.artwork)+'">':'<span class="vinyl-note">'+ui.icon('music')+'</span>';
-    return '<div class="vinyl-wrap'+(p&&p.playing?' is-playing':'')+'" data-vinyl="'+esc((p?p.id:'')+'|'+(p&&p.artwork||''))+'"><div class="vinyl"><span class="vinyl-label">'+art+'</span><i class="vinyl-hole"></i></div><span class="vinyl-sheen"></span><span class="vinyl-arm" style="'+armStyle(p)+'"><i></i></span></div>';
+    return '<div class="vinyl-wrap'+(p&&p.playing?' is-playing':'')+'" data-vinyl="'+esc((p?p.id:'')+'|'+(p&&p.artwork||''))+'"><div class="vinyl"><span class="vinyl-label">'+art+'</span><i class="vinyl-hole"></i></div><span class="vinyl-sheen"></span><span class="vinyl-arm'+(drag?' is-dragging':'')+'" style="'+armStyle(p)+'"><i></i></span></div>';
   }
   /* Bis drei Geräte eine Reihe, ab vier zwei möglichst gleich lange Reihen; jede Reihe füllt die ganze Breite. */
   function chips(list,p){
@@ -40,7 +40,7 @@ function create(ctx){
     var per=list.length>3?Math.ceil(list.length/2):list.length,html='<div class="music-chips" role="group" aria-label="Musikgerät">';
     for(var i=0;i<list.length;i++){
       var q=list[i];if(i%per===0){html+='<div class="music-chip-row">';}
-      html+='<button type="button" class="music-chip'+(p&&q.id===p.id?' is-on':'')+'" data-action="music-pick" data-id="'+esc(q.id)+'">'+(q.playing?'<span class="music-eq"><i></i><i></i><i></i></span>':'')+esc(q.name||'Musik')+'</button>';
+      html+='<button type="button" class="music-chip'+(p&&q.id===p.id?' is-on':'')+'" data-action="music-pick" data-id="'+esc(q.id)+'"><span class="music-chip-in">'+(q.playing?'<span class="music-eq"><i></i><i></i><i></i></span>':'')+'<span class="music-chip-name">'+esc(q.name||'Musik')+'</span></span></button>';
       if(i%per===per-1||i===list.length-1){html+='</div>';}
     }
     return html+'</div>';
@@ -80,10 +80,52 @@ function create(ctx){
     var p=current();backdrop(p);var on=!!(p&&p.playing),has=/(^| )is-playing( |$)/.test(wrap.className),now=Date.now();
     if(on&&!has){wrap.className+=' is-playing';}else if(!on&&has){wrap.className=wrap.className.replace(/ ?is-playing/,'');}
     var arm=wrap.querySelector('.vinyl-arm');if(arm&&p){var st=armStyle(p);if(arm.getAttribute('style')!==st){arm.setAttribute('style',st);}}
-    if(p&&p.duration>0){
+    if(p&&p.duration>0&&!drag){
       var pos=position(p,now),bar=document.querySelector('.music-bar i'),a=document.querySelector('.music-pos'),b=document.querySelector('.music-left');
       if(bar){bar.style.width=Math.round(pos/p.duration*1000)/10+'%';}if(a){a.textContent=clock(pos);}if(b){b.textContent='−'+clock(p.duration-pos);}
     }
+  }
+  /* Tonarm ziehen: Abheben (nach außen) = Pause, auf die Platte setzen = dort weiterspielen (spulen). */
+  function angleAt(wrap,x,y){
+    var r=wrap.getBoundingClientRect(),w=r.width||1,px=r.left+w*1.043,py=r.top+w*0.005;
+    var deg=Math.atan2(px-x,y-py)*180/Math.PI;return Math.max(ARM_MIN,Math.min(ARM_MAX,deg));
+  }
+  function targetOf(p,deg){return Math.max(0,Math.min(p.duration,(deg-ARM_OUT)/(ARM_IN-ARM_OUT)*p.duration));}
+  function dragStart(node,x,y){
+    var wrap=document.querySelector('.vinyl-wrap'),p=current();if(!wrap||!p||drag){return false;}
+    drag={wrap:wrap,arm:node,id:p.id,angle:angleAt(wrap,x,y)};node.className+=' is-dragging';paint();return true;
+  }
+  function dragMove(x,y){
+    if(!drag){return;}drag.angle=angleAt(drag.wrap,x,y);
+    var p=current();if(!p||p.id!==drag.id){return;}
+    var st=armStyle(p);drag.arm.setAttribute('style',st);
+    if(p.duration>0&&drag.angle>=ARM_OUT-1){var t=targetOf(p,drag.angle),a=document.querySelector('.music-pos'),b=document.querySelector('.music-left'),bar=document.querySelector('.music-bar i');
+      if(a){a.textContent=clock(t);}if(b){b.textContent='−'+clock(p.duration-t);}if(bar){bar.style.width=Math.round(t/p.duration*1000)/10+'%';}}
+  }
+  function dragEnd(){
+    if(!drag){return;}var d=drag,p=null,i,list=players();drag=null;
+    for(i=0;i<list.length;i++){if(list[i].id===d.id){p=list[i];}}
+    d.arm.className=d.arm.className.replace(/ ?is-dragging/,'');
+    if(p){
+      if(d.angle<ARM_OUT-3){
+        if(p.playing){p.playing=false;ctx.command(p.id,'media_pause',{});}
+      }else{
+        if(p.canSeek&&p.duration>0){var t=Math.round(targetOf(p,d.angle));p.position=t;p.positionAt=new Date().toISOString();ctx.command(p.id,'media_seek',{seek_position:t});}
+        if(!p.playing){p.playing=true;ctx.command(p.id,'media_play',{});}
+      }
+    }
+    paint();ctx.changed();
+  }
+  function armOf(target){for(var n=target;n&&n.nodeType===1;n=n.parentNode){if(/(^| )vinyl-arm( |$)/.test(n.getAttribute('class')||'')){return n;}}return null;}
+  if(root.document&&root.document.addEventListener){
+    var d=root.document;
+    d.addEventListener('touchstart',function(e){var arm=e.touches&&e.touches.length===1&&armOf(e.target);if(arm&&dragStart(arm,e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable){e.preventDefault();}},false);
+    d.addEventListener('touchmove',function(e){if(drag){if(e.cancelable){e.preventDefault();}if(e.touches.length){dragMove(e.touches[0].clientX,e.touches[0].clientY);}}},false);
+    d.addEventListener('touchend',function(e){if(drag){if(e.cancelable){e.preventDefault();}dragEnd();}},false);
+    d.addEventListener('touchcancel',function(){dragEnd();},false);
+    d.addEventListener('mousedown',function(e){var arm=armOf(e.target);if(arm&&dragStart(arm,e.clientX,e.clientY)){e.preventDefault();}},false);
+    d.addEventListener('mousemove',function(e){dragMove(e.clientX,e.clientY);},false);
+    d.addEventListener('mouseup',function(){dragEnd();},false);
   }
   function action(name,id){if(name!=='music-pick'){return false;}chosen=id;ctx.changed();return true;}
   return {view:view,paint:paint,action:action,pick:pick};

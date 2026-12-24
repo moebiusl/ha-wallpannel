@@ -92,3 +92,13 @@ test('Die Platte wird beim Neuzeichnen nie aus dem Dokument genommen (sonst spri
  assert.match(js,/state\.view==='music'&&content\.querySelector\('\.vinyl-wrap'\)&&holder\.querySelector\('\.vinyl-wrap'\)/,'Musikseite wird an Ort und Stelle angeglichen (morph)');
  assert.doesNotMatch(js,/retainPart\([^)]*vinyl-wrap/);
 });
+
+test('Tonarm ziehen: Suchbefehl ist freigegeben und geprüft, Wischen ignoriert den Tonarm',()=>{
+ const {validateEntityService}=require('../src/entity-service');
+ assert.deepEqual(validateEntityService('media_player.wohn','media_seek',{seek_position:95,x:1}),{seek_position:95});
+ assert.throws(()=>validateEntityService('media_player.wohn','media_seek',{seek_position:-1}));
+ assert.throws(()=>validateEntityService('media_player.wohn','media_seek',{seek_position:'9'}));
+ const swipe=require('../public/panel/swipe.js');
+ const arm={nodeType:1,tagName:'SPAN',parentNode:null,getAttribute:()=>'vinyl-arm',hasAttribute:()=>false};
+ assert.equal(swipe.blocked(arm,null),true);
+});

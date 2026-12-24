@@ -3,7 +3,7 @@ import { CLIMATE_SERVER_MAX, CLIMATE_SERVER_MIN } from "./climate-limits";
 const SERVICE_FIELDS: Record<string, Record<string, string[]>> = {
   light: { turn_on: ["brightness_pct", "hs_color", "rgb_color", "color_temp_kelvin"], turn_off: [] },
   climate: { set_temperature: ["temperature"], set_hvac_mode: ["hvac_mode"], turn_on: [], turn_off: [] },
-  media_player: { media_play: [], media_pause: [], media_stop: [], media_next_track: [], media_previous_track: [], volume_set: ["volume_level"], select_source: ["source"], shuffle_set: ["shuffle"], repeat_set: ["repeat"] },
+  media_player: { media_play: [], media_pause: [], media_stop: [], media_next_track: [], media_previous_track: [], volume_set: ["volume_level"], select_source: ["source"], shuffle_set: ["shuffle"], repeat_set: ["repeat"], media_seek: ["seek_position"] },
   number: { set_value: ["value"] },
   input_number: { set_value: ["value"] },
   switch: { turn_on: [], turn_off: [], toggle: [] },
@@ -27,6 +27,7 @@ export function validateEntityService(entityId: string, service: string, input: 
   for (const field of fields[service]) { if (Object.prototype.hasOwnProperty.call(source, field)) { data[field] = source[field]; } }
   const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
   if (data.brightness_pct !== undefined && (!finite(data.brightness_pct) || data.brightness_pct < 0 || data.brightness_pct > 100)) { throw new Error("Ungültige Helligkeit"); }
+  if (data.seek_position !== undefined && (!finite(data.seek_position) || data.seek_position < 0 || data.seek_position > 86400)) { throw new Error("Ungültige Position"); }
   if (data.volume_level !== undefined && (!finite(data.volume_level) || data.volume_level < 0 || data.volume_level > 1)) { throw new Error("Ungültige Lautstärke"); }
   if (data.hs_color !== undefined && (!Array.isArray(data.hs_color) || data.hs_color.length !== 2 || !data.hs_color.every(finite) || data.hs_color[0] < 0 || data.hs_color[0] > 360 || data.hs_color[1] < 0 || data.hs_color[1] > 100)) { throw new Error("Ungültige Farbe"); }
   if(data.rgb_color !== undefined && (!Array.isArray(data.rgb_color) || data.rgb_color.length!==3 || !data.rgb_color.every(v=>finite(v)&&Number.isInteger(v)&&v>=0&&v<=255))) { throw new Error("Ungültige RGB-Farbe"); }
