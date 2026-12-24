@@ -86,3 +86,9 @@ test('Hintergrund: Cover wird als weich verschwommenes Seitenbild gesetzt und be
  const code=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/panel/music-page.js'),'utf8');
  assert.match(code,/\.main-shell/);assert.match(code,/drawImage\(img,0,0,16,12\)/);assert.match(code,/backdrop\(null\)/);
 });
+
+test('Die Platte wird beim Neuzeichnen nie aus dem Dokument genommen (sonst springt die Drehung auf 0)',()=>{
+ const js=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/mockup/mockup.js'),'utf8');
+ assert.match(js,/state\.view==='music'&&content\.querySelector\('\.vinyl-wrap'\)&&holder\.querySelector\('\.vinyl-wrap'\)/,'Musikseite wird an Ort und Stelle angeglichen (morph)');
+ assert.doesNotMatch(js,/retainPart\([^)]*vinyl-wrap/);
+});

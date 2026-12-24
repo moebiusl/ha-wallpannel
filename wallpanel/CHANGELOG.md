@@ -1,3 +1,7 @@
+## 1.31.3
+
+- Musikseite: Die Schallplatte dreht sich ohne Ruckeln weiter. Vorher sprang sie bei jeder Aktualisierung (alle paar Sekunden) auf den Anfang der Drehung zurück
+
 ## 1.31.2
 
 - Musikseite: Der ganze Seitenhintergrund ist jetzt das Cover des laufenden Titels, weich verschwommen (auch auf alten iPads)

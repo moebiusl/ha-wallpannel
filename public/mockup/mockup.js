@@ -365,11 +365,11 @@
       var scrollTop=content.scrollTop,oldCamera=content.querySelector('.home-camera'),oldArt=content.querySelector('.music-artwork-background');
       var holder=document.createElement('div');holder.innerHTML=html;
       retainPart(holder,oldCamera,'.home-camera','data-render-key');
-      retainPart(holder,oldArt,'.music-artwork-background','data-artwork');retainPart(holder,content.querySelector('.vinyl-wrap'),'.vinyl-wrap','data-vinyl');
+      retainPart(holder,oldArt,'.music-artwork-background','data-artwork');
       retainPart(holder,content.querySelector('.home-radar'),'.home-radar','data-render-key');retainPart(holder,content.querySelector('.outside-radar-map'),'.outside-radar-map','data-render-key');
       var pictures=content.querySelectorAll('.security-camera');for(var ci=0;ci<pictures.length;ci++){var fresh=holder.querySelectorAll('.security-camera');for(var cj=0;cj<fresh.length;cj++){if(pictures[ci].getAttribute('data-camera-key')===fresh[cj].getAttribute('data-camera-key')){fresh[cj].parentNode.replaceChild(pictures[ci],fresh[cj]);break;}}}
       /* Beim Memory wird nur geändert, was sich ändert: Die Seite baut sich beim Umdrehen nicht neu auf. */
-      var inPlace=state.view===lastContentView&&(state.view==='advent'&&content.querySelector('.advent-memory')&&holder.querySelector('.advent-memory')||state.view==='games'&&content.querySelector('.games-page')&&holder.querySelector('.games-page'));
+      var inPlace=state.view===lastContentView&&(state.view==='advent'&&content.querySelector('.advent-memory')&&holder.querySelector('.advent-memory')||state.view==='games'&&content.querySelector('.games-page')&&holder.querySelector('.games-page')||state.view==='music'&&content.querySelector('.vinyl-wrap')&&holder.querySelector('.vinyl-wrap'));
       if(inPlace){morph(content,holder);}
       else{while(content.firstChild){content.removeChild(content.firstChild);}
       while(holder.firstChild){content.appendChild(holder.firstChild);}}
