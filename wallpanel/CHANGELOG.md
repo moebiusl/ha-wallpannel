@@ -1,3 +1,9 @@
+## 1.33.0
+
+- Wetterseite: Neuer Abschnitt „Elbe bei Riesa“ mit Wasserstand, Einstufung (niedrig/normal/hoch), Entwicklung der letzten drei Stunden, Durchfluss und Mittelwert. Riesa ist die nächste Messstelle bei Strehla (Pegel Strehla selbst gibt es in den öffentlichen Daten nicht). Quelle: PEGELONLINE der Wasserstraßenverwaltung, frei und ohne Konto; der Server merkt sich die Werte zehn Minuten.
+- In der Verwaltung je iPad unter „Wetterseite“ als eigener Abschnitt „Elbe-Pegel Riesa“ an- und abwählbar (bei neu eingerichteten Wetterseiten vorausgewählt; bei bestehenden einmal anhaken)
+- Fällt die Quelle aus, steht dort ein Hinweis; Wetter und Radar laufen unverändert weiter
+
 ## 1.32.1
 
 - Spulen mit dem Tonarm: Lehnt ein Lautsprecher das Spulen ab, steht jetzt „Dieses Gerät kann gerade nicht spulen.“ statt „Anfrage fehlgeschlagen (500)“. Die Seite merkt sich das für dieses Gerät, versucht es nicht erneut, und der Tonarm springt zurück

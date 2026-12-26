@@ -6,8 +6,8 @@ var TILES=[['weather','Wetter'],['energy','Energie'],['gate','Hoftor'],['waste',
 var SIDE=[['show','Anzeigen'],['hide','Ab 4 Räumen ausblenden']];
 var DEFAULT_TILES=['weather','energy','gate'];
 /* Abschnitte der optionalen Wetterseite links neben Home. */
-var OUTSIDE=[['forecast','Vorhersage'],['station','Wetterstation']];
-var OUTSIDE_NEW=['forecast','station'];
+var OUTSIDE=[['forecast','Vorhersage'],['station','Wetterstation'],['pegel','Elbe-Pegel Riesa']];
+var OUTSIDE_NEW=['forecast','station','pegel'];
 var TILE=256,RADAR_MS=300000,SEND_DELAY=800;
 
 function known(list,id){for(var i=0;i<list.length;i++){if(list[i][0]===id){return true;}}return false;}

@@ -24,6 +24,7 @@ import { buildCars, buildPrinters } from "./geraete";
 import { createCameraLive, LiveSource, MjpegThrottle } from "./camera-live";
 import { buildAppliances, describeApplianceKeys, resolveApplianceAction } from "./appliances";
 import { createWeatherRadar, RadarError } from "./weather-radar";
+import { createElbePegel } from "./elbe-pegel";
 import { wasteDaysUntil, berlinToday, berlinDayStartMs, berlinClock } from "./waste";
 import { createAddonUpdater, SupervisorRejected } from "./addon-update";
 import { createHouseSettings, Delivery, WATER_MINUTES } from "./house-settings";
@@ -2341,6 +2342,13 @@ const weatherRadar = createWeatherRadar({
   describeError,
   cacheDir: path.join(path.dirname(getConfigPath()), "weather-tiles"),
   userAgent: `HA-Wallpanel/${readLocalVersion()} (private home dashboard)`
+});
+
+const elbePegel = createElbePegel({ http: axios.create(), userAgent: `HA-Wallpanel/${readLocalVersion()} (private home dashboard)` });
+
+app.get("/api/elbe-pegel", async (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await elbePegel.get());
 });
 
 app.get("/api/radar", async (_req: Request, res: Response) => {

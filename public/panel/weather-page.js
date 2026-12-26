@@ -3,7 +3,7 @@
 var STATION_MS=60000,FRAMES=12,STEP_MS=550,HOLD_MS=1800,TICK_MS=250,TILE=256;
 var STATION=[['outdoorTemp','Temperatur draußen'],['dailyRain','Regen heute'],['rainRate','Regenrate'],['windSpeed','Wind'],['windDirection','Windrichtung'],['uvIndex','UV-Index'],['pressure','Luftdruck'],['outdoorHumidity','Luftfeuchte']];
 function create(ctx){
-  var ui=ctx.ui,esc=ui.esc,station=null,failed=false,loading=false,loadedAt=0,signature='';
+  var ui=ctx.ui,esc=ui.esc,station=null,failed=false,loading=false,loadedAt=0,signature='',pegel=null,pegelLoading=false,pegelAt=0,pegelSignature='';
   var frame=-1,nextAt=0,stopped=!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function blocks(){return ctx.blocks()||[];}
   function has(name){return blocks().indexOf(name)>=0;}
@@ -23,6 +23,16 @@ function create(ctx){
     if(!station){return card('Wetterstation','<p class="muted">'+(failed?'Die Wetterstation ist gerade nicht erreichbar.':'Wird geladen …')+'</p>');}
     var list=[],i;for(i=0;i<STATION.length;i++){var m=station[STATION[i][0]],text=m?shown(m.display!==undefined?m.display:m.value):'';if(text){list.push([STATION[i][1],text]);}}
     return card('Wetterstation',rows(list,'Keine Messwerte vorhanden.'));
+  }
+  /* Elbe-Pegel (Messstelle Riesa, nächste bei Strehla). Der Server holt die Werte von PEGELONLINE und merkt sie sich zehn Minuten. */
+  function elbe(){
+    if(!pegel){return card('Elbe bei Riesa','<p class="muted">Wird geladen …</p>');}
+    if(pegel.status!=='ok'){return card('Elbe bei Riesa','<p class="muted">'+esc(pegel.message||'Pegel nicht verfügbar.')+'</p>');}
+    var state=pegel.state==='high'?'hoch':pegel.state==='low'?'niedrig':pegel.state==='normal'?'normal':'',trend=pegel.trend==='rising'?'steigend':pegel.trend==='falling'?'fallend':pegel.trend==='steady'?'gleichbleibend':'',list=[['Wasserstand',Math.round(pegel.level)+' cm']];
+    if(state){list.push(['Einstufung',state]);}if(trend){list.push(['Entwicklung (3 Std.)',trend]);}
+    if(pegel.flow!==null&&pegel.flow!==undefined){list.push(['Durchfluss',Math.round(pegel.flow)+' m³/s']);}
+    if(pegel.mean!==null&&pegel.mean!==undefined){list.push(['Mittelwert',Math.round(pegel.mean)+' cm']);}
+    return card('Elbe bei Riesa',rows(list,'Keine Messwerte.')+'<p class="muted">Pegel Riesa, nächste Messstelle bei Strehla · '+esc(clock(pegel.at))+' · PEGELONLINE</p>');
   }
   /* Regenradar mit Verlauf: Alle Bilder liegen übereinander, sichtbar ist immer eines. So flackert nichts. */
   function frames(){var d=ctx.radar();return d&&d.frames&&d.view?d.frames.slice(-FRAMES):[];}
@@ -64,11 +74,17 @@ function create(ctx){
     var html='<div class="outside-page">'+hero()+'<div class="outside-grid">';
     if(has('forecast')){html+=forecast();}
     if(has('station')){html+=measurements();}
+    if(has('pegel')){html+=elbe();}
     html+=radar();
     return html+'</div></div>';
   }
+  function tickPegel(){
+    if(!has('pegel')||pegelLoading||Date.now()-pegelAt<STATION_MS*5){return;}
+    pegelLoading=true;ctx.request('GET','/api/elbe-pegel',null,function(err,data){pegelLoading=false;pegelAt=Date.now();pegel=err?{status:'unavailable',message:'Elbe-Pegel derzeit nicht erreichbar.'}:data;var next=JSON.stringify(pegel);if(next!==pegelSignature){pegelSignature=next;ctx.changed();}});
+  }
   function tick(){
-    if(ui.state.view!=='outside'||document.hidden||loading||!has('station')||Date.now()-loadedAt<STATION_MS){return;}
+    if(ui.state.view!=='outside'||document.hidden){return;}tickPegel();
+    if(loading||!has('station')||Date.now()-loadedAt<STATION_MS){return;}
     loading=true;ctx.request('GET','/api/wetterstation',null,function(err,data){loading=false;loadedAt=Date.now();failed=!!err;if(!err){station=data;}var next=JSON.stringify([failed,station&&STATION.map(function(s){var m=station[s[0]];return m&&(m.display||m.value);})]);if(next!==signature){signature=next;ctx.changed();}});
   }
   return {view:view,tick:tick,action:action,play:play,paint:paint};
